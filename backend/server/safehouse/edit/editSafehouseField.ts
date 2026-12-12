@@ -24,7 +24,13 @@ const attributes: SafehouseFieldAttribute[] = [
     'safehouseSpaceLimit',
     'safehouseWear',
     'safehouseNpcs',
-    'safehouseResources'
+    'safehouseResources',
+    'safehouseHealingSource',
+    'safehouseIncomeSource',
+    'safehouseIncomeAmount',
+    'safehouseIncomeLastAccounting',
+    'safehouseIncomeInsert',
+    'safehouseIncomeDelete'
 ]
 
 interface FieldRequest extends SafehouseRequest {
@@ -59,6 +65,47 @@ async function pageIsOwned(safehouseID: number, pageID: number, userID: number |
         [safehouseID, pageID, pageTypeID]
     )
     return !!userID && Number(rows[0]?.userid) === userID
+}
+
+async function incomeRowID(safehouseID: number, pageID: number, rowID: number): Promise<boolean> {
+    const rows = await query(
+        `select f.id
+        from safehousePage2Income f
+        join safehousePages p on p.id = f.pageID
+        where f.id = $1 and f.pageID = $2 and p.safehouseID = $3 and p.pageTypeID = 2`,
+        [rowID, pageID, safehouseID]
+    )
+    return Number(rows[0]?.id) > 0
+}
+
+function readIncomeInsert(value: unknown): { source: string, amount: string, lastAccounting: string } | null {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+        return null
+    }
+    const row = value as Record<string, unknown>
+    if (typeof row.source !== 'string' || typeof row.amount !== 'string' || typeof row.lastAccounting !== 'string') {
+        return null
+    }
+    if (row.source.length > SAFEHOUSE_FUNCTION_TEXT_MAX
+        || row.amount.length > SAFEHOUSE_FUNCTION_TEXT_MAX
+        || row.lastAccounting.length > SAFEHOUSE_FUNCTION_TEXT_MAX) {
+        return null
+    }
+    return {
+        source: row.source,
+        amount: row.amount,
+        lastAccounting: row.lastAccounting
+    }
+}
+
+function incomeTooLong(value: unknown): boolean {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+        return false
+    }
+    const row = value as Record<string, unknown>
+    return (typeof row.source === 'string' && row.source.length > SAFEHOUSE_FUNCTION_TEXT_MAX)
+        || (typeof row.amount === 'string' && row.amount.length > SAFEHOUSE_FUNCTION_TEXT_MAX)
+        || (typeof row.lastAccounting === 'string' && row.lastAccounting.length > SAFEHOUSE_FUNCTION_TEXT_MAX)
 }
 
 async function functionRowID(safehouseID: number, pageID: number, rowID: number): Promise<boolean> {
@@ -117,6 +164,114 @@ export async function editSafehouseField(request: FieldRequest, response: Respon
         refuse(response, isAttribute(attribute) ? 'Invalid field' : 'Unknown attribute')
         return
     }
+    if (attribute === 'safehouseHealingSource') {
+        if (!await pageIsOwned(safehouseID, pageID, request.user?.id, 2)) {
+            refuse(response, "You Don't Own This Safehouse")
+            return
+        }
+        if (typeof value !== 'string') {
+            refuse(response, 'Invalid field')
+            return
+        }
+        if (textareaCharCount(value) > TEXTAREA_DEFAULT_MAX) {
+            refuse(response, 'Text is too long')
+            return
+        }
+        const rows = await query(
+            `update safehousePage2 set healingSource = $1 where pageID = $2 returning pageID`,
+            [value, pageID]
+        )
+        if (!(Number(rows[0]?.pageid) > 0)) {
+            refuse(response, 'Invalid field')
+            return
+        }
+        checkForContentTypeBeforeSending(response, { success: true })
+        return
+    }
+
+    if (attribute === 'safehouseIncomeInsert') {
+        if (!await pageIsOwned(safehouseID, pageID, request.user?.id, 2)) {
+            refuse(response, "You Don't Own This Safehouse")
+            return
+        }
+        const row = readIncomeInsert(value)
+        if (!row) {
+            refuse(response, incomeTooLong(value) ? 'Text is too long' : 'Invalid field')
+            return
+        }
+        const inserted = await query(
+            `insert into safehousePage2Income (pageID, source, amount, lastAccounting, index)
+            values (
+                $1, $2, $3, $4,
+                (select coalesce(max(index), -1) + 1 from safehousePage2Income where pageID = $1)
+            ) returning id`,
+            [pageID, row.source, row.amount, row.lastAccounting]
+        )
+        const id = Number(inserted[0]?.id)
+        if (!(id > 0)) {
+            refuse(response, 'Invalid field')
+            return
+        }
+        checkForContentTypeBeforeSending(response, { success: true, id })
+        return
+    }
+
+    if (attribute === 'safehouseIncomeDelete') {
+        if (!await pageIsOwned(safehouseID, pageID, request.user?.id, 2)) {
+            refuse(response, "You Don't Own This Safehouse")
+            return
+        }
+        const id = cellID(value)
+        if (!(id > 0) || !await incomeRowID(safehouseID, pageID, id)) {
+            refuse(response, 'Invalid field')
+            return
+        }
+        await query(`delete from safehousePage2Income where id = $1 and pageID = $2`, [id, pageID])
+        checkForContentTypeBeforeSending(response, { success: true })
+        return
+    }
+
+    if (attribute === 'safehouseIncomeSource' || attribute === 'safehouseIncomeAmount' || attribute === 'safehouseIncomeLastAccounting') {
+        if (!await pageIsOwned(safehouseID, pageID, request.user?.id, 2)) {
+            refuse(response, "You Don't Own This Safehouse")
+            return
+        }
+        const id = cellID(value)
+        if (!(id > 0) || !value || typeof value !== 'object' || !await incomeRowID(safehouseID, pageID, id)) {
+            refuse(response, 'Invalid field')
+            return
+        }
+        const cell = value as Record<string, unknown>
+        const text = attribute === 'safehouseIncomeSource'
+            ? cell.source
+            : attribute === 'safehouseIncomeAmount'
+                ? cell.amount
+                : cell.lastAccounting
+        if (typeof text !== 'string') {
+            refuse(response, 'Invalid field')
+            return
+        }
+        if (text.length > SAFEHOUSE_FUNCTION_TEXT_MAX) {
+            refuse(response, 'Text is too long')
+            return
+        }
+        const column = attribute === 'safehouseIncomeSource'
+            ? 'source'
+            : attribute === 'safehouseIncomeAmount'
+                ? 'amount'
+                : 'lastAccounting'
+        const rows = await query(
+            `update safehousePage2Income set ${column} = $1 where id = $2 and pageID = $3 returning id`,
+            [text, id, pageID]
+        )
+        if (!(Number(rows[0]?.id) > 0)) {
+            refuse(response, 'Invalid field')
+            return
+        }
+        checkForContentTypeBeforeSending(response, { success: true })
+        return
+    }
+
     if (attribute === 'safehouseNpcs' || attribute === 'safehouseResources') {
         if (!await pageIsOwned(safehouseID, pageID, request.user?.id, 2)) {
             refuse(response, "You Don't Own This Safehouse")

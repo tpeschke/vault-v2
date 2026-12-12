@@ -37,3 +37,14 @@ create table if not exists safehousePage2 (
     npcs text not null default '',
     resources text not null default ''
 );
+
+alter table safehousePage2 add column if not exists healingSource text not null default '';
+
+create table if not exists safehousePage2Income (
+    id serial primary key,
+    pageID integer not null,
+    source varchar(500) not null default '',
+    amount varchar(500) not null default '',
+    lastAccounting varchar(500) not null default '',
+    index integer not null
+);

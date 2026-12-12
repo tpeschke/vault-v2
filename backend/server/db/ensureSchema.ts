@@ -293,6 +293,15 @@ async function createSafehouseTables() {
         npcs text not null default '',
         resources text not null default ''
     )`)
+    await query(`alter table safehousePage2 add column if not exists healingSource text not null default ''`)
+    await query(`create table if not exists safehousePage2Income (
+        id serial primary key,
+        pageID integer not null,
+        source varchar(500) not null default '',
+        amount varchar(500) not null default '',
+        lastAccounting varchar(500) not null default '',
+        index integer not null
+    )`)
     if (!await tableExists('safehousepages')) {
         throw new Error('ensureSchema: safehousePages missing')
     }
@@ -301,6 +310,12 @@ async function createSafehouseTables() {
     }
     if (!await tableExists('safehousepage2')) {
         throw new Error('ensureSchema: safehousePage2 missing')
+    }
+    if (!await columnExists('safehousepage2', 'healingsource')) {
+        throw new Error('ensureSchema: safehousePage2.healingSource missing')
+    }
+    if (!await tableExists('safehousepage2income')) {
+        throw new Error('ensureSchema: safehousePage2Income missing')
     }
 }
 

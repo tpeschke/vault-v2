@@ -17,6 +17,8 @@ export const SAFEHOUSE_SHEET_CAP_MESSAGE = 'You can only have 15 pages per safeh
 
 export const SAFEHOUSE_FUNCTION_TEXT_MAX = 500
 
+export const SAFEHOUSE_INCOME_CAP = 14
+
 export const SAFEHOUSE_HEADER_TEXT_MAX = 250
 
 export function isSection(value: unknown): value is SafehouseSection {
@@ -60,12 +62,22 @@ export interface SafehousePage1 {
     functions: SafehouseFunctions
 }
 
+export interface SafehouseIncomeRow {
+    id: number,
+    key?: string,
+    source: string,
+    amount: string,
+    lastAccounting: string
+}
+
 export interface SafehousePage2 {
     type: 2,
     pageID: number,
     key?: string,
+    healingSource: string,
     npcs: string,
-    resources: string
+    resources: string,
+    income: SafehouseIncomeRow[]
 }
 
 export interface SafehouseMissingPage {
@@ -102,8 +114,10 @@ export function emptyPage2(pageID: number, key?: string): SafehousePage2 {
         type: 2,
         pageID,
         key,
+        healingSource: '',
         npcs: '',
-        resources: ''
+        resources: '',
+        income: []
     }
 }
 
@@ -184,6 +198,12 @@ export type SafehouseFieldAttribute =
     | 'safehouseWear'
     | 'safehouseNpcs'
     | 'safehouseResources'
+    | 'safehouseHealingSource'
+    | 'safehouseIncomeSource'
+    | 'safehouseIncomeAmount'
+    | 'safehouseIncomeLastAccounting'
+    | 'safehouseIncomeInsert'
+    | 'safehouseIncomeDelete'
 
 export interface SafehouseFunctionInsertValue {
     section: SafehouseSection,

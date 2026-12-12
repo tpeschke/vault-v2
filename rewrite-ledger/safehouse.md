@@ -72,7 +72,7 @@ Rejected:
 - Computing C Rank Limit from Location.
 - Putting safehouses in the character slot count, the character cache maps, or `usersCharactersCache` index 0 or 1.
 - A character foreign key.
-- PDF pages 2 and 3 of the template. (Retained 2026-11-02. Damage Healing is not that layout.)
+- PDF page 3 of the template (Stress Healing, Item Treasury, Additional Notes). Page 2’s regions are the Damage Healing card (`safehouse-damage-healing.md`). (Revised 2026-11-02.)
 - A server slot check the character create does not have.
 - Importing `Relationships.tsx` or the Gear flag class.
 - Casting the function-insert `section` parameter, or computing its next index in JavaScript. (2026-11-02.)
@@ -86,7 +86,7 @@ Rejected:
 - A gray fill on the words **Total Ranks**, HamletOrNot or the Wealth size for those words, or a **Total Ranks** cell that includes the Rank track. (2026-11-02. The face was set back to oldClaude, bold.)
 
 Touches: `app/src/pages/safehouse/`; `app/src/pages/v2/components/sidebar/Sidebar.css`; `app/src/pages/home/`; `app/src/routes/AllRoutes.tsx`; `app/src/components/header/Header.tsx`; `app/src/hooks/UsersSafehousesHook.tsx`; unindexed `app/src/redux/slices/usersCharactersSlice.tsx` and `characterCacheSlice.tsx`; `backend/common/interfaces/safehouse/`; `backend/server/safehouse/`; unindexed `backend/server/vault.ts`; unindexed `backend/server/db/ensureSchema.ts`; `00-START-HERE.yaml`
-TODOs: T-159–T-178; Damage Healing: T-179–T-182 (`safehouse-damage-healing.md`)
+TODOs: T-159–T-178; Damage Healing: T-179–T-182; healing chart and Income Sources: T-183–T-185 (`safehouse-damage-healing.md`)
 
 Revised 2026-11-02 (`safehouse-damage-healing.md`):
 - “The only page type in this decision is safehouse page type 1” — **revised**: type 1 stays Functions. Type 2 is Damage Healing.
@@ -95,4 +95,4 @@ Revised 2026-11-02 (`safehouse-damage-healing.md`):
 - Blank is one empty type 1 — **revised**: type 1, then type 2.
 - Gutter label **+ Safehouse** inserts type 1 — **revised**: **+ Functions** inserts type 1. **+ Damage Healing** inserts type 2.
 - “Do not add **+ Safehouse** to the character gutter” — **revised**: do not add **+ Functions** or **+ Damage Healing** either.
-- Rejected “PDF pages 2 and 3 of the template” — **retained**.
+- Rejected “PDF pages 2 and 3 of the template” — **revised**: page 3 stays out. Page 2’s regions are the Damage Healing card.

@@ -22,6 +22,53 @@ result:
 
 ## Done
 
+### T-185: Draw the template’s Damage Healing page
+status: done
+source: rewrite-ledger/safehouse-damage-healing.md, 2026-11-02
+why: The card is still two full-height notes. The template’s chart, the left input, and Income Sources are the page the designer named.
+scope: `app/src/pages/safehouse/` (`PageTypeSafehouseDamage.tsx`, `PageTypeSafehouseDamage.css`, `safehouseHook.tsx`). Reuse the Functions row behavior, do not import `Functions.tsx`. Do not edit `DoubleColumn.css`, `NotesPanes`, `PageTypeSafehouse.tsx`, `V2View.tsx`, or `downloadCharacter.ts`. Owner: `safehouse-damage-healing.md`.
+steps:
+1. Paint the chart from the 35-row table in `safehouse-damage-healing.md`. Five columns, `grid-template-columns: 1.2fr 1fr 1fr 1fr 1fr`, body rows `17.38px`. Centered chrome title **Damage Healing**. No wordmark. Column 1 holds one textarea, left of that column’s printed hours, spanning the 35 body rows. The printed day labels stay readable. The textarea is not inside `.safehouse-damage-notes`. Cap and clamp use `textareaCaps.safehouseHealingSource`. Blank is read-only and does not POST. Otherwise blur POSTs `safehouseHealingSource` when `pageID > 0`, the viewer owns the safehouse, and Edit is off.
+2. **Resources** fills columns 3–5 of body rows 26–35. Row 25’s right side stays empty. Heading **Resources**, textarea min and max `calc(8 * 17.38px)`, same zebra and washes as now. **NPCs** and **Income Sources** share the bottom. Headings on one row. NPCs textarea min and max `calc(15 * 17.38px)`. Remove `calc(57 * 17.38px)`.
+3. Income cap `SAFEHOUSE_INCOME_CAP`. Heads **Source**, **Amount**, **Last Accounting**. Each cell `maxLength` 500. Insert while under the cap, then pads, matching `Functions.tsx`. Blur, insert, and empty-row delete call the income field attributes. While editing, the change stays local until Save. The full Save body includes `healingSource` and `income`.
+4. Leave `downloadSafehouse.ts`’s painter on `.page-type-safehouse-damage .safehouse-damage-notes > .character-value`. Do not add the chart to that selector.
+done when: `./node_modules/.bin/tsc --noEmit -p app` exits 0, or the only error is the pre-existing missing `frontend-config`. Grep of `PageTypeSafehouseDamage.css` finds `calc(8 * 17.38px)` and `calc(15 * 17.38px)` and finds no `calc(57 * 17.38px)`. Grep of `PageTypeSafehouseDamage.tsx` finds `Healing Source`, `Income Sources`, `Last Accounting`, and `Damage Healing`. Grep of `downloadSafehouse.ts` still finds `safehouse-damage-notes` and finds no second selector for the chart. In the browser, `/s/blank` shows the chart’s first header `2 Weeks +`, the headings NPCs, Resources, and Income Sources, read-only inputs, and each `.page` border box is 816×1056.
+depends on: T-183, T-184
+open questions: none
+deviations from design: Chart text and the income column heads are 11px so the header labels and hour text fit the 17.38px row. The notes stay 15px. The healing-source textarea is inset `3.4em` from the left of column 1 and narrowed so the printed day labels and hours stay readable. `DoubleColumn` is no longer used by this page.
+result: `/s/blank` shows the chart header `2 Weeks +`, Resources in the chart’s lower right, and NPCs beside Income Sources. The healing source, both notes, and the income inputs are empty and read-only. Resources is 139.03px (8 bands) and NPCs is 260.69px (15 bands). Income shows 14 rows. Both `.page` boxes are 816×1056, and the damage card’s scroll height stays 1056. App tsc exits 0 with the local gitignored `frontend-config` present. The painter still selects `.safehouse-damage-notes` and does not select the chart.
+
+### T-184: Read and write the healing input and Income Sources
+status: done
+source: rewrite-ledger/safehouse-damage-healing.md, 2026-11-02
+why: Create, view, full Save, and play-time blur have to round-trip the left string and the income rows. Existing safehouses stay without a type-2 page.
+scope: `backend/server/safehouse/add/addSafehouse.ts`; `backend/server/safehouse/view/viewSafehouse.ts`; `backend/server/safehouse/edit/editSafehouse.ts`; `backend/server/safehouse/edit/editSafehouseField.ts`. Owner: `safehouse-damage-healing.md`. Do not change the home list query. Do not backfill pages. Do not change Functions field attributes.
+steps:
+1. Create stays type 1 at index 0 and type 2 at index 1. The `safehousePage2` insert leaves `healingSource` at its default. Do not insert income. `removePartial` deletes `safehousePage2Income` before `safehousePage2`.
+2. Assemble: `pageTypeID` 2 returns `{ type: 2, pageID, healingSource, npcs, resources, income }`. `income` is ordered by `index`. A missing `safehousePage2` row uses `''` for the three strings and `income: []`, not `type: 404`.
+3. Full Save writes `healingSource` with the other two strings. Income rows follow the Functions row path: `id <= 0` inserts, `id > 0` updates `source`, `amount`, `lastAccounting`, and `index`, omitted ids delete. A string over 1350 among the three textareas, or over 500 among the income strings, responds `{ message: 'Text is too long' }` and does not write that page. Deleting a type-2 page deletes `safehousePage2Income`, then `safehousePage2`, then the `safehousePages` row. A list with no type 1 is still refused. A list with no type 2 is saved.
+4. Field POST: `safehouseHealingSource` updates that column on a type-2 page of this safehouse. The three income cell attributes update that one column of one income id. `safehouseIncomeInsert` inserts one row and returns `{ success: true, id }`. `safehouseIncomeDelete` deletes one row of this page. Over cap returns `{ success: false, message: 'Text is too long' }` and does not write. A page that is not type 2 is refused. Function and footer attributes still require type 1.
+done when: `npx tsc --noEmit -p backend/server` exits 0, or the only errors are pre-existing. Grep of `addSafehouse.ts` finds `safehousePage2Income` and finds no `insert into safehousePage2Income`. Grep of `viewSafehouse.ts` finds `healingSource` and `safehousePage2Income`. Grep of `editSafehouse.ts` finds `safehousePage2Income`. Grep of `editSafehouseField.ts` finds `safehouseHealingSource` and `safehouseIncomeInsert`. Grep of `listSafehouses.ts` finds no `safehousePage2Income`.
+depends on: T-183
+open questions: none
+deviations from design: Full Save updates income by id and deletes omitted ids. It does not delete every income row and insert the list again. The server does not enforce the cap of 14; the card does, the same way Functions caps stay on the client.
+result: Create leaves `healingSource` at its default and inserts no income. Partial delete removes `safehousePage2Income` before `safehousePage2`. View assembles the left string and income ordered by index. Save writes the strings and income rows, and refuses an over-cap string with `Text is too long`. Field POST writes the left string, one income cell, an insert, or a delete, and only on a type-2 page. Server tsc’s only errors are the pre-existing missing `server-config`. The list query does not name `safehousePage2Income`.
+
+### T-183: Store the healing input and Income Sources
+status: done
+source: rewrite-ledger/safehouse-damage-healing.md, 2026-11-02
+why: The chart’s left input and the 14 income rows need a column, a child table, and caps before view, save, or the card can name them.
+scope: `backend/common/interfaces/safehouse/safehouse.ts` (`SafehousePage2`, `emptyPage2`, `SAFEHOUSE_INCOME_CAP`, `SafehouseFieldAttribute`). `backend/common/textareaLimits.ts` (`textareaCaps.safehouseHealingSource`). `backend/server/db/ensureSchema.ts` `createSafehouseTables`. `backend/server/safehouse/safehouse.sql`. Owner: `safehouse-damage-healing.md`. Do not insert type-2 pages. Do not insert income rows. Do not edit Functions columns.
+steps:
+1. Add `healingSource: string` to `SafehousePage2`. `emptyPage2` sets it to `''` and sets `income` to `[]`. Add `income: { id: number, key?: string, source: string, amount: string, lastAccounting: string }[]` on that type. Add `SAFEHOUSE_INCOME_CAP = 14`.
+2. Add `'safehouseHealingSource'`, `'safehouseIncomeSource'`, `'safehouseIncomeAmount'`, `'safehouseIncomeLastAccounting'`, `'safehouseIncomeInsert'`, and `'safehouseIncomeDelete'` to `SafehouseFieldAttribute`. Add `textareaCaps.safehouseHealingSource` as `TEXTAREA_DEFAULT_MAX`. Do not add the income keys to `textareaCaps`.
+3. In `createSafehouseTables` and in `safehouse.sql`: `ALTER TABLE safehousePage2 ADD COLUMN IF NOT EXISTS healingSource text not null default ''`, and `CREATE TABLE IF NOT EXISTS safehousePage2Income (id serial primary key, pageID integer not null, source varchar(500) not null default '', amount varchar(500) not null default '', lastAccounting varchar(500) not null default '', index integer not null)`. After that, fail closed when `safehousepage2income` is missing or `healingsource` is missing, the same way `safehousepage2` already fails closed. Do not insert into either.
+done when: `npx tsc --noEmit -p backend/common` exits 0. `npx tsc --noEmit -p backend/server` exits 0, or the only errors are pre-existing. Grep of `safehouse.ts` finds `healingSource`, `SAFEHOUSE_INCOME_CAP = 14`, and `safehouseIncomeInsert`. Grep of `textareaLimits.ts` finds `safehouseHealingSource` and finds no `safehouseIncome`. Grep of `ensureSchema.ts` and of `safehouse.sql` finds `safehousePage2Income` and `healingSource`, and finds no `insert into safehousePage2Income`.
+depends on: none
+open questions: none
+deviations from design: none
+result: `SafehousePage2` carries `healingSource` and `income`. `SAFEHOUSE_INCOME_CAP` is 14. `safehouseHealingSource` is capped at 1350, and the income keys are not on `textareaCaps`. `healingSource` is added with `ADD COLUMN IF NOT EXISTS`, and `safehousePage2Income` is created from `ensureSchema` and `safehouse.sql`. Neither file inserts a row. `tsc -p backend/common` exits 0.
+
 ### T-182: Paint Damage Healing bands in the safehouse PDF
 status: done
 source: rewrite-ledger/safehouse-damage-healing.md, 2026-11-02

@@ -10,6 +10,7 @@ function insertedID(rows: { id?: number | string }[]): number {
 async function removePartial(safehouseID: number) {
     await query(`delete from safehousePage1Functions where pageID in (select id from safehousePages where safehouseID = $1)`, safehouseID)
     await query(`delete from safehousePage1 where pageID in (select id from safehousePages where safehouseID = $1)`, safehouseID)
+    await query(`delete from safehousePage2Income where pageID in (select id from safehousePages where safehouseID = $1)`, safehouseID)
     await query(`delete from safehousePage2 where pageID in (select id from safehousePages where safehouseID = $1)`, safehouseID)
     await query(`delete from safehousePages where safehouseID = $1`, safehouseID)
     await query(`delete from safehouses where id = $1`, safehouseID)
