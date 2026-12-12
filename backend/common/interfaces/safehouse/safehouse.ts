@@ -19,6 +19,8 @@ export const SAFEHOUSE_FUNCTION_TEXT_MAX = 500
 
 export const SAFEHOUSE_INCOME_CAP = 14
 
+export const SAFEHOUSE_HEALING_SLOTS = 29
+
 export const SAFEHOUSE_HEADER_TEXT_MAX = 250
 
 export function isSection(value: unknown): value is SafehouseSection {
@@ -70,13 +72,19 @@ export interface SafehouseIncomeRow {
     lastAccounting: string
 }
 
+export interface SafehouseHealingRow {
+    id: number,
+    index: number,
+    value: string
+}
+
 export interface SafehousePage2 {
     type: 2,
     pageID: number,
     key?: string,
-    healingSource: string,
     npcs: string,
     resources: string,
+    healing: SafehouseHealingRow[],
     income: SafehouseIncomeRow[]
 }
 
@@ -114,9 +122,9 @@ export function emptyPage2(pageID: number, key?: string): SafehousePage2 {
         type: 2,
         pageID,
         key,
-        healingSource: '',
         npcs: '',
         resources: '',
+        healing: [],
         income: []
     }
 }
@@ -198,7 +206,7 @@ export type SafehouseFieldAttribute =
     | 'safehouseWear'
     | 'safehouseNpcs'
     | 'safehouseResources'
-    | 'safehouseHealingSource'
+    | 'safehouseHealingRow'
     | 'safehouseIncomeSource'
     | 'safehouseIncomeAmount'
     | 'safehouseIncomeLastAccounting'

@@ -1,6 +1,6 @@
 import './PageTypeSafehouseDamage.css'
 import { FocusEvent, useContext, useState } from 'react'
-import { SAFEHOUSE_FUNCTION_TEXT_MAX, SAFEHOUSE_INCOME_CAP, SafehouseIncomeRow, SafehousePage2 } from '@vault/common/interfaces/safehouse/safehouse'
+import { SAFEHOUSE_FUNCTION_TEXT_MAX, SAFEHOUSE_INCOME_CAP, SafehousePage2 } from '@vault/common/interfaces/safehouse/safehouse'
 import { clampTextareaChange, holdTextareaScroll, isComposingInput, textareaCaps, trimTextarea } from '@vault/common/textareaLimits'
 import BlankContext, { blankInk } from '../v2/contexts/BlankContext'
 import makeTempID from '../../utilities/makeTempId'
@@ -49,6 +49,15 @@ const CHART_ROWS = [
     ['', '3 Hours', '', '', '']
 ]
 
+const HEALING_HEADINGS = [4, 9, 14, 19, 24, 29]
+
+function healingSlot(rowIndex: number): number | null {
+    if (HEALING_HEADINGS.includes(rowIndex)) {
+        return null
+    }
+    return rowIndex - HEALING_HEADINGS.filter(index => index < rowIndex).length
+}
+
 const emptyIncome = {
     source: '',
     amount: '',
@@ -61,8 +70,12 @@ function incomeHasContent(row: typeof emptyIncome) {
 
 export default function PageTypeSafehouseDamage({ page, updates }: Props) {
     const isBlank = useContext(BlankContext)
-    const healingMax = textareaCaps.safehouseHealingSource
-    const healingShown = blankInk(isBlank, page.healingSource ?? '')
+    const healing = page.healing ?? []
+
+    function healingValue(index: number): string {
+        const row = healing.find(slot => slot.index === index)
+        return blankInk(isBlank, row?.value ?? '')
+    }
 
     return (
         <div className="page card page-type-safehouse-damage">
@@ -75,7 +88,7 @@ export default function PageTypeSafehouseDamage({ page, updates }: Props) {
                     <span>1 Week +</span>
                     <span>1 Week +</span>
                 </div>
-                <div className="safehouse-damage-chart-row safehouse-damage-chart-head">
+                <div className="safehouse-damage-chart-row safehouse-damage-chart-head safehouse-damage-chart-subhead">
                     <span>6 Days + <strong>Healing Source</strong></span>
                     <span>6 Days + <strong>Healing</strong></span>
                     <span>2 Days + <strong>Healing</strong></span>
@@ -83,27 +96,37 @@ export default function PageTypeSafehouseDamage({ page, updates }: Props) {
                     <span>0 Days + <strong>Healing</strong></span>
                 </div>
                 <div className="safehouse-damage-chart-body">
-                    <textarea
-                        className="character-value safehouse-damage-healing-source"
-                        placeholder=" "
-                        maxLength={healingMax}
-                        readOnly={isBlank}
-                        value={healingShown}
-                        onScroll={event => holdTextareaScroll(event.currentTarget)}
-                        onChange={event => updates.setHealingSource(page.pageID, clampTextareaChange(event.target.value, healingMax, isComposingInput(event)))}
-                        onCompositionEnd={event => updates.setHealingSource(page.pageID, trimTextarea(event.currentTarget.value, healingMax))}
-                        onBlur={event => updates.blurHealingSource(page.pageID, trimTextarea(event.currentTarget.value, healingMax))}
-                    />
-                    {CHART_ROWS.map((row, rowIndex) => (
-                        <div className="safehouse-damage-chart-row" key={rowIndex}>
-                            {row.map((cell, cellIndex) => (
-                                <span
-                                    key={cellIndex}
-                                    className={cell.includes('Day') ? 'safehouse-damage-day' : 'safehouse-damage-hours'}
-                                >{cell}</span>
-                            ))}
-                        </div>
-                    ))}
+                    {CHART_ROWS.map((row, rowIndex) => {
+                        const slot = healingSlot(rowIndex)
+                        return (
+                            <div className="safehouse-damage-chart-row" key={rowIndex}>
+                                <span className="safehouse-damage-source-cell">
+                                    {slot === null ? (
+                                        <span className="safehouse-damage-day">{row[0]}</span>
+                                    ) : (
+                                        <>
+                                            <input
+                                                className="character-value"
+                                                placeholder=" "
+                                                maxLength={SAFEHOUSE_FUNCTION_TEXT_MAX}
+                                                readOnly={isBlank}
+                                                value={healingValue(slot)}
+                                                onChange={event => updates.setHealingRow(page.pageID, slot, event.target.value)}
+                                                onBlur={event => updates.blurHealingRow(page.pageID, slot, event.target.value)}
+                                            />
+                                            <span className="safehouse-damage-hours">{row[0]}</span>
+                                        </>
+                                    )}
+                                </span>
+                                {row.slice(1).map((cell, cellIndex) => (
+                                    <span
+                                        key={cellIndex}
+                                        className={cell.includes('Day') ? 'safehouse-damage-day' : 'safehouse-damage-hours'}
+                                    >{cell}</span>
+                                ))}
+                            </div>
+                        )
+                    })}
                     <DamagePane
                         heading="Resources"
                         field="resources"

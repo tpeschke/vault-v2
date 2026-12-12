@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'react-toastify'
 import {
+    SAFEHOUSE_HEALING_SLOTS,
     SAFEHOUSE_INCOME_CAP,
     SAFEHOUSE_SECTION_CAPS,
     SAFEHOUSE_SHEET_CAP_MESSAGE,
@@ -11,6 +12,7 @@ import {
     Safehouse,
     SafehouseFieldAttribute,
     SafehouseFunctionRow,
+    SafehouseHealingRow,
     SafehouseHomeInfo,
     SafehouseIncomeRow,
     SafehouseNumber,
@@ -36,8 +38,8 @@ export interface SafehouseUpdates {
     blurFooter: (pageID: number, field: 'wealth' | 'spaceLimit' | 'wear', value: SafehouseNumber) => void,
     setDamage: (pageID: number, field: 'npcs' | 'resources', value: string) => void,
     blurDamage: (pageID: number, field: 'npcs' | 'resources', value: string) => void,
-    setHealingSource: (pageID: number, value: string) => void,
-    blurHealingSource: (pageID: number, value: string) => void,
+    setHealingRow: (pageID: number, index: number, value: string) => void,
+    blurHealingRow: (pageID: number, index: number, value: string) => void,
     commitIncome: (pageID: number, index: number, next: SafehouseIncomeRow) => void,
     insertIncome: (pageID: number, row: SafehouseIncomeRow) => void,
     blurIncomeCell: (pageID: number, row: SafehouseIncomeRow, field: 'source' | 'amount' | 'lastAccounting') => void,
@@ -69,6 +71,14 @@ function catalogFrom(safehouse: Safehouse): SafehouseHomeInfo {
 
 function rowIsEmpty(row: { name: string, rank: SafehouseNumber, r: boolean, space: SafehouseNumber, notes: string }) {
     return row.name === '' && row.rank === '' && row.space === '' && row.notes === '' && !row.r
+}
+
+function filledHealing(rows: SafehouseHealingRow[]): SafehouseHealingRow[] {
+    const byIndex = new Map(rows.map(row => [row.index, row]))
+    return Array.from({ length: SAFEHOUSE_HEALING_SLOTS }, (_, index) => {
+        const row = byIndex.get(index)
+        return row ? { id: row.id, index, value: row.value } : { id: 0, index, value: '' }
+    })
 }
 
 function incomeIsEmpty(row: { source: string, amount: string, lastAccounting: string }) {
@@ -402,12 +412,37 @@ export default function safehouseHook(pathname: string, isEditing: boolean, blan
         void postField(pageID, attribute, value)
     }
 
-    function setHealingSource(pageID: number, value: string) {
-        write(current => mapPage2(current, pageID, page => ({ ...page, healingSource: value })))
+    function setHealingRow(pageID: number, index: number, value: string) {
+        write(current => mapPage2(current, pageID, page => {
+            const healing = filledHealing(page.healing)
+            healing[index] = { ...healing[index], value }
+            return { ...page, healing }
+        }))
     }
 
-    function blurHealingSource(pageID: number, value: string) {
-        void postField(pageID, 'safehouseHealingSource', value)
+    function blurHealingRow(pageID: number, index: number, value: string) {
+        void postField(pageID, 'safehouseHealingRow', { index, value }).then(data => {
+            if (!data?.success) {
+                return
+            }
+            const id = value === '' ? 0 : (typeof data.id === 'number' && data.id > 0 ? data.id : 0)
+            const stamp = (source: Safehouse) => mapPage2(source, pageID, page => {
+                const healing = filledHealing(page.healing)
+                healing[index] = { id, index, value }
+                return { ...page, healing }
+            })
+            if (safehouseRef.current) {
+                const next = stamp(safehouseRef.current)
+                safehouseRef.current = next
+                setSafehouse(next)
+            }
+            if (snapshotRef.current) {
+                const next = stamp(snapshotRef.current)
+                snapshotRef.current = next
+                setSnapshot(next)
+            }
+            cacheLive()
+        })
     }
 
     function commitIncome(pageID: number, index: number, nextRow: SafehouseIncomeRow) {
@@ -602,7 +637,11 @@ export default function safehouseHook(pathname: string, isEditing: boolean, blan
         const draft = current
         setSaving(true)
         try {
-            const { data } = await axios.post(safehouseApiURL + '/' + draft.id, draft)
+            const body = {
+                ...draft,
+                pages: draft.pages.map(page => page.type === 2 ? { ...page, healing: filledHealing(page.healing) } : page)
+            }
+            const { data } = await axios.post(safehouseApiURL + '/' + draft.id, body)
             if (data?.message && !data.pages) {
                 toast.error(data.message)
                 return false
@@ -655,8 +694,8 @@ export default function safehouseHook(pathname: string, isEditing: boolean, blan
         blurFooter,
         setDamage,
         blurDamage,
-        setHealingSource,
-        blurHealingSource,
+        setHealingRow,
+        blurHealingRow,
         commitIncome,
         insertIncome,
         blurIncomeCell,

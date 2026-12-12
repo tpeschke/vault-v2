@@ -75,7 +75,7 @@ async function assemblePage1(pageID: number): Promise<SafehousePage1> {
 
 async function assemblePage2(pageID: number): Promise<SafehousePage2> {
     const rows = await query(
-        `select healingsource, npcs, resources from safehousePage2 where pageID = $1`,
+        `select npcs, resources from safehousePage2 where pageID = $1`,
         pageID
     )
     const row = rows[0]
@@ -83,12 +83,16 @@ async function assemblePage2(pageID: number): Promise<SafehousePage2> {
         return {
             type: 2,
             pageID,
-            healingSource: '',
             npcs: '',
             resources: '',
+            healing: [],
             income: []
         }
     }
+    const healingRows = await query(
+        `select id, index, value from safehousePage2Healing where pageID = $1 order by index`,
+        pageID
+    )
     const incomeRows = await query(
         `select id, source, amount, lastaccounting from safehousePage2Income where pageID = $1 order by index`,
         pageID
@@ -96,9 +100,13 @@ async function assemblePage2(pageID: number): Promise<SafehousePage2> {
     return {
         type: 2,
         pageID,
-        healingSource: typeof row.healingsource === 'string' ? row.healingsource : '',
         npcs: typeof row.npcs === 'string' ? row.npcs : '',
         resources: typeof row.resources === 'string' ? row.resources : '',
+        healing: healingRows.map((slot: { id: number | string, index?: unknown, value?: unknown }) => ({
+            id: Number(slot.id),
+            index: Number(slot.index),
+            value: typeof slot.value === 'string' ? slot.value : ''
+        })),
         income: incomeRows.map((income: { id: number | string, source?: unknown, amount?: unknown, lastaccounting?: unknown }) => ({
             id: Number(income.id),
             source: typeof income.source === 'string' ? income.source : '',

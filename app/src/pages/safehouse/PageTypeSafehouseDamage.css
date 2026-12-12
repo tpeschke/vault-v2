@@ -21,6 +21,36 @@
     font-weight: 600;
 }
 
+.safehouse-damage-chart-subhead {
+    background: #f3f3f3;
+}
+
+.safehouse-damage-chart-row > :not(:first-child) {
+    border-left: 1px solid #bdbdbd;
+}
+
+.safehouse-damage-chart-body > .safehouse-damage-chart-row:nth-child(even) {
+    background: #f3f3f3;
+}
+
+.safehouse-damage-source-cell {
+    display: flex;
+    min-width: 0;
+    height: 100%;
+    align-items: stretch;
+}
+
+.safehouse-damage-source-cell input.character-value {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    font-size: 15px;
+    line-height: 1.2;
+    background: transparent;
+}
+
 .safehouse-damage-chart-head span,
 .safehouse-damage-day,
 .safehouse-damage-hours {
@@ -50,46 +80,6 @@
 
 .safehouse-damage-chart-body {
     position: relative;
-    height: calc(35 * 17.38px);
-}
-
-.safehouse-damage-healing-source {
-    position: absolute;
-    top: 0;
-    left: 3.4em;
-    width: calc(100% * 1.2 / 5.2 - 3.4em - 4.8em);
-    height: calc(35 * 17.38px);
-    min-height: calc(35 * 17.38px);
-    max-height: calc(35 * 17.38px);
-    overflow: hidden;
-    resize: none;
-    padding: 0 1px;
-    box-sizing: border-box;
-    white-space: pre-wrap;
-    font-size: 15px;
-    line-height: 17.38px;
-    background-color: transparent;
-    z-index: 1;
-}
-
-.v2 .safehouse-damage-healing-source,
-.v2 .safehouse-damage-healing-source:hover {
-    background-color: transparent !important;
-    background-image: none !important;
-}
-
-.v2 .safehouse-damage-healing-source:hover {
-    background-color: rgba(145, 181, 194, 0.35) !important;
-}
-
-.v2 .view-edit .safehouse-damage-healing-source,
-.v2 .view-quick-edit .safehouse-damage-healing-source {
-    background-color: rgba(173, 216, 230, 0.35) !important;
-}
-
-.v2 .view-edit .safehouse-damage-healing-source:hover,
-.v2 .view-quick-edit .safehouse-damage-healing-source:hover {
-    background-color: rgba(145, 181, 194, 0.35) !important;
 }
 
 .safehouse-damage-resources {

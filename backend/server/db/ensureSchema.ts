@@ -302,6 +302,12 @@ async function createSafehouseTables() {
         lastAccounting varchar(500) not null default '',
         index integer not null
     )`)
+    await query(`create table if not exists safehousePage2Healing (
+        id serial primary key,
+        pageID integer not null,
+        value varchar(500) not null default '',
+        index integer not null
+    )`)
     if (!await tableExists('safehousepages')) {
         throw new Error('ensureSchema: safehousePages missing')
     }
@@ -316,6 +322,9 @@ async function createSafehouseTables() {
     }
     if (!await tableExists('safehousepage2income')) {
         throw new Error('ensureSchema: safehousePage2Income missing')
+    }
+    if (!await tableExists('safehousepage2healing')) {
+        throw new Error('ensureSchema: safehousePage2Healing missing')
     }
 }
 

@@ -48,3 +48,10 @@ create table if not exists safehousePage2Income (
     lastAccounting varchar(500) not null default '',
     index integer not null
 );
+
+create table if not exists safehousePage2Healing (
+    id serial primary key,
+    pageID integer not null,
+    value varchar(500) not null default '',
+    index integer not null
+);

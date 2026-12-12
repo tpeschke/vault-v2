@@ -1,5 +1,6 @@
 import {
     SAFEHOUSE_FUNCTION_TEXT_MAX,
+    SAFEHOUSE_HEALING_SLOTS,
     SafehouseFieldAttribute,
     SafehouseFunctionInsertValue,
     SafehouseNumber,
@@ -25,7 +26,7 @@ const attributes: SafehouseFieldAttribute[] = [
     'safehouseWear',
     'safehouseNpcs',
     'safehouseResources',
-    'safehouseHealingSource',
+    'safehouseHealingRow',
     'safehouseIncomeSource',
     'safehouseIncomeAmount',
     'safehouseIncomeLastAccounting',
@@ -164,28 +165,48 @@ export async function editSafehouseField(request: FieldRequest, response: Respon
         refuse(response, isAttribute(attribute) ? 'Invalid field' : 'Unknown attribute')
         return
     }
-    if (attribute === 'safehouseHealingSource') {
+    if (attribute === 'safehouseHealingRow') {
         if (!await pageIsOwned(safehouseID, pageID, request.user?.id, 2)) {
             refuse(response, "You Don't Own This Safehouse")
             return
         }
-        if (typeof value !== 'string') {
+        if (!value || typeof value !== 'object' || Array.isArray(value)) {
             refuse(response, 'Invalid field')
             return
         }
-        if (textareaCharCount(value) > TEXTAREA_DEFAULT_MAX) {
+        const slot = value as Record<string, unknown>
+        if (typeof slot.index !== 'number' || !Number.isInteger(slot.index) || slot.index < 0 || slot.index >= SAFEHOUSE_HEALING_SLOTS || typeof slot.value !== 'string') {
+            refuse(response, 'Invalid field')
+            return
+        }
+        if (slot.value.length > SAFEHOUSE_FUNCTION_TEXT_MAX) {
             refuse(response, 'Text is too long')
             return
         }
-        const rows = await query(
-            `update safehousePage2 set healingSource = $1 where pageID = $2 returning pageID`,
-            [value, pageID]
+        if (slot.value === '') {
+            await query(`delete from safehousePage2Healing where pageID = $1 and index = $2`, [pageID, slot.index])
+            checkForContentTypeBeforeSending(response, { success: true })
+            return
+        }
+        const updated = await query(
+            `update safehousePage2Healing set value = $1 where pageID = $2 and index = $3 returning id`,
+            [slot.value, pageID, slot.index]
         )
-        if (!(Number(rows[0]?.pageid) > 0)) {
+        const existingID = Number(updated[0]?.id)
+        if (existingID > 0) {
+            checkForContentTypeBeforeSending(response, { success: true, id: existingID })
+            return
+        }
+        const inserted = await query(
+            `insert into safehousePage2Healing (pageID, value, index) values ($1, $2, $3) returning id`,
+            [pageID, slot.value, slot.index]
+        )
+        const id = Number(inserted[0]?.id)
+        if (!(id > 0)) {
             refuse(response, 'Invalid field')
             return
         }
-        checkForContentTypeBeforeSending(response, { success: true })
+        checkForContentTypeBeforeSending(response, { success: true, id })
         return
     }
 

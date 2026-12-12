@@ -1,6 +1,7 @@
 import {
     SAFEHOUSE_FUNCTION_TEXT_MAX,
     SAFEHOUSE_HEADER_TEXT_MAX,
+    SAFEHOUSE_HEALING_SLOTS,
     SAFEHOUSE_SECTIONS,
     SAFEHOUSE_SHEET_CAP_MESSAGE,
     SAFEHOUSE_SHEET_MAX,
@@ -37,11 +38,16 @@ interface PostedIncome {
     lastAccounting: string
 }
 
+interface PostedHealing {
+    index: number,
+    value: string
+}
+
 interface PostedPage2 {
     pageID: number,
-    healingSource: string,
     npcs: string,
     resources: string,
+    healing: PostedHealing[],
     income: PostedIncome[]
 }
 
@@ -145,7 +151,32 @@ function readPage2(value: unknown): PostedPage2 | null {
     if (page.type !== 2 || typeof page.pageID !== 'number' || !Number.isFinite(page.pageID)) {
         return null
     }
-    if (typeof page.healingSource !== 'string' || typeof page.npcs !== 'string' || typeof page.resources !== 'string') {
+    if (typeof page.npcs !== 'string' || typeof page.resources !== 'string') {
+        return null
+    }
+    if (!Array.isArray(page.healing) || page.healing.length !== SAFEHOUSE_HEALING_SLOTS) {
+        return null
+    }
+    const healing: PostedHealing[] = []
+    const seen = new Set<number>()
+    for (const row of page.healing) {
+        if (!row || typeof row !== 'object') {
+            return null
+        }
+        const candidate = row as Record<string, unknown>
+        if (typeof candidate.value !== 'string' || typeof candidate.index !== 'number' || !Number.isInteger(candidate.index)) {
+            return null
+        }
+        if (candidate.index < 0 || candidate.index >= SAFEHOUSE_HEALING_SLOTS || seen.has(candidate.index)) {
+            return null
+        }
+        if (candidate.value.length > SAFEHOUSE_FUNCTION_TEXT_MAX) {
+            return null
+        }
+        seen.add(candidate.index)
+        healing.push({ index: candidate.index, value: candidate.value })
+    }
+    if (seen.size !== SAFEHOUSE_HEALING_SLOTS) {
         return null
     }
     if (!Array.isArray(page.income)) {
@@ -174,9 +205,9 @@ function readPage2(value: unknown): PostedPage2 | null {
     }
     return {
         pageID: page.pageID,
-        healingSource: page.healingSource,
         npcs: page.npcs,
         resources: page.resources,
+        healing,
         income
     }
 }
@@ -190,8 +221,16 @@ function textTooLong(pages: unknown[]): boolean {
         if (kind === 2) {
             const candidate = page as Record<string, unknown>
             if ((typeof candidate.npcs === 'string' && textareaCharCount(candidate.npcs) > TEXTAREA_DEFAULT_MAX)
-                || (typeof candidate.resources === 'string' && textareaCharCount(candidate.resources) > TEXTAREA_DEFAULT_MAX)
-                || (typeof candidate.healingSource === 'string' && textareaCharCount(candidate.healingSource) > TEXTAREA_DEFAULT_MAX)) {
+                || (typeof candidate.resources === 'string' && textareaCharCount(candidate.resources) > TEXTAREA_DEFAULT_MAX)) {
+                return true
+            }
+            if (Array.isArray(candidate.healing) && candidate.healing.some(row => {
+                if (!row || typeof row !== 'object') {
+                    return false
+                }
+                const slot = row as Record<string, unknown>
+                return typeof slot.value === 'string' && slot.value.length > SAFEHOUSE_FUNCTION_TEXT_MAX
+            })) {
                 return true
             }
             if (!Array.isArray(candidate.income)) {
@@ -352,6 +391,31 @@ async function writeIncome(pageID: number, income: PostedIncome[]): Promise<bool
     return true
 }
 
+async function writeHealing(pageID: number, healing: PostedHealing[]): Promise<boolean> {
+    for (const row of healing) {
+        if (row.value === '') {
+            await query(`delete from safehousePage2Healing where pageID = $1 and index = $2`, [pageID, row.index])
+            continue
+        }
+        const updated = await query(
+            `update safehousePage2Healing set value = $1 where pageID = $2 and index = $3 returning id`,
+            [row.value, pageID, row.index]
+        )
+        if (Number(updated[0]?.id) > 0) {
+            continue
+        }
+        const inserted = await query(
+            `insert into safehousePage2Healing (pageID, value, index) values ($1, $2, $3) returning id`,
+            [pageID, row.value, row.index]
+        )
+        if (!(Number(inserted[0]?.id) > 0)) {
+            return false
+        }
+    }
+    await query(`delete from safehousePage2Healing where pageID = $1 and (index < 0 or index >= $2)`, [pageID, SAFEHOUSE_HEALING_SLOTS])
+    return true
+}
+
 async function updateExistingPage2(safehouseID: number, index: number, page: PostedPage2): Promise<boolean> {
     const updated = await query(
         `update safehousePages set index = $1 where id = $2 and safehouseID = $3 and pageTypeID = 2 returning id`,
@@ -361,10 +425,13 @@ async function updateExistingPage2(safehouseID: number, index: number, page: Pos
         return false
     }
     const rows = await query(
-        `update safehousePage2 set healingSource = $1, npcs = $2, resources = $3 where pageID = $4 returning pageID`,
-        [page.healingSource, page.npcs, page.resources, page.pageID]
+        `update safehousePage2 set npcs = $1, resources = $2 where pageID = $3 returning pageID`,
+        [page.npcs, page.resources, page.pageID]
     )
     if (!(Number(rows[0]?.pageid) > 0)) {
+        return false
+    }
+    if (!await writeHealing(page.pageID, page.healing)) {
         return false
     }
     return writeIncome(page.pageID, page.income)
@@ -380,10 +447,13 @@ async function insertPage2(safehouseID: number, index: number, page: PostedPage2
         return false
     }
     const rows = await query(
-        `insert into safehousePage2 (pageID, healingSource, npcs, resources) values ($1, $2, $3, $4) returning pageID`,
-        [pageID, page.healingSource, page.npcs, page.resources]
+        `insert into safehousePage2 (pageID, npcs, resources) values ($1, $2, $3) returning pageID`,
+        [pageID, page.npcs, page.resources]
     )
     if (!(Number(rows[0]?.pageid) > 0)) {
+        return false
+    }
+    if (!await writeHealing(pageID, page.healing)) {
         return false
     }
     return writeIncome(pageID, page.income)
@@ -503,6 +573,7 @@ export async function editSafehouse(request: EditRequest, response: Response) {
 
     const omittedDamage = existingDamageIDs.filter((id: number) => !keptDamage.has(id))
     for (const pageID of omittedDamage) {
+        await query(`delete from safehousePage2Healing where pageID = $1`, pageID)
         await query(`delete from safehousePage2Income where pageID = $1`, pageID)
         await query(`delete from safehousePage2 where pageID = $1`, pageID)
         await query(`delete from safehousePages where id = $1 and safehouseID = $2 and pageTypeID = 2`, [pageID, safehouseID])
