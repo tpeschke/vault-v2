@@ -6,6 +6,52 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 
 ## Active
 
+### T-186: Store the 29 healing rows
+status: proposed
+source: rewrite-ledger/safehouse-damage-healing.md, 2026-12-12
+why: Each non-heading chart row is its own string. The one `healingSource` column is not that store.
+scope: `backend/common/interfaces/safehouse/safehouse.ts` (`SafehousePage2`, `emptyPage2`, `SAFEHOUSE_HEALING_SLOTS`, `SafehouseFieldAttribute`). `backend/common/textareaLimits.ts` (drop `textareaCaps.safehouseHealingSource`). `backend/server/db/ensureSchema.ts` `createSafehouseTables`. `backend/server/safehouse/safehouse.sql`. Owner: `safehouse-damage-healing.md`. Do not insert healing rows. Do not drop `healingSource`. Do not edit Functions columns. Do not edit Income columns.
+steps:
+1. Remove `healingSource` from `SafehousePage2` and from `emptyPage2`. Add `healing: { id: number, index: number, value: string }[]`. `emptyPage2` sets it to `[]`. Add `SAFEHOUSE_HEALING_SLOTS = 29`.
+2. Remove `'safehouseHealingSource'` from `SafehouseFieldAttribute`. Add `'safehouseHealingRow'`. Remove `textareaCaps.safehouseHealingSource`. Do not add a healing key to `textareaCaps`. The cap is `SAFEHOUSE_FUNCTION_TEXT_MAX` (500).
+3. In `createSafehouseTables` and in `safehouse.sql`, `CREATE TABLE IF NOT EXISTS safehousePage2Healing (id serial primary key, pageID integer not null, value varchar(500) not null default '', index integer not null)`. Leave the `healingSource` column. After the create, fail closed when `safehousepage2healing` is missing, the same way `safehousepage2income` already fails closed. Do not insert into it.
+done when: `npx tsc --noEmit -p backend/common` exits 0. `npx tsc --noEmit -p backend/server` exits 0, or the only errors are pre-existing. Grep of `safehouse.ts` finds `SAFEHOUSE_HEALING_SLOTS = 29` and `safehouseHealingRow`, and finds no `healingSource`. Grep of `textareaLimits.ts` finds no `safehouseHealingSource`. Grep of `ensureSchema.ts` and of `safehouse.sql` finds `safehousePage2Healing` and finds no `insert into safehousePage2Healing`.
+depends on: none
+open questions: none
+deviations from design: none
+result:
+
+### T-187: Read and write the 29 healing rows
+status: proposed
+source: rewrite-ledger/safehouse-damage-healing.md, 2026-12-12
+why: View, full Save, and play-time blur have to round-trip one string per slot. Existing safehouses stay without a type-2 page, and an existing type-2 page is not filled with rows.
+scope: `backend/server/safehouse/add/addSafehouse.ts`; `backend/server/safehouse/view/viewSafehouse.ts`; `backend/server/safehouse/edit/editSafehouse.ts`; `backend/server/safehouse/edit/editSafehouseField.ts`. Owner: `safehouse-damage-healing.md`. Do not change the home list query. Do not backfill pages. Do not copy `healingSource` into a slot. Do not change Functions or Income field attributes.
+steps:
+1. Create stays type 1 at index 0 and type 2 at index 1. Do not insert into `safehousePage2Healing`. `removePartial` deletes `safehousePage2Healing` before `safehousePage2`.
+2. Assemble: `pageTypeID` 2 returns `{ type: 2, pageID, npcs, resources, healing, income }`. `healing` is the stored rows ordered by `index`, each `{ id, index, value }`. Do not select `healingSource`. A missing `safehousePage2` row uses `''` for the two notes and `healing: []`, `income: []`, not `type: 404`.
+3. Full Save does not write `healingSource`. `healing` must be 29 items whose indexes are 0 through 28, each once. Any other length or index responds `{ message: 'Could not save all sheets' }` and does not write that page. A `value` over 500 responds `{ message: 'Text is too long' }` and does not write that page. An empty value deletes that slot’s row if one exists. A non-empty value updates the row at that index, or inserts one. Deleting a type-2 page deletes `safehousePage2Healing`, then `safehousePage2Income`, then `safehousePage2`, then the `safehousePages` row. A list with no type 1 is still refused. A list with no type 2 is saved.
+4. Field POST: `safehouseHealingRow` takes `{ index, value }`. `index` must be an integer 0 through 28 on a type-2 page of this safehouse. Over 500 returns `{ success: false, message: 'Text is too long' }` and does not write. An empty value deletes that slot. A non-empty value upserts it and returns `{ success: true, id }`. Do not handle `safehouseHealingSource`. Income attributes stay as they are. Function and footer attributes still require type 1.
+done when: `npx tsc --noEmit -p backend/server` exits 0, or the only errors are pre-existing. Grep of `addSafehouse.ts` finds `safehousePage2Healing` and finds no `insert into safehousePage2Healing`. Grep of `viewSafehouse.ts` finds `safehousePage2Healing` and finds no `healingSource`. Grep of `editSafehouse.ts` finds `safehousePage2Healing` and finds no `healingSource`. Grep of `editSafehouseField.ts` finds `safehouseHealingRow` and finds no `safehouseHealingSource`. Grep of `listSafehouses.ts` finds no `safehousePage2Healing`.
+depends on: T-186
+open questions: none
+deviations from design: none
+result:
+
+### T-188: Draw the healing chart as rows
+status: proposed
+source: rewrite-ledger/safehouse-damage-healing.md, 2026-12-12
+why: The chart is still one textarea over 35 lines. The template’s lines are rows, and the day lines are headings.
+scope: `app/src/pages/safehouse/` (`PageTypeSafehouseDamage.tsx`, `PageTypeSafehouseDamage.css`, `safehouseHook.tsx`). Do not import `Functions.tsx`. Do not edit `DoubleColumn.css`, `NotesPanes`, `PageTypeSafehouse.tsx`, `V2View.tsx`, `downloadSafehouse.ts`, or `downloadCharacter.ts`. Owner: `safehouse-damage-healing.md`.
+steps:
+1. Remove the textarea that spans `calc(35 * 17.38px)`. Each of the 35 body lines is a row: height 17.38px, columns `1.2fr 1fr 1fr 1fr 1fr`, `#bdbdbd` between columns. First body row white, even body rows `#f3f3f3`. The second header row is `#f3f3f3` across all five columns. Printed hour and day text stays 11px.
+2. Body indexes 4, 9, 14, 19, 24, and 29 are headings (`5 Days +`, `4 Days +`, `3 Days +`, `2 Days +`, `1 Day +`, `0 Days +`). No input there. On every other body row, column 1 is one `input.character-value`, height 100% of the row, 15px, left of that row’s printed hours. `maxLength` is `SAFEHOUSE_FUNCTION_TEXT_MAX`. The stored index is the slot, 0 through 28, in the order body indexes 0–3, 5–8, 10–13, 15–18, 20–23, 25–28, 30–34. A missing slot renders `''`. Blank is read-only and does not POST. Otherwise blur POSTs `safehouseHealingRow` with `{ index, value }` when `pageID > 0`, the viewer owns the safehouse, and Edit is off. While editing, the change stays local until Save. The full Save body sends 29 healing items and does not send `healingSource`.
+3. Do not put the input in `.safehouse-damage-notes`. Do not add the chart to the stripe selector in `downloadSafehouse.ts`. Resources, NPCs, and Income stay as they are. If a `.page` border box is not 816×1056, stop and report. Do not pick another row count.
+done when: `./node_modules/.bin/tsc --noEmit -p app` exits 0, or the only error is the pre-existing missing `frontend-config`. Grep of `PageTypeSafehouseDamage.tsx` finds `5 Days +` and finds no `safehouse-damage-healing-source`. Grep of `PageTypeSafehouseDamage.css` finds no `calc(35 * 17.38px)`. Grep of `safehouseHook.tsx` finds `safehouseHealingRow` and finds no `safehouseHealingSource`. Grep of `downloadSafehouse.ts` still finds `safehouse-damage-notes` and finds no second selector. In the browser, `/s/blank` shows 29 read-only inputs, no input on the `5 Days +` row, and each `.page` border box is 816×1056.
+depends on: T-186, T-187
+open questions: none
+deviations from design: none
+result:
+
 ### T-139: Raise the JSON body limit for a notes scene
 status: blocked
 source: rewrite-ledger/page4-view.md, 2026-10-30
