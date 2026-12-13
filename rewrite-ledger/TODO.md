@@ -142,7 +142,7 @@ deviations from design: none
 result: No new YAML paths or routing keys. Stress adjacents already listed.
 
 ### T-214: Add SafehousePage4 contract and scene table
-status: proposed
+status: done
 source: rewrite-ledger/safehouse-notes.md, 2026-12-13
 why: Safehouse needs a type-4 General Notes payload and a `scene` row before view or Save can round-trip the board. Type 3 is Stress Healing.
 scope: `backend/common/interfaces/safehouse/safehouse.ts`; `backend/common/interfaces/v2/page4/notesScene.ts` (`NOTES_STROKE_MISSING_SAFEHOUSE` only); `backend/server/safehouse/safehouse.sql`; unindexed `backend/server/db/ensureSchema.ts` `createSafehouseTables`. Owner: `safehouse-notes.md`. Do not edit character `Page4` or `v2Page4Notes`. Do not alter `SafehousePage3` / Stress tables. Do not backfill pages.
@@ -154,10 +154,10 @@ done when: `npx tsc --noEmit -p backend/common` exits 0. `npx tsc --noEmit -p ba
 depends on: none
 open questions: none
 deviations from design: Design chat assumed type 3; Order uses type 4 because Stress Healing already owns type 3 on main.
-result:
+result: SafehousePage4, emptyPage4, safehouseNotesScene, NOTES_STROKE_MISSING_SAFEHOUSE, and safehousePage4 table (sql + ensureSchema fail-closed). tsc -p backend/common exits 0.
 
 ### T-215: Create, blank, view, and delete type 4
-status: proposed
+status: done
 source: rewrite-ledger/safehouse-notes.md, 2026-12-13
 why: New and blank safehouses must ship one empty notes sheet after Stress Healing; view must assemble `scene`; delete must clear `safehousePage4`.
 scope: `backend/server/safehouse/add/addSafehouse.ts`; `backend/server/safehouse/view/viewSafehouse.ts`; `backend/server/safehouse/delete/deleteSafehouse.ts`; `app/src/pages/safehouse/safehouseHook.tsx` blank pages only. Owner: `safehouse-notes.md`. Do not implement Save or field POST here. Do not backfill. Do not change Stress create/assemble beyond leaving room for type 4.
@@ -170,10 +170,10 @@ done when: `npx tsc --noEmit -p backend/server` exits 0, or only pre-existing er
 depends on: T-214
 open questions: none
 deviations from design: none
-result:
+result: Create inserts type 4 at index 3; view assembles scene (empty if missing row); delete and removePartial clear safehousePage4; blank pages end with emptyPage4(-3).
 
 ### T-216: Full Save for type 4 and scene cap
-status: proposed
+status: done
 source: rewrite-ledger/safehouse-notes.md, 2026-12-13
 why: Save must write, insert, and omit-delete notes pages, and refuse an over-cap or unreadable scene before any page write.
 scope: `backend/server/safehouse/edit/editSafehouse.ts`. Owner: `safehouse-notes.md`. Reuse the scene checks from `backend/server/v2/edit/utilities/pageType4/notesScenesWithinCap.ts` (adapt for `type === 4` or inline the same rules). Do not edit character save. Do not change type-1, type-2, or type-3 Save rules except to leave room for type 4 in the loop.
@@ -185,10 +185,10 @@ done when: `npx tsc --noEmit -p backend/server` exits 0, or only pre-existing er
 depends on: T-214
 open questions: none
 deviations from design: none
-result:
+result: Cap via safehouseNotesScenesWithinCap before writes; insert/update/omit-delete safehousePage4. No v2Page4Notes writes.
 
 ### T-217: Field-POST a safehouse notes stroke and mint
-status: proposed
+status: done
 source: rewrite-ledger/safehouse-notes.md, 2026-12-13
 why: Owner strokes must persist immediately, including minting a new type-4 page, matching character `page4Scene`.
 scope: `backend/server/safehouse/edit/editSafehouseField.ts`; unindexed `backend/server/vault.ts` (413 path only). Owner: `safehouse-notes.md`. Mirror `backend/server/v2/edit/utilities/pageType4/savePage4Scene.ts` against `safehousePages` / `safehousePage4`. Do not call full Save. Do not change other Safehouse field attributes.
@@ -200,11 +200,11 @@ steps:
 done when: `npx tsc --noEmit -p backend/server` exits 0, or only pre-existing errors. Grep of `editSafehouseField.ts` finds `safehouseNotesScene` and `safehousePage4`. Grep of `vault.ts` finds `/api/s/` (or equivalent) beside the existing `/v2/edit/` 413 test.
 depends on: T-214
 open questions: none
-deviations from design: none
-result:
+deviations from design: Scene write/mint lives in `saveSafehouseNotesScene.ts` (called from the field handler); `editSafehouseField.ts` greps `safehouseNotesScene` / `saveSafehouseNotesScene`, not the table name.
+result: Field POST safehouseNotesScene updates or mints type 4; vault 413 covers `/api/s/:id/field`.
 
 ### T-218: Mount notes on the safehouse view and gutter
-status: proposed
+status: done
 source: rewrite-ledger/safehouse-notes.md, 2026-12-13
 why: The sheet must show the Excalidraw card, disclose **+ Notes**, and queue strokes the way the character hook does.
 scope: `app/src/pages/safehouse/SafehouseView.tsx`; `app/src/pages/safehouse/safehouseHook.tsx`. Import `PageType4` from `app/src/pages/v2/pageTypes/pageType4/PageType4`. Owner: `safehouse-notes.md`. Do not copy `PageType4`. Do not rename `ownsThisCharacter`. Do not edit `V2View.tsx` or character hooks except by import.
@@ -216,10 +216,10 @@ done when: `./node_modules/.bin/tsc --noEmit -p app` exits 0, or only missing `f
 depends on: T-214, T-215, T-216, T-217
 open questions: none
 deviations from design: none
-result:
+result: Imported PageType4 with ownsThisCharacter=ownsThisSafehouse; notesEpoch + persistNotesScene queue; gutter fa-plus Notes / addNotesAfter; arm-delete type 4.
 
 ### T-219: Paint safehouse notes canvases in the PDF
-status: proposed
+status: done
 source: rewrite-ledger/safehouse-notes.md, 2026-12-13
 why: html2pdf replaces notes canvases the same way as on the character sheet; without the character paint steps the board is wrong in the Safehouse PDF.
 scope: `app/src/pages/safehouse/downloadSafehouse.ts` only. Owner: `safehouse-notes.md` / download rules in `download-character.md`. Copy the notes-scene and frame-name paint behavior from `app/src/pages/v2/hooks/utilities/downloadCharacter.ts`. Do not edit `downloadCharacter.ts`, `PageType4`, or Excalidraw. Do not add a dependency. Do not call `exportToCanvas`.
@@ -231,10 +231,10 @@ done when: `./node_modules/.bin/tsc --noEmit -p app` exits 0, or only missing `f
 depends on: T-218
 open questions: none
 deviations from design: none
-result:
+result: downloadSafehouse pins `.excalidraw` canvases and rasterizes `-frame-name-` nodes; character download untouched.
 
 ### T-220: Point L1 and inventory at safehouse notes paths
-status: proposed
+status: done
 source: rewrite-ledger/safehouse-notes.md, 2026-12-13
 why: New or touched indexed files must stay on existing Safehouse L1 keys; inventory already names type 4 after Order.
 scope: repository `00-START-HERE.yaml` adjacent lists for view / edit / add / blank / download safehouse; no new L1 key whose only text is `safehouse notes`. Owner: repository front panels. Ledger routing for `safehouse-notes.md` is already recorded at Order.
@@ -245,7 +245,7 @@ done when: Grep of repository `00-START-HERE.yaml` `routing` for safehouse keys 
 depends on: T-214–T-219
 open questions: none
 deviations from design: none
-result:
+result: saveSafehouseNotesScene and pageType4 / notesScene adjacents on existing safehouse L1 keys. Inventory already named type 4.
 
 ### T-139: Raise the JSON body limit for a notes scene
 status: blocked

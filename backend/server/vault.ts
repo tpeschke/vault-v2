@@ -101,7 +101,8 @@ app.use((
     next: (error?: unknown) => void
 ) => {
     const pathOnly = (request.originalUrl ?? '').split('?')[0]
-    if (err?.type === 'entity.too.large' && /^\/v2\/edit\/[^/]+\/field\/?$/.test(pathOnly)) {
+    if (err?.type === 'entity.too.large'
+        && (/^\/v2\/edit\/[^/]+\/field\/?$/.test(pathOnly) || /^\/api\/s\/[^/]+\/field\/?$/.test(pathOnly))) {
         response.status(413).json({ success: false, message: NOTES_STROKE_OVER_REQUEST })
         return
     }

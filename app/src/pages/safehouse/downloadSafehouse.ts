@@ -108,7 +108,141 @@ function paintStripes(livePage: HTMLElement, container: HTMLElement) {
     })
 }
 
-function copyFields(livePage: HTMLElement, container: HTMLElement) {
+function frameLabelText(label: HTMLElement): string {
+    const input = label.querySelector('input')
+    if (input instanceof HTMLInputElement) return input.value
+    return label.textContent ?? ''
+}
+
+function fitFrameText(context: CanvasRenderingContext2D, text: string, maxWidth: number): string {
+    if (maxWidth <= 0) return ''
+    if (context.measureText(text).width <= maxWidth) return text
+    for (let length = text.length; length > 0; length -= 1) {
+        const shortened = `${text.slice(0, length)}...`
+        if (context.measureText(shortened).width <= maxWidth) return shortened
+    }
+    return '...'
+}
+
+async function bakeFrameLabels(livePage: HTMLElement, container: HTMLElement) {
+    const liveLabels = [...livePage.querySelectorAll('[id*="-frame-name-"]')]
+    await Promise.all(liveLabels.map(async node => {
+        if (!(node instanceof HTMLElement)) return
+        const editor = node.closest('.excalidraw')
+        if (!(editor instanceof HTMLElement)) return
+        const clone = container.querySelector(`[id="${CSS.escape(node.id)}"]`)
+        if (!(clone instanceof HTMLElement)) return
+        const style = getComputedStyle(node)
+        const width = node.offsetWidth
+        const height = node.offsetHeight
+        const canvas = clone.ownerDocument.createElement('canvas')
+        canvas.width = Math.max(1, Math.round(Math.max(width, 1) * CAPTURE_SCALE))
+        canvas.height = Math.max(1, Math.round(Math.max(height, 1) * CAPTURE_SCALE))
+        const context = canvas.getContext('2d')
+        if (!context) return
+        context.font = style.font
+        context.fillStyle = style.color
+        context.textBaseline = 'alphabetic'
+        const fontSize = Number.parseFloat(style.fontSize) || 14
+        const parsedLine = Number.parseFloat(style.lineHeight)
+        const lineHeight = style.lineHeight === 'normal' || Number.isNaN(parsedLine) ? fontSize * 1.2 : parsedLine
+        const paddingLeft = Number.parseFloat(style.paddingLeft) || 0
+        const paddingRight = Number.parseFloat(style.paddingRight) || 0
+        const paddingTop = Number.parseFloat(style.paddingTop) || 0
+        const paddingBottom = Number.parseFloat(style.paddingBottom) || 0
+        const contentWidth = Math.max(0, width - paddingLeft - paddingRight)
+        const contentHeight = Math.max(0, height - paddingTop - paddingBottom)
+        const text = frameLabelText(node)
+        const clipped = node.scrollWidth > node.clientWidth + 1
+        const drawn = clipped ? fitFrameText(context, text, contentWidth) : text
+        const sample = context.measureText(drawn || ' ')
+        const ascent = sample.fontBoundingBoxAscent || fontSize
+        const halfLeading = (lineHeight - fontSize) / 2
+        context.scale(CAPTURE_SCALE, CAPTURE_SCALE)
+        context.beginPath()
+        context.rect(paddingLeft, paddingTop, contentWidth, contentHeight)
+        context.clip()
+        context.fillText(drawn, paddingLeft, paddingTop + halfLeading + ascent)
+        const image = clone.ownerDocument.createElement('img')
+        image.src = canvas.toDataURL('image/png')
+        image.alt = ''
+        image.style.display = 'block'
+        image.style.width = '100%'
+        image.style.height = '100%'
+        const liveRect = node.getBoundingClientRect()
+        const editorRect = editor.getBoundingClientRect()
+        clone.replaceChildren(image)
+        clone.style.position = 'absolute'
+        clone.style.top = `${liveRect.top - editorRect.top}px`
+        clone.style.left = `${liveRect.left - editorRect.left}px`
+        clone.style.width = `${width}px`
+        clone.style.height = `${height}px`
+        clone.style.bottom = 'auto'
+        clone.style.right = 'auto'
+        clone.style.margin = '0'
+        clone.style.transform = 'none'
+        clone.style.maxWidth = 'none'
+        clone.style.overflow = 'hidden'
+        await image.decode()
+    }))
+}
+
+function notesMismatch(): never {
+    removeClones()
+    throw new Error('Download notes canvas does not match the sheet.')
+}
+
+async function pinNotesCanvas(live: HTMLCanvasElement, clone: Element) {
+    if (!(clone instanceof HTMLImageElement) && !(clone instanceof HTMLCanvasElement)) notesMismatch()
+    const editor = live.closest('.excalidraw')
+    if (!(editor instanceof HTMLElement)) notesMismatch()
+    const liveRect = live.getBoundingClientRect()
+    const editorRect = editor.getBoundingClientRect()
+    clone.style.position = 'absolute'
+    clone.style.margin = '0'
+    clone.style.zIndex = getComputedStyle(live).zIndex
+    clone.style.top = `${liveRect.top - editorRect.top}px`
+    clone.style.left = `${liveRect.left - editorRect.left}px`
+    clone.style.width = `${liveRect.width}px`
+    clone.style.height = `${liveRect.height}px`
+    if (clone instanceof HTMLImageElement) {
+        clone.removeAttribute('width')
+        clone.removeAttribute('height')
+        await clone.decode()
+        return
+    }
+    const context = clone.getContext('2d')
+    if (!context) notesMismatch()
+    context.drawImage(live, 0, 0)
+}
+
+async function walkNotes(live: Element, clone: Element) {
+    if (live instanceof HTMLCanvasElement) {
+        await pinNotesCanvas(live, clone)
+        return
+    }
+    let cloneChildren = [...clone.children]
+    if (live instanceof HTMLElement && (live.scrollLeft || live.scrollTop)) {
+        if (cloneChildren.length !== 1) notesMismatch()
+        cloneChildren = [...cloneChildren[0].children]
+    }
+    const liveChildren = [...live.children]
+    if (liveChildren.length !== cloneChildren.length) notesMismatch()
+    for (let index = 0; index < liveChildren.length; index += 1) {
+        await walkNotes(liveChildren[index], cloneChildren[index])
+    }
+}
+
+async function pinNotesScenes(livePage: HTMLElement, container: HTMLElement) {
+    const liveEditors = [...livePage.querySelectorAll('.excalidraw')]
+    const cloneEditors = [...container.querySelectorAll('.excalidraw')]
+    if (liveEditors.length !== cloneEditors.length) notesMismatch()
+    for (let index = 0; index < liveEditors.length; index += 1) {
+        await walkNotes(liveEditors[index], cloneEditors[index])
+    }
+}
+
+async function copyFields(livePage: HTMLElement, container: HTMLElement) {
     const liveFields = [...livePage.querySelectorAll('input, textarea')]
     const cloneFields = [...container.querySelectorAll('input, textarea')]
     if (liveFields.length !== cloneFields.length) {
@@ -122,7 +256,9 @@ function copyFields(livePage: HTMLElement, container: HTMLElement) {
         if (!(clone instanceof HTMLElement)) return
         copyControlStyle(live, clone)
     })
+    await pinNotesScenes(livePage, container)
     paintStripes(livePage, container)
+    await bakeFrameLabels(livePage, container)
 }
 
 async function renderPage(html2pdf: () => Html2PdfWorker, page: HTMLElement): Promise<ArrayBuffer> {
@@ -133,7 +269,7 @@ async function renderPage(html2pdf: () => Html2PdfWorker, page: HTMLElement): Pr
             throw new Error('Download could not clone the sheet.')
         }
         container.classList.add('v2')
-        copyFields(page, container)
+        return copyFields(page, container)
     }).toPdf().then(function (this: { prop: { pdf: { internal: { pageSize: PdfPageSize } } } }) {
         const { pageSize } = this.prop.pdf.internal
         const width = pageSize.getWidth()

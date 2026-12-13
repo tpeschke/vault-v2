@@ -20,6 +20,7 @@ import { checkForContentTypeBeforeSending } from '../../controllers/common/sendi
 import query from '../../db/database'
 import { Response } from '../../interfaces/apiInterfaces'
 import { SafehouseRequest, viewSafehouse } from '../view/viewSafehouse'
+import { safehouseNotesScenesWithinCap } from './saveSafehouseNotesScene'
 
 interface EditRequest extends SafehouseRequest {
     body: {
@@ -66,6 +67,11 @@ interface PostedPage3 {
     itemTreasury: string,
     resources: PostedStressResource[],
     healing: PostedHealing[]
+}
+
+interface PostedPage4 {
+    pageID: number,
+    scene: string
 }
 
 interface PostedPage1 {
@@ -314,6 +320,23 @@ function readPage3(value: unknown): PostedPage3 | null {
         itemTreasury: page.itemTreasury,
         resources,
         healing
+    }
+}
+
+function readPage4(value: unknown): PostedPage4 | null {
+    if (!value || typeof value !== 'object') {
+        return null
+    }
+    const page = value as Record<string, unknown>
+    if (page.type !== 4 || typeof page.pageID !== 'number' || !Number.isFinite(page.pageID)) {
+        return null
+    }
+    if (typeof page.scene !== 'string') {
+        return null
+    }
+    return {
+        pageID: page.pageID,
+        scene: page.scene
     }
 }
 
@@ -698,6 +721,37 @@ async function insertPage3(safehouseID: number, index: number, page: PostedPage3
     return writeStressResources(pageID, page.resources)
 }
 
+async function updateExistingPage4(safehouseID: number, index: number, page: PostedPage4): Promise<boolean> {
+    const updated = await query(
+        `update safehousePages set index = $1 where id = $2 and safehouseID = $3 and pageTypeID = 4 returning id`,
+        [index, page.pageID, safehouseID]
+    )
+    if (!(Number(updated[0]?.id) > 0)) {
+        return false
+    }
+    const rows = await query(
+        `update safehousePage4 set scene = $1 where pageID = $2 returning pageID`,
+        [page.scene, page.pageID]
+    )
+    return Number(rows[0]?.pageid) > 0
+}
+
+async function insertPage4(safehouseID: number, index: number, page: PostedPage4): Promise<boolean> {
+    const inserted = await query(
+        `insert into safehousePages (safehouseID, index, pageTypeID) values ($1, $2, $3) returning id`,
+        [safehouseID, index, 4]
+    )
+    const pageID = Number(inserted[0]?.id)
+    if (!(pageID > 0)) {
+        return false
+    }
+    const rows = await query(
+        `insert into safehousePage4 (pageID, scene) values ($1, $2) returning pageID`,
+        [pageID, page.scene]
+    )
+    return Number(rows[0]?.pageid) > 0
+}
+
 async function keepUnknown(safehouseID: number, index: number, pageID: number) {
     await query(
         `update safehousePages set index = $1 where id = $2 and safehouseID = $3 and pageTypeID <> 1`,
@@ -731,6 +785,10 @@ export async function editSafehouse(request: EditRequest, response: Response) {
         checkForContentTypeBeforeSending(response, { message: 'Text is too long' })
         return
     }
+    if (!safehouseNotesScenesWithinCap(pages)) {
+        checkForContentTypeBeforeSending(response, { message: 'Notes sheet is limited to 100 MB' })
+        return
+    }
 
     const existingRows = await query(
         `select id from safehousePages where safehouseID = $1 and pageTypeID = 1`,
@@ -747,12 +805,19 @@ export async function editSafehouse(request: EditRequest, response: Response) {
         safehouseID
     )
     const existingStressIDs = existingStressRows.map((row: { id: number | string }) => Number(row.id))
+    const existingNotesRows = await query(
+        `select id from safehousePages where safehouseID = $1 and pageTypeID = 4`,
+        safehouseID
+    )
+    const existingNotesIDs = existingNotesRows.map((row: { id: number | string }) => Number(row.id))
     const kept = new Set<number>()
     const keptDamage = new Set<number>()
     const keptStress = new Set<number>()
+    const keptNotes = new Set<number>()
     let postedType1 = 0
     let postedType2 = 0
     let postedType3 = 0
+    let postedType4 = 0
     for (let index = 0; index < pages.length; index++) {
         const page = pages[index] as { type?: unknown, pageID?: unknown }
         if (page?.type === 404 && typeof page.pageID === 'number') {
@@ -794,6 +859,25 @@ export async function editSafehouse(request: EditRequest, response: Response) {
             }
             if (parsed.pageID > 0) {
                 keptStress.add(parsed.pageID)
+            }
+            continue
+        }
+        if (page?.type === 4) {
+            const parsed = readPage4(page)
+            if (!parsed) {
+                checkForContentTypeBeforeSending(response, { message: 'Could not save all sheets' })
+                return
+            }
+            postedType4 += 1
+            const wrote = parsed.pageID > 0
+                ? await updateExistingPage4(safehouseID, index, parsed)
+                : await insertPage4(safehouseID, index, parsed)
+            if (!wrote) {
+                checkForContentTypeBeforeSending(response, { message: 'Could not save all sheets' })
+                return
+            }
+            if (parsed.pageID > 0) {
+                keptNotes.add(parsed.pageID)
             }
             continue
         }
@@ -874,6 +958,23 @@ export async function editSafehouse(request: EditRequest, response: Response) {
         }
     }
 
+    const omittedNotes = existingNotesIDs.filter((id: number) => !keptNotes.has(id))
+    for (const pageID of omittedNotes) {
+        await query(`delete from safehousePage4 where pageID = $1`, pageID)
+        await query(`delete from safehousePages where id = $1 and safehouseID = $2 and pageTypeID = 4`, [pageID, safehouseID])
+    }
+    if (omittedNotes.length > 0) {
+        const remainingNotes = await query(
+            `select id from safehousePages where safehouseID = $1 and pageTypeID = 4`,
+            safehouseID
+        )
+        const remainingNotesIDs = remainingNotes.map((row: { id: number | string }) => Number(row.id))
+        if (omittedNotes.some((id: number) => remainingNotesIDs.includes(id))) {
+            checkForContentTypeBeforeSending(response, { message: "Pages weren't able to be removed" })
+            return
+        }
+    }
+
     const storedType1 = await query(
         `select id from safehousePages where safehouseID = $1 and pageTypeID = 1`,
         safehouseID
@@ -895,6 +996,14 @@ export async function editSafehouse(request: EditRequest, response: Response) {
         safehouseID
     )
     if (storedType3.length < postedType3) {
+        checkForContentTypeBeforeSending(response, { message: 'Could not save all sheets' })
+        return
+    }
+    const storedType4 = await query(
+        `select id from safehousePages where safehouseID = $1 and pageTypeID = 4`,
+        safehouseID
+    )
+    if (storedType4.length < postedType4) {
         checkForContentTypeBeforeSending(response, { message: 'Could not save all sheets' })
         return
     }

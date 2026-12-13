@@ -36,4 +36,4 @@ Rejected:
 - Field-POST ban during Edit for this scene (character notes already carved that exception).
 
 Touches: `app/src/pages/safehouse/`; `app/src/pages/v2/pageTypes/pageType4/` (import only); `backend/common/interfaces/safehouse/`; `backend/common/interfaces/v2/page4/notesScene.ts`; `backend/server/safehouse/`; unindexed `backend/server/db/ensureSchema.ts`; unindexed `backend/server/vault.ts`; `00-START-HERE.yaml`; `rewrite-ledger/safehouse.md`; `rewrite-ledger/feature-inventory.md`; `rewrite-ledger/schema-on-boot.md`
-TODOs: T-214–T-220
+TODOs: T-214–T-220 (done)

@@ -8,11 +8,13 @@ import {
     isSafehouseNumber,
     isSection
 } from '@vault/common/interfaces/safehouse/safehouse'
+import { NOTES_STROKE_UNREADABLE } from '@vault/common/interfaces/v2/page4/notesScene'
 import { TEXTAREA_DEFAULT_MAX, textareaCharCount } from '@vault/common/textareaLimits'
 import { checkForContentTypeBeforeSending } from '../../controllers/common/sendingFunctions'
 import query from '../../db/database'
 import { Response } from '../../interfaces/apiInterfaces'
 import { SafehouseRequest } from '../view/viewSafehouse'
+import saveSafehouseNotesScene from './saveSafehouseNotesScene'
 
 const attributes: SafehouseFieldAttribute[] = [
     'safehouseFunctionName',
@@ -37,14 +39,16 @@ const attributes: SafehouseFieldAttribute[] = [
     'safehouseIncomeAmount',
     'safehouseIncomeLastAccounting',
     'safehouseIncomeInsert',
-    'safehouseIncomeDelete'
+    'safehouseIncomeDelete',
+    'safehouseNotesScene'
 ]
 
 interface FieldRequest extends SafehouseRequest {
     body: {
         pageID?: unknown,
         attribute?: unknown,
-        value?: unknown
+        value?: unknown,
+        index?: unknown
     }
 }
 
@@ -169,6 +173,14 @@ function readInsert(value: unknown): SafehouseFunctionInsertValue | null {
     }
 }
 
+async function ownsSafehouse(safehouseID: number, userID: number | undefined): Promise<boolean> {
+    if (!userID) {
+        return false
+    }
+    const rows = await query(`select userID as userid from safehouses where id = $1`, safehouseID)
+    return Number(rows[0]?.userid) === userID
+}
+
 export async function editSafehouseField(request: FieldRequest, response: Response) {
     const safehouseID = +request.params.safehouseID
     if (isNaN(safehouseID)) {
@@ -178,6 +190,29 @@ export async function editSafehouseField(request: FieldRequest, response: Respon
     const pageID = request.body?.pageID
     const attribute = request.body?.attribute
     const value = request.body?.value
+    if (attribute === 'safehouseNotesScene') {
+        if (typeof pageID !== 'number' || !Number.isFinite(pageID) || !isAttribute(attribute)) {
+            refuse(response, 'Invalid field')
+            return
+        }
+        if (!await ownsSafehouse(safehouseID, request.user?.id)) {
+            refuse(response, "You Don't Own This Safehouse")
+            return
+        }
+        if (typeof value !== 'string') {
+            refuse(response, NOTES_STROKE_UNREADABLE)
+            return
+        }
+        const written = await saveSafehouseNotesScene(safehouseID, pageID, value, request.body.index)
+        if (!written.ok) {
+            refuse(response, written.message)
+            return
+        }
+        checkForContentTypeBeforeSending(response, written.pageID
+            ? { success: true, pageID: written.pageID }
+            : { success: true })
+        return
+    }
     if (typeof pageID !== 'number' || !(pageID > 0) || !isAttribute(attribute)) {
         refuse(response, isAttribute(attribute) ? 'Invalid field' : 'Unknown attribute')
         return

@@ -139,12 +139,19 @@ export interface SafehousePage3 {
     healing: SafehouseHealingRow[]
 }
 
+export interface SafehousePage4 {
+    type: 4,
+    pageID: number,
+    key?: string,
+    scene: string
+}
+
 export interface SafehouseMissingPage {
     type: 404,
     pageID: number
 }
 
-export type SafehousePage = SafehousePage1 | SafehousePage2 | SafehousePage3 | SafehouseMissingPage
+export type SafehousePage = SafehousePage1 | SafehousePage2 | SafehousePage3 | SafehousePage4 | SafehouseMissingPage
 
 export interface Safehouse {
     id: number,
@@ -188,6 +195,15 @@ export function emptyPage3(pageID: number, key?: string): SafehousePage3 {
         itemTreasury: '',
         resources: [],
         healing: []
+    }
+}
+
+export function emptyPage4(pageID: number, key?: string): SafehousePage4 {
+    return {
+        type: 4,
+        pageID,
+        key,
+        scene: ''
     }
 }
 
@@ -279,6 +295,7 @@ export type SafehouseFieldAttribute =
     | 'safehouseIncomeLastAccounting'
     | 'safehouseIncomeInsert'
     | 'safehouseIncomeDelete'
+    | 'safehouseNotesScene'
 
 export interface SafehouseFunctionInsertValue {
     section: SafehouseSection,
