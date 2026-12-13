@@ -38,8 +38,61 @@
 
 .icon-shell {
     display: flex;
+    align-items: center;
 }
 
 .icon-shell a {
     margin-left: 25px;
+}
+
+.blank-sheets-menu {
+    position: relative;
+    display: flex;
+    align-items: center;
+    margin-left: 25px;
+}
+
+.blank-sheets-menu > button {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+}
+
+.blank-sheets-panel {
+    display: none;
+    flex-direction: column;
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 10;
+    width: max-content;
+    background: #f5f5f5;
+    color: #323232;
+}
+
+.blank-sheets-menu:hover .blank-sheets-panel,
+.blank-sheets-menu.open .blank-sheets-panel {
+    display: flex;
+}
+
+.blank-sheets-panel a {
+    margin-left: 0;
+    gap: 8px;
+    padding: 6px 10px;
+    color: #323232;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.header-shell .blank-sheets-panel i,
+.header-shell .blank-sheets-panel i:hover {
+    color: #323232;
+}
+
+.blank-sheets-panel a:hover,
+.blank-sheets-panel a[aria-current="page"] {
+    background: #e8e8e8;
 }

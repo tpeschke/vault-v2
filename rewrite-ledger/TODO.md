@@ -7,7 +7,7 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 ## Active
 
 ### T-221: Combine header blank-sheet links into one hover menu
-status: proposed
+status: done
 source: rewrite-ledger/header-blank-sheets.md, 2026-12-13 (designer answers 1–10)
 why: Two identical `cards-blank` header links. One glyph; hover lists both blanks with type icons and the old tooltip strings as labels.
 scope: `app/src/components/header/Header.tsx`; `app/src/components/header/Header.css`. Owner: `header-blank-sheets.md`. Do not edit blank views, routes, or the kit. Do not add `features/` or a new header file unless `Header.tsx` cannot hold the wrapper.
@@ -20,6 +20,7 @@ done when: `npx tsc --noEmit -p app` exits 0, or the only error is the pre-exist
 depends on: none
 open questions: none
 deviations from design: none
+result: One `cards-blank` trigger; hover opens a light hug menu with user/character then house-heart/safehouse. Rows go to `/v/blank` and `/s/blank` with `aria-current="page"`. App tsc is only missing `frontend-config`. `/view/blank` is not in the menu.
 
 ### T-212: Item Treasury eight writing bands; keep bottom margin and gap
 status: done
