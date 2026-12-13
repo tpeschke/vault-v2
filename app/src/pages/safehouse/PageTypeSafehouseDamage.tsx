@@ -73,18 +73,18 @@ export default function PageTypeSafehouseDamage({ page, updates }: Props) {
             <h1 className="safehouse-damage-title"><i className="fa-solid fa-staff-snake"></i> Damage Healing</h1>
             <div className="safehouse-damage-chart">
                 <div className="safehouse-damage-chart-row safehouse-damage-chart-head">
-                    <span>2 Weeks +</span>
-                    <span>1 Week +</span>
-                    <span>1 Week +</span>
-                    <span>1 Week +</span>
-                    <span>1 Week +</span>
+                    <h2>2 Weeks +</h2>
+                    <h2>1 Week +</h2>
+                    <h2>1 Week +</h2>
+                    <h2>1 Week +</h2>
+                    <h2>1 Week +</h2>
                 </div>
                 <div className="safehouse-damage-chart-row safehouse-damage-chart-head safehouse-damage-chart-subhead">
-                    <span>6 Days + <strong>Healing Source</strong></span>
-                    <span>6 Days + <strong>Healing</strong></span>
-                    <span>2 Days + <strong>Healing</strong></span>
-                    <span>1 Day + <strong>Healing</strong></span>
-                    <span>0 Days + <strong>Healing</strong></span>
+                    <h3>6 Days + <span>Healing Source</span></h3>
+                    <h3>6 Days + <span>Healing Source</span></h3>
+                    <h3>2 Days + <span>Healing Source</span></h3>
+                    <h3>1 Day + <span>Healing Source</span></h3>
+                    <h3>0 Days + <span>Healing Source</span></h3>
                 </div>
                 <div className="safehouse-damage-chart-body">
                     {CHART_ROWS.map((row, rowIndex) => (
