@@ -12,8 +12,7 @@ export const textareaCaps = {
     page3Notes: TEXTAREA_DEFAULT_MAX,
     safehouseNpcs: TEXTAREA_DEFAULT_MAX,
     safehouseResources: TEXTAREA_DEFAULT_MAX,
-    safehouseItemTreasury: TEXTAREA_DEFAULT_MAX,
-    safehousePage3Resources: TEXTAREA_DEFAULT_MAX
+    safehouseItemTreasury: TEXTAREA_DEFAULT_MAX
 } as const
 
 const NEWLINE = /\r\n|\r/g

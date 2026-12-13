@@ -39,7 +39,7 @@ Rejected:
 - Contenteditable for Resources columns.
 
 Touches: `app/src/pages/safehouse/`; `backend/common/interfaces/safehouse/safehouse.ts`; `backend/common/textareaLimits.ts`; `backend/server/safehouse/`; unindexed `backend/server/db/ensureSchema.ts`; `rewrite-ledger/safehouse.md`; `00-START-HERE.yaml`
-TODOs: T-195–T-204 (done); Treasury/Resources revision: T-205–T-211
+TODOs: T-195–T-204 (done); Treasury/Resources revision: T-205–T-211 (done)
 
 Revises `safehouse.md` (PDF page 3 was rejected) and the Damage-page constraint that Stress Healing stays off the product (it stays off type 2 only).
 

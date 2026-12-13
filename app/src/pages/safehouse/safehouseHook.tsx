@@ -5,10 +5,12 @@ import { useNavigate } from 'react-router-dom'
 import { toast } from 'react-toastify'
 import {
     isSafehouseHealingCell,
+    isSafehouseStressHealingCell,
     SAFEHOUSE_INCOME_CAP,
     SAFEHOUSE_SECTION_CAPS,
     SAFEHOUSE_SHEET_CAP_MESSAGE,
     SAFEHOUSE_SHEET_MAX,
+    SAFEHOUSE_STRESS_RESOURCES_CAP,
     Safehouse,
     SafehouseFieldAttribute,
     SafehouseFunctionRow,
@@ -21,6 +23,7 @@ import {
     SafehousePage2,
     SafehousePage3,
     SafehouseSection,
+    SafehouseStressResourceRow,
     emptyPage1,
     emptyPage2,
     emptyPage3
@@ -42,10 +45,13 @@ export interface SafehouseUpdates {
     blurDamage: (pageID: number, field: 'npcs' | 'resources', value: string) => void,
     setHealingRow: (pageID: number, index: number, column: number, value: string) => void,
     blurHealingRow: (pageID: number, index: number, column: number, value: string) => void,
-    setStress: (pageID: number, field: 'itemTreasury' | 'resources', value: string) => void,
-    blurStress: (pageID: number, field: 'itemTreasury' | 'resources', value: string) => void,
+    setStress: (pageID: number, field: 'itemTreasury', value: string) => void,
+    blurStress: (pageID: number, field: 'itemTreasury', value: string) => void,
     setStressHealingRow: (pageID: number, index: number, column: number, value: string) => void,
     blurStressHealingRow: (pageID: number, index: number, column: number, value: string) => void,
+    commitStressResource: (pageID: number, index: number, next: SafehouseStressResourceRow) => void,
+    insertStressResource: (pageID: number, row: SafehouseStressResourceRow) => void,
+    blurStressResource: (pageID: number, row: SafehouseStressResourceRow) => void,
     commitIncome: (pageID: number, index: number, next: SafehouseIncomeRow) => void,
     insertIncome: (pageID: number, row: SafehouseIncomeRow) => void,
     blurIncomeCell: (pageID: number, row: SafehouseIncomeRow, field: 'source' | 'amount' | 'lastAccounting') => void,
@@ -95,12 +101,35 @@ function filledHealing(rows: SafehouseHealingRow[]): SafehouseHealingRow[] {
     return cells
 }
 
+function filledStressHealing(rows: SafehouseHealingRow[]): SafehouseHealingRow[] {
+    const byPair = new Map(rows.map(row => [`${row.index}:${row.column}`, row]))
+    const cells: SafehouseHealingRow[] = []
+    for (let index = 0; index <= 34; index++) {
+        for (let column = 0; column <= 4; column++) {
+            if (!isSafehouseStressHealingCell(index, column)) {
+                continue
+            }
+            const row = byPair.get(`${index}:${column}`)
+            cells.push(row ? { id: row.id, index, column, value: row.value } : { id: 0, index, column, value: '' })
+        }
+    }
+    return cells
+}
+
 function incomeIsEmpty(row: { source: string, amount: string, lastAccounting: string }) {
     return row.source === '' && row.amount === '' && row.lastAccounting === ''
 }
 
+function stressResourceIsEmpty(row: { value: string }) {
+    return row.value === ''
+}
+
 function findPage2(safehouse: Safehouse | null, pageID: number): SafehousePage2 | undefined {
     return safehouse?.pages.find((page): page is SafehousePage2 => page.type === 2 && page.pageID === pageID)
+}
+
+function findPage3(safehouse: Safehouse | null, pageID: number): SafehousePage3 | undefined {
+    return safehouse?.pages.find((page): page is SafehousePage3 => page.type === 3 && page.pageID === pageID)
 }
 
 function mapPage2(safehouse: Safehouse, pageID: number, mapper: (page: SafehousePage2) => SafehousePage2): Safehouse {
@@ -464,19 +493,18 @@ export default function safehouseHook(pathname: string, isEditing: boolean, blan
         })
     }
 
-    function setStress(pageID: number, field: 'itemTreasury' | 'resources', value: string) {
+    function setStress(pageID: number, field: 'itemTreasury', value: string) {
         write(current => mapPage3(current, pageID, page => ({ ...page, [field]: value })))
     }
 
-    function blurStress(pageID: number, field: 'itemTreasury' | 'resources', value: string) {
-        const attribute: SafehouseFieldAttribute = field === 'itemTreasury' ? 'safehouseItemTreasury' : 'safehousePage3Resources'
-        void postField(pageID, attribute, value)
+    function blurStress(pageID: number, field: 'itemTreasury', value: string) {
+        void postField(pageID, 'safehouseItemTreasury', value)
     }
 
     function setStressHealingRow(pageID: number, index: number, column: number, value: string) {
         write(current => mapPage3(current, pageID, page => ({
             ...page,
-            healing: filledHealing(page.healing).map(row => row.index === index && row.column === column ? { ...row, value } : row)
+            healing: filledStressHealing(page.healing).map(row => row.index === index && row.column === column ? { ...row, value } : row)
         })))
     }
 
@@ -488,7 +516,7 @@ export default function safehouseHook(pathname: string, isEditing: boolean, blan
             const id = value === '' ? 0 : (typeof data.id === 'number' && data.id > 0 ? data.id : 0)
             const stamp = (source: Safehouse) => mapPage3(source, pageID, page => ({
                 ...page,
-                healing: filledHealing(page.healing).map(row => row.index === index && row.column === column ? { id, index, column, value } : row)
+                healing: filledStressHealing(page.healing).map(row => row.index === index && row.column === column ? { id, index, column, value } : row)
             }))
             if (safehouseRef.current) {
                 const next = stamp(safehouseRef.current)
@@ -497,6 +525,90 @@ export default function safehouseHook(pathname: string, isEditing: boolean, blan
             }
             if (snapshotRef.current) {
                 const next = stamp(snapshotRef.current)
+                snapshotRef.current = next
+                setSnapshot(next)
+            }
+            cacheLive()
+        })
+    }
+
+    function commitStressResource(pageID: number, index: number, nextRow: SafehouseStressResourceRow) {
+        const page = findPage3(safehouseRef.current, pageID)
+        const existing = page?.resources[index]
+        if (!existing) {
+            return
+        }
+        write(current => mapPage3(current, pageID, candidate => {
+            const rows = candidate.resources.slice()
+            if (stressResourceIsEmpty(nextRow)) {
+                rows.splice(index, 1)
+            } else {
+                rows[index] = nextRow
+            }
+            return { ...candidate, resources: rows }
+        }))
+        if (stressResourceIsEmpty(nextRow) && existing.id > 0) {
+            void postField(pageID, 'safehouseStressResourceDelete', { id: existing.id })
+        }
+    }
+
+    function blurStressResource(pageID: number, row: SafehouseStressResourceRow) {
+        const live = findPage3(safehouseRef.current, pageID)?.resources.find(candidate => candidate.id > 0 && candidate.id === row.id)
+        if (!live) {
+            return
+        }
+        void postField(pageID, 'safehouseStressResourceValue', { id: live.id, value: live.value })
+    }
+
+    function insertStressResource(pageID: number, row: SafehouseStressResourceRow) {
+        const page = findPage3(safehouseRef.current, pageID)
+        if (!page || page.resources.length >= SAFEHOUSE_STRESS_RESOURCES_CAP || stressResourceIsEmpty(row)) {
+            return
+        }
+        const key = row.key ?? makeTempID()
+        const nextRow = { ...row, id: 0, key }
+        write(current => mapPage3(current, pageID, candidate => ({
+            ...candidate,
+            resources: [...candidate.resources, nextRow]
+        })))
+        if (!canPersist(pageID)) {
+            return
+        }
+        void postField(pageID, 'safehouseStressResourceInsert', { value: nextRow.value }).then(data => {
+            const dropUnsaved = (source: Safehouse) => mapPage3(source, pageID, candidate => ({
+                ...candidate,
+                resources: candidate.resources.filter(item => item.key !== key || item.id > 0)
+            }))
+            const stamp = (source: Safehouse, id: number) => mapPage3(source, pageID, candidate => ({
+                ...candidate,
+                resources: candidate.resources.map(item => item.key === key ? { ...item, id } : item)
+            }))
+            if (!data?.success || typeof data.id !== 'number' || !(data.id > 0)) {
+                if (safehouseRef.current) {
+                    const next = dropUnsaved(safehouseRef.current)
+                    safehouseRef.current = next
+                    setSafehouse(next)
+                }
+                if (snapshotRef.current) {
+                    const next = dropUnsaved(snapshotRef.current)
+                    snapshotRef.current = next
+                    setSnapshot(next)
+                }
+                return
+            }
+            const id = data.id
+            const stillThere = findPage3(safehouseRef.current, pageID)?.resources.some(candidate => candidate.key === key)
+            if (!stillThere) {
+                void postField(pageID, 'safehouseStressResourceDelete', { id })
+                return
+            }
+            if (safehouseRef.current) {
+                const next = stamp(safehouseRef.current, id)
+                safehouseRef.current = next
+                setSafehouse(next)
+            }
+            if (snapshotRef.current) {
+                const next = stamp(snapshotRef.current, id)
                 snapshotRef.current = next
                 setSnapshot(next)
             }
@@ -715,9 +827,11 @@ export default function safehouseHook(pathname: string, isEditing: boolean, blan
             const body = {
                 ...draft,
                 pages: draft.pages.map(page => (
-                    page.type === 2 || page.type === 3
+                    page.type === 2
                         ? { ...page, healing: filledHealing(page.healing) }
-                        : page
+                        : page.type === 3
+                            ? { ...page, healing: filledStressHealing(page.healing) }
+                            : page
                 ))
             }
             const { data } = await axios.post(safehouseApiURL + '/' + draft.id, body)
@@ -779,6 +893,9 @@ export default function safehouseHook(pathname: string, isEditing: boolean, blan
         blurStress,
         setStressHealingRow,
         blurStressHealingRow,
+        commitStressResource,
+        insertStressResource,
+        blurStressResource,
         commitIncome,
         insertIncome,
         blurIncomeCell,

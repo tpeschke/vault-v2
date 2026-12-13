@@ -1,6 +1,6 @@
 import './SafehouseHealingChart.css'
 import { ReactNode } from 'react'
-import { SAFEHOUSE_FUNCTION_TEXT_MAX, SafehouseHealingRow, isSafehouseHealingCell } from '@vault/common/interfaces/safehouse/safehouse'
+import { SAFEHOUSE_FUNCTION_TEXT_MAX, SafehouseHealingRow } from '@vault/common/interfaces/safehouse/safehouse'
 import { blankInk } from '../v2/contexts/BlankContext'
 
 export const SAFEHOUSE_HEALING_CHART_ROWS = [
@@ -44,12 +44,13 @@ export const SAFEHOUSE_HEALING_CHART_ROWS = [
 interface Props {
     healing: SafehouseHealingRow[],
     isBlank: boolean,
+    isLegalCell: (index: number, column: number) => boolean,
     onChange: (index: number, column: number, value: string) => void,
     onBlur: (index: number, column: number, value: string) => void,
     overlay?: ReactNode
 }
 
-export default function SafehouseHealingChart({ healing, isBlank, onChange, onBlur, overlay }: Props) {
+export default function SafehouseHealingChart({ healing, isBlank, isLegalCell, onChange, onBlur, overlay }: Props) {
     function healingValue(index: number, column: number): string {
         const row = healing.find(slot => slot.index === index && slot.column === column)
         return blankInk(isBlank, row?.value ?? '')
@@ -75,7 +76,7 @@ export default function SafehouseHealingChart({ healing, isBlank, onChange, onBl
                 {SAFEHOUSE_HEALING_CHART_ROWS.map((row, rowIndex) => (
                     <div className="safehouse-damage-chart-row" key={rowIndex}>
                         {row.map((cell, column) => {
-                            const legal = isSafehouseHealingCell(rowIndex, column)
+                            const legal = isLegalCell(rowIndex, column)
                             return (
                                 <span className="safehouse-damage-chart-cell" key={column}>
                                     {legal ? (

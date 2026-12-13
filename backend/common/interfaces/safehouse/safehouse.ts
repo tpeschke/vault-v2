@@ -21,6 +21,10 @@ export const SAFEHOUSE_INCOME_CAP = 16
 
 export const SAFEHOUSE_HEALING_CELLS = 136
 
+export const SAFEHOUSE_STRESS_HEALING_CELLS = 142
+
+export const SAFEHOUSE_STRESS_RESOURCES_CAP = 72
+
 const HEALING_COLUMN_HEADINGS: Record<number, number[]> = {
     0: [4, 9, 14, 19, 24, 29],
     1: [8, 17, 26]
@@ -34,6 +38,19 @@ export function isSafehouseHealingCell(index: number, column: number): boolean {
         return false
     }
     if (column >= 2 && index >= 25) {
+        return false
+    }
+    return !HEALING_COLUMN_HEADINGS[column]?.includes(index)
+}
+
+export function isSafehouseStressHealingCell(index: number, column: number): boolean {
+    if (!Number.isInteger(index) || !Number.isInteger(column)) {
+        return false
+    }
+    if (index < 0 || index > 34 || column < 0 || column > 4) {
+        return false
+    }
+    if (column >= 2 && index >= 25 && index <= 32) {
         return false
     }
     return !HEALING_COLUMN_HEADINGS[column]?.includes(index)
@@ -107,12 +124,18 @@ export interface SafehousePage2 {
     income: SafehouseIncomeRow[]
 }
 
+export interface SafehouseStressResourceRow {
+    id: number,
+    key?: string,
+    value: string
+}
+
 export interface SafehousePage3 {
     type: 3,
     pageID: number,
     key?: string,
     itemTreasury: string,
-    resources: string,
+    resources: SafehouseStressResourceRow[],
     healing: SafehouseHealingRow[]
 }
 
@@ -163,7 +186,7 @@ export function emptyPage3(pageID: number, key?: string): SafehousePage3 {
         pageID,
         key,
         itemTreasury: '',
-        resources: '',
+        resources: [],
         healing: []
     }
 }
@@ -248,7 +271,9 @@ export type SafehouseFieldAttribute =
     | 'safehouseHealingRow'
     | 'safehouseStressHealingRow'
     | 'safehouseItemTreasury'
-    | 'safehousePage3Resources'
+    | 'safehouseStressResourceInsert'
+    | 'safehouseStressResourceValue'
+    | 'safehouseStressResourceDelete'
     | 'safehouseIncomeSource'
     | 'safehouseIncomeAmount'
     | 'safehouseIncomeLastAccounting'

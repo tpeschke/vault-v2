@@ -1,6 +1,6 @@
 import './PageTypeSafehouseDamage.css'
 import { FocusEvent, useContext, useState } from 'react'
-import { SAFEHOUSE_FUNCTION_TEXT_MAX, SAFEHOUSE_INCOME_CAP, SafehousePage2 } from '@vault/common/interfaces/safehouse/safehouse'
+import { SAFEHOUSE_FUNCTION_TEXT_MAX, SAFEHOUSE_INCOME_CAP, SafehousePage2, isSafehouseHealingCell } from '@vault/common/interfaces/safehouse/safehouse'
 import { clampTextareaChange, holdTextareaScroll, isComposingInput, textareaCaps, trimTextarea } from '@vault/common/textareaLimits'
 import BlankContext, { blankInk } from '../v2/contexts/BlankContext'
 import makeTempID from '../../utilities/makeTempId'
@@ -31,6 +31,7 @@ export default function PageTypeSafehouseDamage({ page, updates }: Props) {
             <SafehouseHealingChart
                 healing={page.healing ?? []}
                 isBlank={isBlank}
+                isLegalCell={isSafehouseHealingCell}
                 onChange={(index, column, value) => updates.setHealingRow(page.pageID, index, column, value)}
                 onBlur={(index, column, value) => updates.blurHealingRow(page.pageID, index, column, value)}
                 overlay={(

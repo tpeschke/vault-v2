@@ -24,7 +24,7 @@
     top: calc(25 * 17.38px);
     left: calc(100% * 2.2 / 5.2);
     right: 0;
-    height: calc(9 * 17.38px + 54px);
+    height: calc(7 * 17.38px + 54px);
     overflow: hidden;
     background: #fff;
     z-index: 3;
@@ -35,15 +35,15 @@
 }
 
 .safehouse-damage-notes.safehouse-stress-treasury>textarea {
-    min-height: calc(9 * 17.38px);
-    max-height: calc(9 * 17.38px);
+    min-height: calc(7 * 17.38px);
+    max-height: calc(7 * 17.38px);
     width: calc(100% - 15px);
     margin-left: 15px;
     margin-bottom: 15px;
 }
 
 .safehouse-stress-bottom {
-    margin-top: 36.62px;
+    margin-top: 1.86px;
 }
 
 .safehouse-stress-resources {
@@ -52,7 +52,35 @@
     box-sizing: border-box;
 }
 
-.safehouse-stress-resources>textarea {
-    min-height: calc(18 * 17.38px);
-    max-height: calc(18 * 17.38px);
+.v2 .safehouse-stress-resources > h1 {
+    margin: 0 0 0 15px;
+}
+
+.safehouse-stress-resources-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.safehouse-stress-resources-column {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.safehouse-stress-resources-column:not(:last-child) {
+    border-right: 1px solid #bdbdbd;
+}
+
+.safehouse-stress-resources-column > .character-value,
+.safehouse-stress-resources-column > p.character-value {
+    height: 17.38px;
+    line-height: 17.38px;
+    margin: 0;
+    width: 100%;
+    box-sizing: border-box;
+    border: none;
+    border-radius: 0;
+    padding: 0 4px;
 }

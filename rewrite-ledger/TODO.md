@@ -7,7 +7,7 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 ## Active
 
 ### T-205: Stress healing cell rule and Resources list contract
-status: proposed
+status: done
 source: rewrite-ledger/safehouse-stress-healing.md, 2026-12-13 (Treasury/Resources revision)
 why: Stress uncovers six chart cells; Resources becomes an Adv-Skills-style list.
 scope: `backend/common/interfaces/safehouse/safehouse.ts`; `backend/common/textareaLimits.ts`. Owner: `safehouse-stress-healing.md`. Do not change `isSafehouseHealingCell` or `SAFEHOUSE_HEALING_CELLS`.
@@ -20,10 +20,10 @@ done when: `npx tsc --noEmit -p backend/common` exits 0. Grep finds `SAFEHOUSE_S
 depends on: none
 open questions: none
 deviations from design: none
-result:
+result: Added Stress cell rule (142), Resources list type/`SAFEHOUSE_STRESS_RESOURCES_CAP`, and Income-shaped resource field attributes. Removed whole-string `safehousePage3Resources` and its textarea cap. `tsc -p backend/common` exits 0.
 
 ### T-206: Schema for Resources rows; migrate old text into one row
-status: proposed
+status: done
 source: rewrite-ledger/safehouse-stress-healing.md, 2026-12-13
 why: Resources list needs a child table; existing `resources` text becomes index 0.
 scope: unindexed `backend/server/db/ensureSchema.ts` `createSafehouseTables`; `backend/server/safehouse/safehouse.sql`. Owner: `safehouse-stress-healing.md`. Do not drop the `resources` text column. Do not alter type-2 tables.
@@ -35,10 +35,10 @@ done when: Grep of `ensureSchema.ts` and `safehouse.sql` finds `safehousePage3Re
 depends on: T-205
 open questions: none
 deviations from design: none
-result:
+result: `safehousePage3Resources` created in ensureSchema and safehouse.sql with fail-closed check. One-time migrate copies non-empty `resources` text to index 0 when no child rows exist. Text column retained.
 
 ### T-207: Server view/save/field/delete for Stress cells and Resources list
-status: proposed
+status: done
 source: rewrite-ledger/safehouse-stress-healing.md, 2026-12-13
 why: Assemble and persist must use 142 Stress cells and the Resources child list.
 scope: `backend/server/safehouse/view/viewSafehouse.ts`; `edit/editSafehouse.ts`; `edit/editSafehouseField.ts`; `add/addSafehouse.ts` partial delete; `delete/deleteSafehouse.ts`. Owner: `safehouse-stress-healing.md`. Do not change type-2 healing length 136.
@@ -50,10 +50,10 @@ done when: Grep of edit/view finds `SAFEHOUSE_STRESS_HEALING_CELLS` / `isSafehou
 depends on: T-205, T-206
 open questions: none
 deviations from design: none
-result:
+result: View/Save/field/delete use 142 Stress cells and child Resources list. Type-2 healing stays 136. Partial/full delete clears `safehousePage3Resources`. Server tsc exits 0 with local config stub.
 
 ### T-208: Shared chart takes a legal-cell predicate
-status: proposed
+status: done
 source: rewrite-ledger/safehouse-stress-healing.md, 2026-12-13
 why: Damage and Stress share the chart UI but not the overlay exclusion.
 scope: `app/src/pages/safehouse/SafehouseHealingChart.tsx`; `PageTypeSafehouseDamage.tsx`; `PageTypeSafehouseStress.tsx`. Owner: `safehouse-stress-healing.md`. Do not hard-code Stress exclusion inside the shared chart.
@@ -64,10 +64,10 @@ done when: Grep of `SafehouseHealingChart.tsx` finds `isLegalCell` and finds no 
 depends on: T-205
 open questions: none
 deviations from design: none
-result:
+result: Chart takes required `isLegalCell`. Damage and Stress pass their own predicates. App tsc exits 0.
 
 ### T-209: Shrink Item Treasury by two rows; leave a gap
-status: proposed
+status: done
 source: rewrite-ledger/safehouse-stress-healing.md, 2026-12-13
 why: Designer cut Treasury writing by two bands and rejected filling the gap with Resources.
 scope: `app/src/pages/safehouse/PageTypeSafehouseStress.css` (and TS only if a class must change). Owner: `safehouse-stress-healing.md`. Do not change Damage overlay CSS. Do not change Resources band count from 18 per column in this TODO.
@@ -79,10 +79,10 @@ done when: Grep of `PageTypeSafehouseStress.css` finds `calc(7 * 17.38px)` and f
 depends on: none
 open questions: none
 deviations from design: none
-result:
+result: Treasury writing/overlay use 7 bands; bottom `margin-top` set to 1.86px for the shorter hang. Resources band count unchanged. Blank Stress page measured 816×1056.
 
 ### T-210: Draw Resources as four equal columns from one list
-status: proposed
+status: done
 source: rewrite-ledger/safehouse-stress-healing.md, 2026-12-13
 why: One Adv-Skills-style list, four Income-haired columns, one heading.
 scope: `app/src/pages/safehouse/PageTypeSafehouseStress.tsx`, `.css`; `safehouseHook.tsx`. Owner: `safehouse-stress-healing.md`. Do not import `Functions.tsx` or page2 skill components.
@@ -95,10 +95,10 @@ done when: Grep of `PageTypeSafehouseStress.tsx` finds `SAFEHOUSE_STRESS_RESOURC
 depends on: T-205, T-207, T-208, T-209
 open questions: none
 deviations from design: none
-result:
+result: Four-column column-major Resources list with Income insert/blur/delete. Save posts real rows only (no pad to 72). Hook pads Stress healing to 142 on Save. Blank shows 4×18 slots and 142 chart inputs.
 
 ### T-211: Point L1 / ledger at the revision (no new objective key)
-status: proposed
+status: done
 source: rewrite-ledger/safehouse-stress-healing.md, 2026-12-13
 why: Indexed paths already under safehouse routes; keep YAML honest if new files appear.
 scope: repository `00-START-HERE.yaml` safehouse view/edit adjacents only if new modules are added. Owner: front panel. Do not add a new routing key.
@@ -108,7 +108,7 @@ done when: Grep of `00-START-HERE.yaml` `routing` keys finds no new Resources-on
 depends on: T-210
 open questions: none
 deviations from design: none
-result:
+result: No new YAML paths or routing keys. Stress adjacents already listed.
 
 ### T-139: Raise the JSON body limit for a notes scene
 status: blocked

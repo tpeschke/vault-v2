@@ -322,6 +322,33 @@ async function createSafehouseTables() {
         index integer not null,
         chartColumn integer
     )`)
+    await query(`create table if not exists safehousePage3Resources (
+        id serial primary key,
+        pageID integer not null,
+        value varchar(500) not null default '',
+        index integer not null
+    )`)
+    const page3WithText = await query(
+        `select pageID, resources from safehousePage3
+        where resources is not null and resources <> ''`
+    )
+    for (const row of page3WithText) {
+        const pageID = Number(row.pageid)
+        if (!(pageID > 0) || typeof row.resources !== 'string' || row.resources === '') {
+            continue
+        }
+        const existing = await query(
+            `select id from safehousePage3Resources where pageID = $1 limit 1`,
+            pageID
+        )
+        if (existing.length > 0) {
+            continue
+        }
+        await query(
+            `insert into safehousePage3Resources (pageID, value, index) values ($1, $2, 0)`,
+            [pageID, row.resources]
+        )
+    }
     if (!await tableExists('safehousepages')) {
         throw new Error('ensureSchema: safehousePages missing')
     }
@@ -351,6 +378,9 @@ async function createSafehouseTables() {
     }
     if (!await columnExists('safehousepage3healing', 'chartcolumn')) {
         throw new Error('ensureSchema: safehousePage3Healing.chartColumn missing')
+    }
+    if (!await tableExists('safehousepage3resources')) {
+        throw new Error('ensureSchema: safehousePage3Resources missing')
     }
 }
 

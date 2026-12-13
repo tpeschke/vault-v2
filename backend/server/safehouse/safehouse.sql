@@ -72,3 +72,10 @@ create table if not exists safehousePage3Healing (
     index integer not null,
     chartColumn integer
 );
+
+create table if not exists safehousePage3Resources (
+    id serial primary key,
+    pageID integer not null,
+    value varchar(500) not null default '',
+    index integer not null
+);

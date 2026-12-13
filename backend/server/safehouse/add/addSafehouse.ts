@@ -14,6 +14,7 @@ async function removePartial(safehouseID: number) {
     await query(`delete from safehousePage2Income where pageID in (select id from safehousePages where safehouseID = $1)`, safehouseID)
     await query(`delete from safehousePage2 where pageID in (select id from safehousePages where safehouseID = $1)`, safehouseID)
     await query(`delete from safehousePage3Healing where pageID in (select id from safehousePages where safehouseID = $1)`, safehouseID)
+    await query(`delete from safehousePage3Resources where pageID in (select id from safehousePages where safehouseID = $1)`, safehouseID)
     await query(`delete from safehousePage3 where pageID in (select id from safehousePages where safehouseID = $1)`, safehouseID)
     await query(`delete from safehousePages where safehouseID = $1`, safehouseID)
     await query(`delete from safehouses where id = $1`, safehouseID)

@@ -9,6 +9,7 @@ import {
     SafehouseSection,
     emptyFunctions,
     isSafehouseHealingCell,
+    isSafehouseStressHealingCell,
     isSection
 } from '@vault/common/interfaces/safehouse/safehouse'
 import { checkForContentTypeBeforeSending } from '../../controllers/common/sendingFunctions'
@@ -75,14 +76,17 @@ async function assemblePage1(pageID: number): Promise<SafehousePage1> {
     }
 }
 
-function mapHealingRows(healingRows: { id: number | string, index?: unknown, chartcolumn?: unknown, value?: unknown }[]) {
+function mapHealingRows(
+    healingRows: { id: number | string, index?: unknown, chartcolumn?: unknown, value?: unknown }[],
+    isLegalCell: (index: number, column: number) => boolean = isSafehouseHealingCell
+) {
     return healingRows.flatMap(slot => {
         if (slot.chartcolumn == null) {
             return []
         }
         const index = Number(slot.index)
         const column = Number(slot.chartcolumn)
-        if (!Number.isInteger(column) || !isSafehouseHealingCell(index, column)) {
+        if (!Number.isInteger(column) || !isLegalCell(index, column)) {
             return []
         }
         return [{
@@ -135,7 +139,7 @@ async function assemblePage2(pageID: number): Promise<SafehousePage2> {
 
 async function assemblePage3(pageID: number): Promise<SafehousePage3> {
     const rows = await query(
-        `select itemTreasury, resources from safehousePage3 where pageID = $1`,
+        `select itemTreasury from safehousePage3 where pageID = $1`,
         pageID
     )
     const row = rows[0]
@@ -144,7 +148,7 @@ async function assemblePage3(pageID: number): Promise<SafehousePage3> {
             type: 3,
             pageID,
             itemTreasury: '',
-            resources: '',
+            resources: [],
             healing: []
         }
     }
@@ -152,12 +156,19 @@ async function assemblePage3(pageID: number): Promise<SafehousePage3> {
         `select id, index, chartColumn, value from safehousePage3Healing where pageID = $1 order by index, chartColumn`,
         pageID
     )
+    const resourceRows = await query(
+        `select id, value from safehousePage3Resources where pageID = $1 order by index`,
+        pageID
+    )
     return {
         type: 3,
         pageID,
         itemTreasury: typeof row.itemtreasury === 'string' ? row.itemtreasury : '',
-        resources: typeof row.resources === 'string' ? row.resources : '',
-        healing: mapHealingRows(healingRows)
+        resources: resourceRows.map((resource: { id: number | string, value?: unknown }) => ({
+            id: Number(resource.id),
+            value: typeof resource.value === 'string' ? resource.value : ''
+        })),
+        healing: mapHealingRows(healingRows, isSafehouseStressHealingCell)
     }
 }
 
