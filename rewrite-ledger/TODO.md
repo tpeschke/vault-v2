@@ -37,7 +37,7 @@ done when: `./node_modules/.bin/tsc --noEmit -p app` exits 0, or the only error 
 depends on: T-193
 open questions: none
 deviations from design: The Resources heading rule is `.v2 .safehouse-damage-resources > h1` so it overrides `.v2 h1` padding. The plain selector ties that rule and the bar stays 24px.
-result: `/s/blank` shows the Resources bar at 17.38px, still 16px type, the writing area at 173.8px, and the block 15px below body row 26 and 15px right of column 3. NPCs are 312.83px. Income shows 17 rows. The third column of body index 25 has no input. NPC and Income headings stay 24px. Both `.page` boxes are 816×1056. The last income row ends at 1054px, inside the border. App tsc exits 0. The painter still selects `safehouse-damage-notes` only.
+result: `/s/blank` shows the Resources box on body row 26 and on the column-3 edge. The heading has a 15px top and left margin. The writing area has a 15px left margin. The chart does not show in that margin. The bar is 17.38px and the writing area is 173.8px. NPCs are 18 bands. Income shows 17 rows. The third column of body index 25 has no input. Both `.page` boxes are 816×1056. The last income row ends at 1054px, inside the border. App tsc exits 0. The painter still selects `safehouse-damage-notes` only.
 
 ### T-193: Raise the income cap to 17
 status: done
