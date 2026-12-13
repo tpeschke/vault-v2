@@ -119,19 +119,28 @@
 
 .safehouse-damage-resources {
     position: absolute;
-    top: calc(25 * 17.38px);
-    left: calc(100% * 2.2 / 5.2);
+    top: calc(25 * 17.38px + 15px);
+    left: calc(100% * 2.2 / 5.2 + 15px);
     right: 0;
-    height: calc(10 * 17.38px);
+    height: calc(11 * 17.38px);
     overflow: hidden;
     background: #fff;
     z-index: 3;
 }
 
+.v2 .safehouse-damage-resources > h1 {
+    height: 17.38px;
+    min-height: 17.38px;
+    line-height: 17.38px;
+    padding: 0;
+    margin: 0;
+    overflow: hidden;
+}
+
 .safehouse-damage-bottom {
     display: flex;
     gap: 15px;
-    margin-top: 4px;
+    margin-top: calc(17.38px + 15px);
 }
 
 .safehouse-damage-npcs,
@@ -159,13 +168,13 @@
 }
 
 .safehouse-damage-resources>textarea {
-    min-height: calc(8 * 17.38px);
-    max-height: calc(8 * 17.38px);
+    min-height: calc(10 * 17.38px);
+    max-height: calc(10 * 17.38px);
 }
 
 .safehouse-damage-npcs>textarea {
-    min-height: calc(15 * 17.38px);
-    max-height: calc(15 * 17.38px);
+    min-height: calc(18 * 17.38px);
+    max-height: calc(18 * 17.38px);
 }
 
 .v2 .safehouse-damage-notes>textarea {

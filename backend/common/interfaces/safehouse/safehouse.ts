@@ -17,7 +17,7 @@ export const SAFEHOUSE_SHEET_CAP_MESSAGE = 'You can only have 15 pages per safeh
 
 export const SAFEHOUSE_FUNCTION_TEXT_MAX = 500
 
-export const SAFEHOUSE_INCOME_CAP = 14
+export const SAFEHOUSE_INCOME_CAP = 17
 
 export const SAFEHOUSE_HEALING_CELLS = 136
 

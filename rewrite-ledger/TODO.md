@@ -6,36 +6,6 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 
 ## Active
 
-### T-194: Inset Resources and add the rows
-status: proposed
-source: rewrite-ledger/safehouse-damage-healing.md, 2026-12-13
-why: Resources is flush to the chart column and the row above it. The designer asked for a 15px gap on the top and left, two more Resources rows, and three more rows on NPCs and Income. The Resources bar has to shrink to one row or the sheet passes 1056px.
-scope: `app/src/pages/safehouse/PageTypeSafehouseDamage.css`. Owner: `safehouse-damage-healing.md`. Do not edit `PageTypeSafehouseDamage.tsx` except where a class is required for the Resources heading, and it is not. Do not edit `safehouseHook.tsx`, `downloadSafehouse.ts`, `downloadCharacter.ts`, `isSafehouseHealingCell`, or the chart header markup. Do not change the title icon, the hour font, or the Income column heads. Do not shrink the NPC or Income headings. Do not edit Functions.
-steps:
-1. Place `.safehouse-damage-resources` at `top: calc(25 * 17.38px + 15px)` and `left: calc(100% * 2.2 / 5.2 + 15px)`, `right: 0`, `height: calc(11 * 17.38px)`, `overflow: hidden`. Keep the white background and `z-index: 3`.
-2. `.safehouse-damage-resources > h1` is one row: `height`, `min-height`, and `line-height` 17.38px, `padding: 0`, `margin: 0`, `overflow: hidden`. Do not change the font size. Do not apply that rule to the NPC or Income headings.
-3. Resources textarea min and max `calc(10 * 17.38px)`. NPC textarea min and max `calc(18 * 17.38px)`. Leave the zebra, the washes, and both 1350 caps.
-4. Set `.safehouse-damage-bottom` `margin-top` to `calc(17.38px + 15px)`. That replaces the 4px gap. NPCs and Income start below the Resources block.
-5. Do not add inputs in the 15px gap. Columns 2–4 at body indexes 25–34 stay without inputs. If a `.page` border box is not 816×1056, stop and report. Do not pick another band count. Do not shrink the chart.
-done when: `./node_modules/.bin/tsc --noEmit -p app` exits 0, or the only error is the pre-existing missing `frontend-config`. Grep of `PageTypeSafehouseDamage.css` finds `calc(10 * 17.38px)`, `calc(18 * 17.38px)`, `calc(25 * 17.38px + 15px)`, and `calc(17.38px + 15px)`, and finds no `calc(8 * 17.38px)` and no `calc(15 * 17.38px)`. Grep of `downloadSafehouse.ts` still finds `safehouse-damage-notes` and finds no second selector. In the browser, `/s/blank` shows the Resources bar at 17.38px, the Resources writing area at 173.8px, the NPC writing area at 312.84px, and 17 income rows. The Resources block starts 15px below chart body row 26 and 15px right of the column-3 edge. A column-3 cell at body index 25 still has no input. Each `.page` border box is 816×1056, and the last income row is inside that border.
-depends on: T-193
-open questions: none
-deviations from design: none
-result:
-
-### T-193: Raise the income cap to 17
-status: proposed
-source: rewrite-ledger/safehouse-damage-healing.md, 2026-12-13
-why: Income Sources gains three rows. The list already stops at `SAFEHOUSE_INCOME_CAP`. The server does not count income rows.
-scope: `backend/common/interfaces/safehouse/safehouse.ts` `SAFEHOUSE_INCOME_CAP`. Owner: `safehouse-damage-healing.md`. Do not add a server length check. Do not change `textareaCaps`. Do not change healing cells, Functions, or the income table.
-steps:
-1. Set `SAFEHOUSE_INCOME_CAP` to 17. The insert, the leftover pads, and the hook already read that constant.
-done when: `npx tsc --noEmit -p backend/common` exits 0. Grep of `safehouse.ts` finds `SAFEHOUSE_INCOME_CAP = 17` and finds no `SAFEHOUSE_INCOME_CAP = 14`. Grep of `editSafehouse.ts` and `editSafehouseField.ts` finds no `SAFEHOUSE_INCOME_CAP`.
-depends on: none
-open questions: none
-deviations from design: none
-result:
-
 ### T-139: Raise the JSON body limit for a notes scene
 status: blocked
 source: rewrite-ledger/page4-view.md, 2026-10-30
@@ -51,6 +21,36 @@ deviations from design: Left blocked. The design chose the full POST and did not
 result:
 
 ## Done
+
+### T-194: Inset Resources and add the rows
+status: done
+source: rewrite-ledger/safehouse-damage-healing.md, 2026-12-13
+why: Resources is flush to the chart column and the row above it. The designer asked for a 15px gap on the top and left, two more Resources rows, and three more rows on NPCs and Income. The Resources bar has to shrink to one row or the sheet passes 1056px.
+scope: `app/src/pages/safehouse/PageTypeSafehouseDamage.css`. Owner: `safehouse-damage-healing.md`. Do not edit `PageTypeSafehouseDamage.tsx` except where a class is required for the Resources heading, and it is not. Do not edit `safehouseHook.tsx`, `downloadSafehouse.ts`, `downloadCharacter.ts`, `isSafehouseHealingCell`, or the chart header markup. Do not change the title icon, the hour font, or the Income column heads. Do not shrink the NPC or Income headings. Do not edit Functions.
+steps:
+1. Place `.safehouse-damage-resources` at `top: calc(25 * 17.38px + 15px)` and `left: calc(100% * 2.2 / 5.2 + 15px)`, `right: 0`, `height: calc(11 * 17.38px)`, `overflow: hidden`. Keep the white background and `z-index: 3`.
+2. `.safehouse-damage-resources > h1` is one row: `height`, `min-height`, and `line-height` 17.38px, `padding: 0`, `margin: 0`, `overflow: hidden`. Do not change the font size. Do not apply that rule to the NPC or Income headings.
+3. Resources textarea min and max `calc(10 * 17.38px)`. NPC textarea min and max `calc(18 * 17.38px)`. Leave the zebra, the washes, and both 1350 caps.
+4. Set `.safehouse-damage-bottom` `margin-top` to `calc(17.38px + 15px)`. That replaces the 4px gap. NPCs and Income start below the Resources block.
+5. Do not add inputs in the 15px gap. Columns 2–4 at body indexes 25–34 stay without inputs. If a `.page` border box is not 816×1056, stop and report. Do not pick another band count. Do not shrink the chart.
+done when: `./node_modules/.bin/tsc --noEmit -p app` exits 0, or the only error is the pre-existing missing `frontend-config`. Grep of `PageTypeSafehouseDamage.css` finds `calc(10 * 17.38px)`, `calc(18 * 17.38px)`, `calc(25 * 17.38px + 15px)`, and `calc(17.38px + 15px)`, and finds no `calc(8 * 17.38px)` and no `calc(15 * 17.38px)`. Grep of `downloadSafehouse.ts` still finds `safehouse-damage-notes` and finds no second selector. In the browser, `/s/blank` shows the Resources bar at 17.38px, the Resources writing area at 173.8px, the NPC writing area at 312.84px, and 17 income rows. The Resources block starts 15px below chart body row 26 and 15px right of the column-3 edge. A column-3 cell at body index 25 still has no input. Each `.page` border box is 816×1056, and the last income row is inside that border.
+depends on: T-193
+open questions: none
+deviations from design: The Resources heading rule is `.v2 .safehouse-damage-resources > h1` so it overrides `.v2 h1` padding. The plain selector ties that rule and the bar stays 24px.
+result: `/s/blank` shows the Resources bar at 17.38px, still 16px type, the writing area at 173.8px, and the block 15px below body row 26 and 15px right of column 3. NPCs are 312.83px. Income shows 17 rows. The third column of body index 25 has no input. NPC and Income headings stay 24px. Both `.page` boxes are 816×1056. The last income row ends at 1054px, inside the border. App tsc exits 0. The painter still selects `safehouse-damage-notes` only.
+
+### T-193: Raise the income cap to 17
+status: done
+source: rewrite-ledger/safehouse-damage-healing.md, 2026-12-13
+why: Income Sources gains three rows. The list already stops at `SAFEHOUSE_INCOME_CAP`. The server does not count income rows.
+scope: `backend/common/interfaces/safehouse/safehouse.ts` `SAFEHOUSE_INCOME_CAP`. Owner: `safehouse-damage-healing.md`. Do not add a server length check. Do not change `textareaCaps`. Do not change healing cells, Functions, or the income table.
+steps:
+1. Set `SAFEHOUSE_INCOME_CAP` to 17. The insert, the leftover pads, and the hook already read that constant.
+done when: `npx tsc --noEmit -p backend/common` exits 0. Grep of `safehouse.ts` finds `SAFEHOUSE_INCOME_CAP = 17` and finds no `SAFEHOUSE_INCOME_CAP = 14`. Grep of `editSafehouse.ts` and `editSafehouseField.ts` finds no `SAFEHOUSE_INCOME_CAP`.
+depends on: none
+open questions: none
+deviations from design: none
+result: `SAFEHOUSE_INCOME_CAP` is 17. The blank sheet shows 17 income rows. `editSafehouse.ts` and `editSafehouseField.ts` do not name the cap. `tsc -p backend/common` exits 0.
 
 ### T-192: Skip a null healing chart column
 status: done
