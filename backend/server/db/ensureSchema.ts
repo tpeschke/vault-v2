@@ -306,8 +306,10 @@ async function createSafehouseTables() {
         id serial primary key,
         pageID integer not null,
         value varchar(500) not null default '',
-        index integer not null
+        index integer not null,
+        chartColumn integer
     )`)
+    await query(`alter table safehousePage2Healing add column if not exists chartColumn integer`)
     if (!await tableExists('safehousepages')) {
         throw new Error('ensureSchema: safehousePages missing')
     }
@@ -325,6 +327,9 @@ async function createSafehouseTables() {
     }
     if (!await tableExists('safehousepage2healing')) {
         throw new Error('ensureSchema: safehousePage2Healing missing')
+    }
+    if (!await columnExists('safehousepage2healing', 'chartcolumn')) {
+        throw new Error('ensureSchema: safehousePage2Healing.chartColumn missing')
     }
 }
 

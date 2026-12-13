@@ -7,6 +7,7 @@ import {
     SafehousePage2,
     SafehouseSection,
     emptyFunctions,
+    isSafehouseHealingCell,
     isSection
 } from '@vault/common/interfaces/safehouse/safehouse'
 import { checkForContentTypeBeforeSending } from '../../controllers/common/sendingFunctions'
@@ -90,7 +91,7 @@ async function assemblePage2(pageID: number): Promise<SafehousePage2> {
         }
     }
     const healingRows = await query(
-        `select id, index, value from safehousePage2Healing where pageID = $1 order by index`,
+        `select id, index, chartColumn, value from safehousePage2Healing where pageID = $1 order by index, chartColumn`,
         pageID
     )
     const incomeRows = await query(
@@ -102,11 +103,19 @@ async function assemblePage2(pageID: number): Promise<SafehousePage2> {
         pageID,
         npcs: typeof row.npcs === 'string' ? row.npcs : '',
         resources: typeof row.resources === 'string' ? row.resources : '',
-        healing: healingRows.map((slot: { id: number | string, index?: unknown, value?: unknown }) => ({
-            id: Number(slot.id),
-            index: Number(slot.index),
-            value: typeof slot.value === 'string' ? slot.value : ''
-        })),
+        healing: healingRows.flatMap((slot: { id: number | string, index?: unknown, chartcolumn?: unknown, value?: unknown }) => {
+            const index = Number(slot.index)
+            const column = Number(slot.chartcolumn)
+            if (!isSafehouseHealingCell(index, column)) {
+                return []
+            }
+            return [{
+                id: Number(slot.id),
+                index,
+                column,
+                value: typeof slot.value === 'string' ? slot.value : ''
+            }]
+        }),
         income: incomeRows.map((income: { id: number | string, source?: unknown, amount?: unknown, lastaccounting?: unknown }) => ({
             id: Number(income.id),
             source: typeof income.source === 'string' ? income.source : '',

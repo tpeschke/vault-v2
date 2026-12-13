@@ -53,5 +53,8 @@ create table if not exists safehousePage2Healing (
     id serial primary key,
     pageID integer not null,
     value varchar(500) not null default '',
-    index integer not null
+    index integer not null,
+    chartColumn integer
 );
+
+alter table safehousePage2Healing add column if not exists chartColumn integer;

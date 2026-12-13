@@ -19,7 +19,25 @@ export const SAFEHOUSE_FUNCTION_TEXT_MAX = 500
 
 export const SAFEHOUSE_INCOME_CAP = 14
 
-export const SAFEHOUSE_HEALING_SLOTS = 29
+export const SAFEHOUSE_HEALING_CELLS = 136
+
+const HEALING_COLUMN_HEADINGS: Record<number, number[]> = {
+    0: [4, 9, 14, 19, 24, 29],
+    1: [8, 17, 26]
+}
+
+export function isSafehouseHealingCell(index: number, column: number): boolean {
+    if (!Number.isInteger(index) || !Number.isInteger(column)) {
+        return false
+    }
+    if (index < 0 || index > 34 || column < 0 || column > 4) {
+        return false
+    }
+    if (column >= 2 && index >= 25) {
+        return false
+    }
+    return !HEALING_COLUMN_HEADINGS[column]?.includes(index)
+}
 
 export const SAFEHOUSE_HEADER_TEXT_MAX = 250
 
@@ -75,6 +93,7 @@ export interface SafehouseIncomeRow {
 export interface SafehouseHealingRow {
     id: number,
     index: number,
+    column: number,
     value: string
 }
 

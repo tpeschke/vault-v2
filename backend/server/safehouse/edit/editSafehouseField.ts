@@ -1,6 +1,6 @@
 import {
     SAFEHOUSE_FUNCTION_TEXT_MAX,
-    SAFEHOUSE_HEALING_SLOTS,
+    isSafehouseHealingCell,
     SafehouseFieldAttribute,
     SafehouseFunctionInsertValue,
     SafehouseNumber,
@@ -175,7 +175,7 @@ export async function editSafehouseField(request: FieldRequest, response: Respon
             return
         }
         const slot = value as Record<string, unknown>
-        if (typeof slot.index !== 'number' || !Number.isInteger(slot.index) || slot.index < 0 || slot.index >= SAFEHOUSE_HEALING_SLOTS || typeof slot.value !== 'string') {
+        if (typeof slot.index !== 'number' || typeof slot.column !== 'number' || !isSafehouseHealingCell(slot.index, slot.column) || typeof slot.value !== 'string') {
             refuse(response, 'Invalid field')
             return
         }
@@ -184,13 +184,16 @@ export async function editSafehouseField(request: FieldRequest, response: Respon
             return
         }
         if (slot.value === '') {
-            await query(`delete from safehousePage2Healing where pageID = $1 and index = $2`, [pageID, slot.index])
+            await query(
+                `delete from safehousePage2Healing where pageID = $1 and index = $2 and chartColumn = $3`,
+                [pageID, slot.index, slot.column]
+            )
             checkForContentTypeBeforeSending(response, { success: true })
             return
         }
         const updated = await query(
-            `update safehousePage2Healing set value = $1 where pageID = $2 and index = $3 returning id`,
-            [slot.value, pageID, slot.index]
+            `update safehousePage2Healing set value = $1 where pageID = $2 and index = $3 and chartColumn = $4 returning id`,
+            [slot.value, pageID, slot.index, slot.column]
         )
         const existingID = Number(updated[0]?.id)
         if (existingID > 0) {
@@ -198,8 +201,8 @@ export async function editSafehouseField(request: FieldRequest, response: Respon
             return
         }
         const inserted = await query(
-            `insert into safehousePage2Healing (pageID, value, index) values ($1, $2, $3) returning id`,
-            [pageID, slot.value, slot.index]
+            `insert into safehousePage2Healing (pageID, value, index, chartColumn) values ($1, $2, $3, $4) returning id`,
+            [pageID, slot.value, slot.index, slot.column]
         )
         const id = Number(inserted[0]?.id)
         if (!(id > 0)) {

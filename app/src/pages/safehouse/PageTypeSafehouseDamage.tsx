@@ -1,6 +1,6 @@
 import './PageTypeSafehouseDamage.css'
 import { FocusEvent, useContext, useState } from 'react'
-import { SAFEHOUSE_FUNCTION_TEXT_MAX, SAFEHOUSE_INCOME_CAP, SafehousePage2 } from '@vault/common/interfaces/safehouse/safehouse'
+import { SAFEHOUSE_FUNCTION_TEXT_MAX, SAFEHOUSE_INCOME_CAP, SafehousePage2, isSafehouseHealingCell } from '@vault/common/interfaces/safehouse/safehouse'
 import { clampTextareaChange, holdTextareaScroll, isComposingInput, textareaCaps, trimTextarea } from '@vault/common/textareaLimits'
 import BlankContext, { blankInk } from '../v2/contexts/BlankContext'
 import makeTempID from '../../utilities/makeTempId'
@@ -49,15 +49,6 @@ const CHART_ROWS = [
     ['', '3 Hours', '', '', '']
 ]
 
-const HEALING_HEADINGS = [4, 9, 14, 19, 24, 29]
-
-function healingSlot(rowIndex: number): number | null {
-    if (HEALING_HEADINGS.includes(rowIndex)) {
-        return null
-    }
-    return rowIndex - HEALING_HEADINGS.filter(index => index < rowIndex).length
-}
-
 const emptyIncome = {
     source: '',
     amount: '',
@@ -72,8 +63,8 @@ export default function PageTypeSafehouseDamage({ page, updates }: Props) {
     const isBlank = useContext(BlankContext)
     const healing = page.healing ?? []
 
-    function healingValue(index: number): string {
-        const row = healing.find(slot => slot.index === index)
+    function healingValue(index: number, column: number): string {
+        const row = healing.find(slot => slot.index === index && slot.column === column)
         return blankInk(isBlank, row?.value ?? '')
     }
 
@@ -96,37 +87,29 @@ export default function PageTypeSafehouseDamage({ page, updates }: Props) {
                     <span>0 Days + <strong>Healing</strong></span>
                 </div>
                 <div className="safehouse-damage-chart-body">
-                    {CHART_ROWS.map((row, rowIndex) => {
-                        const slot = healingSlot(rowIndex)
-                        return (
-                            <div className="safehouse-damage-chart-row" key={rowIndex}>
-                                <span className="safehouse-damage-source-cell">
-                                    {slot === null ? (
-                                        <span className="safehouse-damage-day">{row[0]}</span>
-                                    ) : (
-                                        <>
+                    {CHART_ROWS.map((row, rowIndex) => (
+                        <div className="safehouse-damage-chart-row" key={rowIndex}>
+                            {row.map((cell, column) => {
+                                const legal = isSafehouseHealingCell(rowIndex, column)
+                                return (
+                                    <span className="safehouse-damage-chart-cell" key={column}>
+                                        {legal ? (
                                             <input
                                                 className="character-value"
                                                 placeholder=" "
                                                 maxLength={SAFEHOUSE_FUNCTION_TEXT_MAX}
                                                 readOnly={isBlank}
-                                                value={healingValue(slot)}
-                                                onChange={event => updates.setHealingRow(page.pageID, slot, event.target.value)}
-                                                onBlur={event => updates.blurHealingRow(page.pageID, slot, event.target.value)}
+                                                value={healingValue(rowIndex, column)}
+                                                onChange={event => updates.setHealingRow(page.pageID, rowIndex, column, event.target.value)}
+                                                onBlur={event => updates.blurHealingRow(page.pageID, rowIndex, column, event.target.value)}
                                             />
-                                            <span className="safehouse-damage-hours">{row[0]}</span>
-                                        </>
-                                    )}
-                                </span>
-                                {row.slice(1).map((cell, cellIndex) => (
-                                    <span
-                                        key={cellIndex}
-                                        className={cell.includes('Day') ? 'safehouse-damage-day' : 'safehouse-damage-hours'}
-                                    >{cell}</span>
-                                ))}
-                            </div>
-                        )
-                    })}
+                                        ) : null}
+                                        <span className={cell.includes('Day') ? 'safehouse-damage-day' : 'safehouse-damage-hours'}>{cell}</span>
+                                    </span>
+                                )
+                            })}
+                        </div>
+                    ))}
                     <DamagePane
                         heading="Resources"
                         field="resources"

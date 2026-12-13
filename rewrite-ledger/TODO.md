@@ -6,51 +6,6 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 
 ## Active
 
-### T-189: Store the 136 healing cells
-status: proposed
-source: rewrite-ledger/safehouse-damage-healing.md, 2026-12-12
-why: Each legal chart cell is its own string. The 29 column-1 slots are not that store, and a slot index that skips headings is not a body row.
-scope: `backend/common/interfaces/safehouse/safehouse.ts` (`SafehouseHealingRow`, `SAFEHOUSE_HEALING_CELLS`, `isSafehouseHealingCell`). `backend/server/db/ensureSchema.ts` `createSafehouseTables`. `backend/server/safehouse/safehouse.sql`. Owner: `safehouse-damage-healing.md`. Do not insert healing rows. Do not drop `healingSource`. Do not renumber stored slot indexes. Do not edit Functions or Income columns.
-steps:
-1. Replace `SAFEHOUSE_HEALING_SLOTS` with `SAFEHOUSE_HEALING_CELLS = 136` and `isSafehouseHealingCell(index, column)`. A cell is legal when `index` is an integer 0 through 34 and `column` is an integer 0 through 4, unless it is a day heading or under Resources. Column 0 headings: indexes 4, 9, 14, 19, 24, 29. Column 1 headings: indexes 8, 17, 26. Under Resources: columns 2, 3, and 4 at indexes 25 through 34. Add `column: number` to `SafehouseHealingRow`.
-2. In `createSafehouseTables` and in `safehouse.sql`, `safehousePage2Healing` has `chartColumn integer` beside `index`. `index` is the body row. `chartColumn` is the column. For a table that already exists, `alter table safehousePage2Healing add column if not exists chartColumn integer`. Fail closed when `chartColumn` is missing. Do not insert into the table. Do not update existing `index` values.
-done when: `npx tsc --noEmit -p backend/common` exits 0. `npx tsc --noEmit -p backend/server` exits 0, or the only errors are pre-existing. Grep of `safehouse.ts` finds `SAFEHOUSE_HEALING_CELLS = 136` and `isSafehouseHealingCell`, and finds no `SAFEHOUSE_HEALING_SLOTS`. Grep of `ensureSchema.ts` and of `safehouse.sql` finds `chartColumn` and finds no `insert into safehousePage2Healing`.
-depends on: none
-open questions: none
-deviations from design: none
-result:
-
-### T-190: Read and write the 136 healing cells
-status: proposed
-source: rewrite-ledger/safehouse-damage-healing.md, 2026-12-12
-why: View, full Save, and play-time blur have to round-trip one string per legal cell. An old column-1 slot index is not a body row and must not be shown as one.
-scope: `backend/server/safehouse/add/addSafehouse.ts`; `backend/server/safehouse/view/viewSafehouse.ts`; `backend/server/safehouse/edit/editSafehouse.ts`; `backend/server/safehouse/edit/editSafehouseField.ts`. Owner: `safehouse-damage-healing.md`. Do not change the home list query. Do not backfill pages. Do not copy `healingSource` into a cell. Do not change Functions or Income field attributes.
-steps:
-1. Create stays type 1 at index 0 and type 2 at index 1. Do not insert into `safehousePage2Healing`. `removePartial` still deletes `safehousePage2Healing` before `safehousePage2`.
-2. Assemble: `healing` is the stored legal cells ordered by `index`, then `chartColumn`, each `{ id, index, column, value }`. Skip a row whose `chartColumn` is null or whose pair fails `isSafehouseHealingCell`. Do not select `healingSource`. A missing `safehousePage2` row uses `''` for the two notes and `healing: []`, `income: []`.
-3. Full Save does not write `healingSource`. `healing` must be 136 items, one legal pair each, each pair once. Any other length or pair responds `{ message: 'Could not save all sheets' }` and does not write that page. A `value` over 500 responds `{ message: 'Text is too long' }` and does not write that page. An empty value deletes that cell’s row if one exists. A non-empty value updates the row at that `index` and `chartColumn`, or inserts one. After that, delete rows for that page whose pair is not in the posted set. Deleting a type-2 page still deletes `safehousePage2Healing` first. A list with no type 1 is still refused. A list with no type 2 is saved.
-4. Field POST: `safehouseHealingRow` takes `{ index, column, value }`. The pair must pass `isSafehouseHealingCell` on a type-2 page of this safehouse. Over 500 returns `{ success: false, message: 'Text is too long' }` and does not write. An empty value deletes that cell. A non-empty value upserts it and returns `{ success: true, id }`. A body with no `column` is `{ success: false, message: 'Invalid field' }`. Do not handle `safehouseHealingSource`.
-done when: `npx tsc --noEmit -p backend/server` exits 0, or the only errors are pre-existing. Grep of `editSafehouse.ts` finds `chartColumn` and `SAFEHOUSE_HEALING_CELLS`, and finds no `SAFEHOUSE_HEALING_SLOTS`. Grep of `editSafehouseField.ts` finds `chartColumn` and finds no `SAFEHOUSE_HEALING_SLOTS`. Grep of `viewSafehouse.ts` finds `chartColumn`. Grep of `listSafehouses.ts` finds no `safehousePage2Healing`.
-depends on: T-189
-open questions: none
-deviations from design: none
-result:
-
-### T-191: Draw an input in every legal healing cell
-status: proposed
-source: rewrite-ledger/safehouse-damage-healing.md, 2026-12-12
-why: The chart still has 29 inputs, all in column 1, and each one is taller than its row.
-scope: `app/src/pages/safehouse/` (`PageTypeSafehouseDamage.tsx`, `PageTypeSafehouseDamage.css`, `safehouseHook.tsx`). Do not import `Functions.tsx`. Do not edit `DoubleColumn.css`, `NotesPanes`, `PageTypeSafehouse.tsx`, `V2View.tsx`, `downloadSafehouse.ts`, or `downloadCharacter.ts`. Owner: `safehouse-damage-healing.md`.
-steps:
-1. Each of the 35 body rows stays 17.38px, columns `1.2fr 1fr 1fr 1fr 1fr`, `#bdbdbd` between columns. The row clips its contents. A grid cell has `min-height: 0` so the input cannot grow the row. Every legal cell, from `isSafehouseHealingCell`, is one `input.character-value` left of that cell’s printed text. The input’s border box height equals the row. Text is 15px. A heading cell is the day label and has no input. A cell under Resources has its printed text and no input. A missing stored cell renders `''`.
-2. Blank is read-only and does not POST. Otherwise blur POSTs `safehouseHealingRow` with `{ index, column, value }` when `pageID > 0`, the viewer owns the safehouse, and Edit is off. `index` is the body row. `column` is 0 through 4. While editing, the change stays local until Save. The full Save body sends 136 healing items, each `{ id, index, column, value }`. `maxLength` is `SAFEHOUSE_FUNCTION_TEXT_MAX`.
-3. Do not put the input in `.safehouse-damage-notes`. Do not add the chart to the stripe selector in `downloadSafehouse.ts`. Resources, NPCs, and Income stay as they are. If a `.page` border box is not 816×1056, stop and report. Do not pick another row count.
-done when: `./node_modules/.bin/tsc --noEmit -p app` exits 0, or the only error is the pre-existing missing `frontend-config`. Grep of `PageTypeSafehouseDamage.tsx` finds `isSafehouseHealingCell` and finds no `healingSlot`. Grep of `safehouseHook.tsx` finds `column` on the healing field POST and finds no `SAFEHOUSE_HEALING_SLOTS`. Grep of `downloadSafehouse.ts` still finds `safehouse-damage-notes` and finds no second selector. In the browser, `/s/blank` shows 136 read-only chart inputs. The column-1 `5 Days +` cell and the column-2 `5 Days +` cell have no input. A column-3 cell on the first body row has an input. A column-3 cell at body index 25 has no input. Setting one input to `33` leaves that input’s border box the same height as its row, 17.38px. Each `.page` border box is 816×1056.
-depends on: T-189, T-190
-open questions: none
-deviations from design: none
-result:
-
 ### T-139: Raise the JSON body limit for a notes scene
 status: blocked
 source: rewrite-ledger/page4-view.md, 2026-10-30
@@ -66,6 +21,51 @@ deviations from design: Left blocked. The design chose the full POST and did not
 result:
 
 ## Done
+
+### T-191: Draw an input in every legal healing cell
+status: done
+source: rewrite-ledger/safehouse-damage-healing.md, 2026-12-12
+why: The chart still has 29 inputs, all in column 1, and each one is taller than its row.
+scope: `app/src/pages/safehouse/` (`PageTypeSafehouseDamage.tsx`, `PageTypeSafehouseDamage.css`, `safehouseHook.tsx`). Do not import `Functions.tsx`. Do not edit `DoubleColumn.css`, `NotesPanes`, `PageTypeSafehouse.tsx`, `V2View.tsx`, `downloadSafehouse.ts`, or `downloadCharacter.ts`. Owner: `safehouse-damage-healing.md`.
+steps:
+1. Each of the 35 body rows stays 17.38px, columns `1.2fr 1fr 1fr 1fr 1fr`, `#bdbdbd` between columns. The row clips its contents. A grid cell has `min-height: 0` so the input cannot grow the row. Every legal cell, from `isSafehouseHealingCell`, is one `input.character-value` left of that cell’s printed text. The input’s border box height equals the row. Text is 15px. A heading cell is the day label and has no input. A cell under Resources has its printed text and no input. A missing stored cell renders `''`.
+2. Blank is read-only and does not POST. Otherwise blur POSTs `safehouseHealingRow` with `{ index, column, value }` when `pageID > 0`, the viewer owns the safehouse, and Edit is off. `index` is the body row. `column` is 0 through 4. While editing, the change stays local until Save. The full Save body sends 136 healing items, each `{ id, index, column, value }`. `maxLength` is `SAFEHOUSE_FUNCTION_TEXT_MAX`.
+3. Do not put the input in `.safehouse-damage-notes`. Do not add the chart to the stripe selector in `downloadSafehouse.ts`. Resources, NPCs, and Income stay as they are. If a `.page` border box is not 816×1056, stop and report. Do not pick another row count.
+done when: `./node_modules/.bin/tsc --noEmit -p app` exits 0, or the only error is the pre-existing missing `frontend-config`. Grep of `PageTypeSafehouseDamage.tsx` finds `isSafehouseHealingCell` and finds no `healingSlot`. Grep of `safehouseHook.tsx` finds `column` on the healing field POST and finds no `SAFEHOUSE_HEALING_SLOTS`. Grep of `downloadSafehouse.ts` still finds `safehouse-damage-notes` and finds no second selector. In the browser, `/s/blank` shows 136 read-only chart inputs. The column-1 `5 Days +` cell and the column-2 `5 Days +` cell have no input. A column-3 cell on the first body row has an input. A column-3 cell at body index 25 has no input. Setting one input to `33` leaves that input’s border box the same height as its row, 17.38px. Each `.page` border box is 816×1056.
+depends on: T-189, T-190
+open questions: none
+deviations from design: none
+result: `/s/blank` shows 136 read-only chart inputs. The column-1 `5 Days +` cell and the column-2 `5 Days +` cell have no input. The first body row’s third column has an input. Body index 25, third column, has none. An input set to `33` is 17.38px, the same height as its row. Both `.page` boxes are 816×1056. App tsc exits 0. The painter still selects `safehouse-damage-notes` only.
+
+### T-190: Read and write the 136 healing cells
+status: done
+source: rewrite-ledger/safehouse-damage-healing.md, 2026-12-12
+why: View, full Save, and play-time blur have to round-trip one string per legal cell. An old column-1 slot index is not a body row and must not be shown as one.
+scope: `backend/server/safehouse/add/addSafehouse.ts`; `backend/server/safehouse/view/viewSafehouse.ts`; `backend/server/safehouse/edit/editSafehouse.ts`; `backend/server/safehouse/edit/editSafehouseField.ts`. Owner: `safehouse-damage-healing.md`. Do not change the home list query. Do not backfill pages. Do not copy `healingSource` into a cell. Do not change Functions or Income field attributes.
+steps:
+1. Create stays type 1 at index 0 and type 2 at index 1. Do not insert into `safehousePage2Healing`. `removePartial` still deletes `safehousePage2Healing` before `safehousePage2`.
+2. Assemble: `healing` is the stored legal cells ordered by `index`, then `chartColumn`, each `{ id, index, column, value }`. Skip a row whose `chartColumn` is null or whose pair fails `isSafehouseHealingCell`. Do not select `healingSource`. A missing `safehousePage2` row uses `''` for the two notes and `healing: []`, `income: []`.
+3. Full Save does not write `healingSource`. `healing` must be 136 items, one legal pair each, each pair once. Any other length or pair responds `{ message: 'Could not save all sheets' }` and does not write that page. A `value` over 500 responds `{ message: 'Text is too long' }` and does not write that page. An empty value deletes that cell’s row if one exists. A non-empty value updates the row at that `index` and `chartColumn`, or inserts one. After that, delete rows for that page whose pair is not in the posted set. Deleting a type-2 page still deletes `safehousePage2Healing` first. A list with no type 1 is still refused. A list with no type 2 is saved.
+4. Field POST: `safehouseHealingRow` takes `{ index, column, value }`. The pair must pass `isSafehouseHealingCell` on a type-2 page of this safehouse. Over 500 returns `{ success: false, message: 'Text is too long' }` and does not write. An empty value deletes that cell. A non-empty value upserts it and returns `{ success: true, id }`. A body with no `column` is `{ success: false, message: 'Invalid field' }`. Do not handle `safehouseHealingSource`.
+done when: `npx tsc --noEmit -p backend/server` exits 0, or the only errors are pre-existing. Grep of `editSafehouse.ts` finds `chartColumn` and `SAFEHOUSE_HEALING_CELLS`, and finds no `SAFEHOUSE_HEALING_SLOTS`. Grep of `editSafehouseField.ts` finds `chartColumn` and finds no `SAFEHOUSE_HEALING_SLOTS`. Grep of `viewSafehouse.ts` finds `chartColumn`. Grep of `listSafehouses.ts` finds no `safehousePage2Healing`.
+depends on: T-189
+open questions: none
+deviations from design: none
+result: View returns legal cells as `{ id, index, column, value }` and skips a row with no `chartColumn`. Save requires 136 legal pairs and deletes any other row for that page. Field POST `safehouseHealingRow` takes `{ index, column, value }` and rejects a body with no `column`. Server tsc’s only errors are the pre-existing missing `server-config`. The list query does not name `safehousePage2Healing`.
+
+### T-189: Store the 136 healing cells
+status: done
+source: rewrite-ledger/safehouse-damage-healing.md, 2026-12-12
+why: Each legal chart cell is its own string. The 29 column-1 slots are not that store, and a slot index that skips headings is not a body row.
+scope: `backend/common/interfaces/safehouse/safehouse.ts` (`SafehouseHealingRow`, `SAFEHOUSE_HEALING_CELLS`, `isSafehouseHealingCell`). `backend/server/db/ensureSchema.ts` `createSafehouseTables`. `backend/server/safehouse/safehouse.sql`. Owner: `safehouse-damage-healing.md`. Do not insert healing rows. Do not drop `healingSource`. Do not renumber stored slot indexes. Do not edit Functions or Income columns.
+steps:
+1. Replace `SAFEHOUSE_HEALING_SLOTS` with `SAFEHOUSE_HEALING_CELLS = 136` and `isSafehouseHealingCell(index, column)`. A cell is legal when `index` is an integer 0 through 34 and `column` is an integer 0 through 4, unless it is a day heading or under Resources. Column 0 headings: indexes 4, 9, 14, 19, 24, 29. Column 1 headings: indexes 8, 17, 26. Under Resources: columns 2, 3, and 4 at indexes 25 through 34. Add `column: number` to `SafehouseHealingRow`.
+2. In `createSafehouseTables` and in `safehouse.sql`, `safehousePage2Healing` has `chartColumn integer` beside `index`. `index` is the body row. `chartColumn` is the column. For a table that already exists, `alter table safehousePage2Healing add column if not exists chartColumn integer`. Fail closed when `chartColumn` is missing. Do not insert into the table. Do not update existing `index` values.
+done when: `npx tsc --noEmit -p backend/common` exits 0. `npx tsc --noEmit -p backend/server` exits 0, or the only errors are pre-existing. Grep of `safehouse.ts` finds `SAFEHOUSE_HEALING_CELLS = 136` and `isSafehouseHealingCell`, and finds no `SAFEHOUSE_HEALING_SLOTS`. Grep of `ensureSchema.ts` and of `safehouse.sql` finds `chartColumn` and finds no `insert into safehousePage2Healing`.
+depends on: none
+open questions: none
+deviations from design: none
+result: `SAFEHOUSE_HEALING_CELLS` is 136 and `isSafehouseHealingCell` is the legal-cell rule. `SafehouseHealingRow` has `column`. `chartColumn` is created and added when the table already exists. Neither schema file inserts a healing row. `tsc -p backend/common` exits 0.
 
 ### T-188: Draw the healing chart as rows
 status: done

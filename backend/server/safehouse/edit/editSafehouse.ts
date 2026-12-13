@@ -1,7 +1,8 @@
 import {
     SAFEHOUSE_FUNCTION_TEXT_MAX,
     SAFEHOUSE_HEADER_TEXT_MAX,
-    SAFEHOUSE_HEALING_SLOTS,
+    SAFEHOUSE_HEALING_CELLS,
+    isSafehouseHealingCell,
     SAFEHOUSE_SECTIONS,
     SAFEHOUSE_SHEET_CAP_MESSAGE,
     SAFEHOUSE_SHEET_MAX,
@@ -40,6 +41,7 @@ interface PostedIncome {
 
 interface PostedHealing {
     index: number,
+    column: number,
     value: string
 }
 
@@ -154,29 +156,33 @@ function readPage2(value: unknown): PostedPage2 | null {
     if (typeof page.npcs !== 'string' || typeof page.resources !== 'string') {
         return null
     }
-    if (!Array.isArray(page.healing) || page.healing.length !== SAFEHOUSE_HEALING_SLOTS) {
+    if (!Array.isArray(page.healing) || page.healing.length !== SAFEHOUSE_HEALING_CELLS) {
         return null
     }
     const healing: PostedHealing[] = []
-    const seen = new Set<number>()
+    const seen = new Set<string>()
     for (const row of page.healing) {
         if (!row || typeof row !== 'object') {
             return null
         }
         const candidate = row as Record<string, unknown>
-        if (typeof candidate.value !== 'string' || typeof candidate.index !== 'number' || !Number.isInteger(candidate.index)) {
+        if (typeof candidate.value !== 'string' || typeof candidate.index !== 'number' || typeof candidate.column !== 'number') {
             return null
         }
-        if (candidate.index < 0 || candidate.index >= SAFEHOUSE_HEALING_SLOTS || seen.has(candidate.index)) {
+        if (!isSafehouseHealingCell(candidate.index, candidate.column)) {
+            return null
+        }
+        const pair = `${candidate.index}:${candidate.column}`
+        if (seen.has(pair)) {
             return null
         }
         if (candidate.value.length > SAFEHOUSE_FUNCTION_TEXT_MAX) {
             return null
         }
-        seen.add(candidate.index)
-        healing.push({ index: candidate.index, value: candidate.value })
+        seen.add(pair)
+        healing.push({ index: candidate.index, column: candidate.column, value: candidate.value })
     }
-    if (seen.size !== SAFEHOUSE_HEALING_SLOTS) {
+    if (seen.size !== SAFEHOUSE_HEALING_CELLS) {
         return null
     }
     if (!Array.isArray(page.income)) {
@@ -392,27 +398,41 @@ async function writeIncome(pageID: number, income: PostedIncome[]): Promise<bool
 }
 
 async function writeHealing(pageID: number, healing: PostedHealing[]): Promise<boolean> {
+    const posted = new Set(healing.map(row => `${row.index}:${row.column}`))
     for (const row of healing) {
         if (row.value === '') {
-            await query(`delete from safehousePage2Healing where pageID = $1 and index = $2`, [pageID, row.index])
+            await query(
+                `delete from safehousePage2Healing where pageID = $1 and index = $2 and chartColumn = $3`,
+                [pageID, row.index, row.column]
+            )
             continue
         }
         const updated = await query(
-            `update safehousePage2Healing set value = $1 where pageID = $2 and index = $3 returning id`,
-            [row.value, pageID, row.index]
+            `update safehousePage2Healing set value = $1 where pageID = $2 and index = $3 and chartColumn = $4 returning id`,
+            [row.value, pageID, row.index, row.column]
         )
         if (Number(updated[0]?.id) > 0) {
             continue
         }
         const inserted = await query(
-            `insert into safehousePage2Healing (pageID, value, index) values ($1, $2, $3) returning id`,
-            [pageID, row.value, row.index]
+            `insert into safehousePage2Healing (pageID, value, index, chartColumn) values ($1, $2, $3, $4) returning id`,
+            [pageID, row.value, row.index, row.column]
         )
         if (!(Number(inserted[0]?.id) > 0)) {
             return false
         }
     }
-    await query(`delete from safehousePage2Healing where pageID = $1 and (index < 0 or index >= $2)`, [pageID, SAFEHOUSE_HEALING_SLOTS])
+    const stored = await query(
+        `select id, index, chartColumn from safehousePage2Healing where pageID = $1`,
+        pageID
+    )
+    for (const row of stored) {
+        const column = row.chartcolumn
+        const pair = column == null ? '' : `${Number(row.index)}:${Number(column)}`
+        if (!posted.has(pair)) {
+            await query(`delete from safehousePage2Healing where id = $1 and pageID = $2`, [row.id, pageID])
+        }
+    }
     return true
 }
 

@@ -4,7 +4,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'react-toastify'
 import {
-    SAFEHOUSE_HEALING_SLOTS,
+    isSafehouseHealingCell,
     SAFEHOUSE_INCOME_CAP,
     SAFEHOUSE_SECTION_CAPS,
     SAFEHOUSE_SHEET_CAP_MESSAGE,
@@ -38,8 +38,8 @@ export interface SafehouseUpdates {
     blurFooter: (pageID: number, field: 'wealth' | 'spaceLimit' | 'wear', value: SafehouseNumber) => void,
     setDamage: (pageID: number, field: 'npcs' | 'resources', value: string) => void,
     blurDamage: (pageID: number, field: 'npcs' | 'resources', value: string) => void,
-    setHealingRow: (pageID: number, index: number, value: string) => void,
-    blurHealingRow: (pageID: number, index: number, value: string) => void,
+    setHealingRow: (pageID: number, index: number, column: number, value: string) => void,
+    blurHealingRow: (pageID: number, index: number, column: number, value: string) => void,
     commitIncome: (pageID: number, index: number, next: SafehouseIncomeRow) => void,
     insertIncome: (pageID: number, row: SafehouseIncomeRow) => void,
     blurIncomeCell: (pageID: number, row: SafehouseIncomeRow, field: 'source' | 'amount' | 'lastAccounting') => void,
@@ -74,11 +74,18 @@ function rowIsEmpty(row: { name: string, rank: SafehouseNumber, r: boolean, spac
 }
 
 function filledHealing(rows: SafehouseHealingRow[]): SafehouseHealingRow[] {
-    const byIndex = new Map(rows.map(row => [row.index, row]))
-    return Array.from({ length: SAFEHOUSE_HEALING_SLOTS }, (_, index) => {
-        const row = byIndex.get(index)
-        return row ? { id: row.id, index, value: row.value } : { id: 0, index, value: '' }
-    })
+    const byPair = new Map(rows.map(row => [`${row.index}:${row.column}`, row]))
+    const cells: SafehouseHealingRow[] = []
+    for (let index = 0; index <= 34; index++) {
+        for (let column = 0; column <= 4; column++) {
+            if (!isSafehouseHealingCell(index, column)) {
+                continue
+            }
+            const row = byPair.get(`${index}:${column}`)
+            cells.push(row ? { id: row.id, index, column, value: row.value } : { id: 0, index, column, value: '' })
+        }
+    }
+    return cells
 }
 
 function incomeIsEmpty(row: { source: string, amount: string, lastAccounting: string }) {
@@ -412,25 +419,23 @@ export default function safehouseHook(pathname: string, isEditing: boolean, blan
         void postField(pageID, attribute, value)
     }
 
-    function setHealingRow(pageID: number, index: number, value: string) {
-        write(current => mapPage2(current, pageID, page => {
-            const healing = filledHealing(page.healing)
-            healing[index] = { ...healing[index], value }
-            return { ...page, healing }
-        }))
+    function setHealingRow(pageID: number, index: number, column: number, value: string) {
+        write(current => mapPage2(current, pageID, page => ({
+            ...page,
+            healing: filledHealing(page.healing).map(row => row.index === index && row.column === column ? { ...row, value } : row)
+        })))
     }
 
-    function blurHealingRow(pageID: number, index: number, value: string) {
-        void postField(pageID, 'safehouseHealingRow', { index, value }).then(data => {
+    function blurHealingRow(pageID: number, index: number, column: number, value: string) {
+        void postField(pageID, 'safehouseHealingRow', { index, column, value }).then(data => {
             if (!data?.success) {
                 return
             }
             const id = value === '' ? 0 : (typeof data.id === 'number' && data.id > 0 ? data.id : 0)
-            const stamp = (source: Safehouse) => mapPage2(source, pageID, page => {
-                const healing = filledHealing(page.healing)
-                healing[index] = { id, index, value }
-                return { ...page, healing }
-            })
+            const stamp = (source: Safehouse) => mapPage2(source, pageID, page => ({
+                ...page,
+                healing: filledHealing(page.healing).map(row => row.index === index && row.column === column ? { id, index, column, value } : row)
+            }))
             if (safehouseRef.current) {
                 const next = stamp(safehouseRef.current)
                 safehouseRef.current = next
