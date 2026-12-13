@@ -7,7 +7,7 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 ## Active
 
 ### T-212: Item Treasury eight writing bands; keep bottom margin and gap
-status: proposed
+status: done
 source: rewrite-ledger/safehouse-stress-healing.md, 2026-12-13 (Treasury 8 + Resources chrome)
 why: Designer added one Treasury writing band and kept the 15px bottom margin; Resources must not grow into the remaining gap.
 scope: `app/src/pages/safehouse/PageTypeSafehouseStress.css` (TS only if a class must change). Owner: `safehouse-stress-healing.md`. Do not change Damage overlay CSS. Do not change Stress healing exclusion or `SAFEHOUSE_STRESS_HEALING_CELLS`. Do not change Resources band count (18 per column).
@@ -19,10 +19,10 @@ done when: Grep of `PageTypeSafehouseStress.css` finds `calc(8 * 17.38px)` and `
 depends on: none
 open questions: none
 deviations from design: none
-result:
+result: Treasury writing/overlay use 8 bands; `margin-bottom: 15px` retained; bottom `margin-top` 19.24px. Exclusion/142 unchanged.
 
 ### T-213: Resources full-bleed heading and per-column striping
-status: proposed
+status: done
 source: rewrite-ledger/safehouse-stress-healing.md, 2026-12-13 (Treasury 8 + Resources chrome)
 why: Resources heading was inset like Treasury notes; striping was never applied.
 scope: `app/src/pages/safehouse/PageTypeSafehouseStress.css` (and TS only if markup must change for striping). Owner: `safehouse-stress-healing.md`. Do not import Adv Skills components. Do not change Income CSS. Do not change list store or caps.
@@ -34,7 +34,8 @@ done when: Grep of `PageTypeSafehouseStress.css` finds Resources column `:nth-ch
 depends on: T-212
 open questions: none
 deviations from design: none
-result:
+result: Resources h1 left inset removed; per-column odd `#f3f3f3` striping on column children.
+
 
 ### T-205: Stress healing cell rule and Resources list contract
 status: done

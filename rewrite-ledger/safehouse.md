@@ -86,7 +86,7 @@ Rejected:
 - A gray fill on the words **Total Ranks**, HamletOrNot or the Wealth size for those words, or a **Total Ranks** cell that includes the Rank track. (2026-11-02. The face was set back to oldClaude, bold.)
 
 Touches: `app/src/pages/safehouse/`; `app/src/pages/v2/components/sidebar/Sidebar.css`; `app/src/pages/home/`; `app/src/routes/AllRoutes.tsx`; `app/src/components/header/Header.tsx`; `app/src/hooks/UsersSafehousesHook.tsx`; unindexed `app/src/redux/slices/usersCharactersSlice.tsx` and `characterCacheSlice.tsx`; `backend/common/interfaces/safehouse/`; `backend/server/safehouse/`; unindexed `backend/server/vault.ts`; unindexed `backend/server/db/ensureSchema.ts`; `00-START-HERE.yaml`
-TODOs: T-159–T-178; Damage Healing: T-179–T-182; healing chart and Income Sources: T-183–T-185; healing rows: T-186–T-188 (`safehouse-damage-healing.md`); Stress Healing: T-195–T-204; Treasury/Resources revision: T-205–T-211 (done); Treasury 8 + Resources chrome: T-212–T-213 (`safehouse-stress-healing.md`)
+TODOs: T-159–T-178; Damage Healing: T-179–T-182; healing chart and Income Sources: T-183–T-185; healing rows: T-186–T-188 (`safehouse-damage-healing.md`); Stress Healing: T-195–T-204; Treasury/Resources revision: T-205–T-211 (done); Treasury 8 + Resources chrome: T-212–T-213 (done) (`safehouse-stress-healing.md`)
 
 Revised 2026-12-13 (`safehouse-stress-healing.md`):
 - Create inserts type 1 and type 2 only — **revised**: also type 3 at index 2. No backfill.
