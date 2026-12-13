@@ -6,6 +6,156 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 
 ## Active
 
+### T-195: Add SafehousePage3 contract and field attributes
+status: proposed
+source: rewrite-ledger/safehouse-stress-healing.md, 2026-12-13
+why: Type 3 needs its own payload, empty helper, and field attributes before schema or UI.
+scope: `backend/common/interfaces/safehouse/safehouse.ts`; `backend/common/textareaLimits.ts`. Owner: `safehouse-stress-healing.md`. Do not edit type-2 healing cell rules. Do not edit Functions.
+steps:
+1. Add `SafehousePage3` `{ type: 3, pageID, key?, itemTreasury: string, resources: string, healing: SafehouseHealingRow[] }`. Add `emptyPage3(pageID, key?)` with empty strings and `healing: []`. Include it in `SafehousePage`.
+2. Add field attributes `safehouseStressHealingRow`, `safehouseItemTreasury`, `safehousePage3Resources`. Keep `safehouseHealingRow` for type 2 only.
+3. Add `textareaCaps.safehouseItemTreasury` and `textareaCaps.safehousePage3Resources`, both `TEXTAREA_DEFAULT_MAX` (1350). Do not add a healing key; cell cap stays `SAFEHOUSE_FUNCTION_TEXT_MAX`.
+done when: `npx tsc --noEmit -p backend/common` exits 0. Grep of `safehouse.ts` finds `type: 3`, `emptyPage3`, `safehouseStressHealingRow`, `safehouseItemTreasury`, `safehousePage3Resources`, and finds no reuse of `safehouseHealingRow` as the type-3 attribute name. Grep of `textareaLimits.ts` finds both new caps keys.
+depends on: none
+open questions: none
+deviations from design: none
+result:
+
+### T-196: Create safehousePage3 tables on boot
+status: proposed
+source: rewrite-ledger/safehouse-stress-healing.md, 2026-12-13
+why: Type 3 needs its own page and healing child tables, applied the same way as type 2.
+scope: unindexed `backend/server/db/ensureSchema.ts` `createSafehouseTables`; `backend/server/safehouse/safehouse.sql`. Owner: `safehouse-stress-healing.md`. Do not insert type-3 pages or healing rows. Do not alter type-2 tables. Do not backfill.
+steps:
+1. `CREATE TABLE IF NOT EXISTS safehousePage3 (pageID integer primary key, itemTreasury text not null default '', resources text not null default '')`.
+2. `CREATE TABLE IF NOT EXISTS safehousePage3Healing (id serial primary key, pageID integer not null, value varchar(500) not null default '', index integer not null, chartColumn integer)`.
+3. Fail closed when either table or `chartColumn` is missing, matching type 2. Mirror both creates in `safehouse.sql`.
+done when: `npx tsc --noEmit -p backend/server` exits 0, or only pre-existing errors. Grep of `ensureSchema.ts` and `safehouse.sql` finds `safehousePage3` and `safehousePage3Healing`, and finds no `insert into safehousePage3`.
+depends on: T-195
+open questions: none
+deviations from design: none
+result:
+
+### T-197: Create inserts type 3; clear it on partial failure and full delete
+status: proposed
+source: rewrite-ledger/safehouse-stress-healing.md, 2026-12-13
+why: New safehouses get type 3 at index 2. Deletes must not leave orphans.
+scope: `backend/server/safehouse/add/addSafehouse.ts`; `backend/server/safehouse/delete/deleteSafehouse.ts`. Owner: `safehouse-stress-healing.md`. Do not backfill. Do not change the home list query.
+steps:
+1. After a successful type-2 insert, insert `safehousePages` (`index` 2, `pageTypeID` 3) and one `safehousePage3` row. On failure, run partial delete.
+2. Partial delete also deletes `safehousePage3Healing` and `safehousePage3` for that safehouse (before `safehousePages`).
+3. Full delete also deletes `safehousePage2Healing`, `safehousePage2Income`, `safehousePage2`, `safehousePage3Healing`, and `safehousePage3` for the safehouse’s pages before deleting `safehousePages` (closes the pre-existing type-2 orphan gap in the same change).
+done when: Grep of `addSafehouse.ts` finds `pageTypeID` 3 and `safehousePage3`, and finds no backfill query. Grep of `deleteSafehouse.ts` finds `safehousePage3Healing` and `safehousePage2Healing`. `npx tsc --noEmit -p backend/server` exits 0, or only pre-existing errors.
+depends on: T-196
+open questions: none
+deviations from design: Full delete also clears type-2 children; that was already required for correctness and is in scope when touching delete.
+result:
+
+### T-198: Assemble type 3 on view
+status: proposed
+source: rewrite-ledger/safehouse-stress-healing.md, 2026-12-13
+why: View must return Stress Healing pages instead of type 404.
+scope: `backend/server/safehouse/view/viewSafehouse.ts`. Owner: `safehouse-stress-healing.md`. Do not change type-1 or type-2 assemble. Do not select type-2 tables for type 3.
+steps:
+1. Add `assemblePage3(pageID)` returning `{ type: 3, pageID, itemTreasury, resources, healing }`. `healing` is legal cells only, ordered by `index` then `chartColumn`, omitting null/`chartColumn` and illegal pairs the same way as `assemblePage2`.
+2. Missing `safehousePage3` row → empty strings and `healing: []`, not `type: 404`.
+3. In `assembleSafehouse`, `pageTypeID` 3 calls `assemblePage3`. Unknown types stay 404.
+done when: Grep of `viewSafehouse.ts` finds `assemblePage3`, `safehousePage3Healing`, and `type: 3`. Grep finds no `safehousePage2Healing` inside `assemblePage3`. `npx tsc --noEmit -p backend/server` exits 0, or only pre-existing errors.
+depends on: T-196
+open questions: none
+deviations from design: none
+result:
+
+### T-199: Persist and omit type 3 on full Save
+status: proposed
+source: rewrite-ledger/safehouse-stress-healing.md, 2026-12-13
+why: Save must write Stress pages and delete omitted ones.
+scope: `backend/server/safehouse/edit/editSafehouse.ts`. Owner: `safehouse-stress-healing.md`. Do not change type-1 save. Do not require a type 2 or type 3 in the posted list.
+steps:
+1. Parse posted `type: 3` with `itemTreasury`, `resources`, and `healing` length `SAFEHOUSE_HEALING_CELLS` (136 legal pairs once each). Cap strings with `textareaCharCount` at 1350; cell values at 500. Failures use the same messages as type 2 (`Could not save all sheets` / `Text is too long`).
+2. `pageID <= 0` inserts `safehousePages` type 3 plus `safehousePage3` plus healing upserts. `pageID > 0` updates only when the row is type 3 for this safehouse. Empty cell value deletes that row; non-empty upserts; then delete healing rows whose pair is not posted (including null `chartColumn`).
+3. Track existing type-3 ids; omitted ones delete `safehousePage3Healing`, then `safehousePage3`, then `safehousePages`. Gate short stored type-3 count like type 2. A list with no type 3 still saves.
+done when: Grep of `editSafehouse.ts` finds `pageTypeID = 3`, `safehousePage3Healing`, and `SAFEHOUSE_HEALING_CELLS` on the type-3 path. Grep finds no requirement that a type 3 must be posted. `npx tsc --noEmit -p backend/server` exits 0, or only pre-existing errors.
+depends on: T-196
+open questions: none
+deviations from design: none
+result:
+
+### T-200: Play-time field POSTs for type 3
+status: proposed
+source: rewrite-ledger/safehouse-stress-healing.md, 2026-12-13
+why: Stress cells and notes need their own attributes on type-3 pages.
+scope: `backend/server/safehouse/edit/editSafehouseField.ts`. Owner: `safehouse-stress-healing.md`. Do not change `safehouseHealingRow` type-2 gating.
+steps:
+1. Accept `safehouseStressHealingRow` only when the page is type 3 for this safehouse. Same `{ index, column, value }` validation and 500 cap as type 2. Write `safehousePage3Healing`. After a successful write, delete null-`chartColumn` rows for that page.
+2. Accept `safehouseItemTreasury` and `safehousePage3Resources` on type 3 only. Cap 1350 via `textareaCharCount`. Update `safehousePage3`.
+3. Refuse those attributes on type 1/2. Keep type-2 attributes refused on type 3.
+done when: Grep of `editSafehouseField.ts` finds `safehouseStressHealingRow`, `safehouseItemTreasury`, `safehousePage3Resources`, and `safehousePage3Healing`. Grep of the type-2 `safehouseHealingRow` branch still requires `pageTypeID` 2. `npx tsc --noEmit -p backend/server` exits 0, or only pre-existing errors.
+depends on: T-196
+open questions: none
+deviations from design: none
+result:
+
+### T-201: Extract the shared safehouse healing chart
+status: proposed
+source: rewrite-ledger/safehouse-stress-healing.md, 2026-12-13
+why: Stress and Damage charts must stay identical; one component owns the grid.
+scope: `app/src/pages/safehouse/` (new shared chart module, e.g. `SafehouseHealingChart.tsx` + CSS; update `PageTypeSafehouseDamage.tsx` / `.css`). Owner: `safehouse-stress-healing.md`. Do not change legal-cell rules. Do not import `Functions.tsx`. Do not edit `downloadCharacter.ts`.
+steps:
+1. Move `CHART_ROWS`, the two header rows, the body grid, and per-cell inputs into a shared component used by Damage. Props: healing rows, pageID, set/blur callbacks (or equivalent updates). Keep Damage title, Additional Notes overlay, NPCs, and Income outside the shared chart.
+2. Move shared chart CSS with it. Damage-only overlay/bottom rules stay in `PageTypeSafehouseDamage.css`.
+3. Damage behavior on `/s/blank` and play-time blur stays the same (136 inputs, headings and overlay cells without inputs).
+done when: `./node_modules/.bin/tsc --noEmit -p app` exits 0, or only the pre-existing missing `frontend-config`. Grep of `PageTypeSafehouseDamage.tsx` finds the shared chart import and finds no local `CHART_ROWS`. Grep of the shared module finds `isSafehouseHealingCell`. In the browser, Damage page still shows 136 chart inputs and 816×1056.
+depends on: none
+open questions: none
+deviations from design: none
+result:
+
+### T-202: Draw the Stress Healing page
+status: proposed
+source: rewrite-ledger/safehouse-stress-healing.md, 2026-12-13
+why: PDF page 3 is its own card: shared chart, Item Treasury overlay, Resources bottom.
+scope: `app/src/pages/safehouse/` (`PageTypeSafehouseStress.tsx`, `.css`, meditating asset copy under `assets/`). Owner: `safehouse-stress-healing.md`. Do not import `Functions.tsx`. Do not edit `V2View.tsx` or `downloadCharacter.ts`.
+steps:
+1. Copy `person-meditating-solid-full.svg` into `app/src/pages/safehouse/assets/`. Title: that `img` (sized/recolored to match Damage’s staff-snake) plus **Stress Healing**. Root `.page.card.page-type-safehouse-stress`.
+2. Render the shared healing chart. Overlay **Item Treasury** on the same footprint/geometry as Damage’s Additional Notes overlay; textarea capped with `textareaCaps.safehouseItemTreasury`; class under the download notes selector pattern.
+3. Bottom full-width **Resources** only (no NPCs, no Income). Cap `textareaCaps.safehousePage3Resources`. Choose writing-area `calc(N * 17.38px)` from PDF page 3 so the card border box is 816×1056; if it is not, stop and report. Record N in the result.
+4. Blank read-only; otherwise wire play-time blur and Edit-local updates for cells and both notes (hook lands in T-203 if not yet present—land stubs only if T-203 is paired in the same Execute).
+done when: `./node_modules/.bin/tsc --noEmit -p app` exits 0, or only the pre-existing missing `frontend-config`. Grep finds `Item Treasury`, `Stress Healing`, `page-type-safehouse-stress`, and the meditating asset under `app/src/pages/safehouse/`. Grep finds no `Income Sources` in the Stress page file. In the browser, `/s/blank` shows the Stress card at 816×1056 with the shared chart and no income list.
+depends on: T-201
+open questions: none
+deviations from design: none
+result:
+
+### T-203: Wire Stress pages in view, blank, gutter, hook, and Save
+status: proposed
+source: rewrite-ledger/safehouse-stress-healing.md, 2026-12-13
+why: Catalog chrome and client persistence must treat type 3 like the other safehouse pages.
+scope: `app/src/pages/safehouse/SafehouseView.tsx`; `safehouseHook.tsx`; `downloadSafehouse.ts` only if the notes selector must include the Stress notes class. Owner: `safehouse-stress-healing.md`. Do not edit character gutters. Do not backfill.
+steps:
+1. Blank: `pages: [emptyPage1(0), emptyPage2(-1), emptyPage3(-2)]` (temp ids as the hook already patterns).
+2. Render `type: 3` with `PageTypeSafehouseStress`. Armed delete allows type 3. Disclosed gutter: **+ Stress Healing** after **+ Damage Healing**, calling `addStressHealingAfter`. Cap 15 unchanged.
+3. Hook: `set`/`blur` for stress healing cells via `safehouseStressHealingRow`; notes via `safehouseItemTreasury` / `safehousePage3Resources`. Save pads type-3 `healing` to 136 like type 2. `removePageAt` allows type 3.
+4. Download still paints each `.page`; extend the notes selector only if Stress notes would otherwise be skipped.
+done when: Grep of `SafehouseView.tsx` finds `Stress Healing` and `PageTypeSafehouseStress`. Grep of `safehouseHook.tsx` finds `emptyPage3`, `safehouseStressHealingRow`, and `filledHealing` (or equivalent) for type 3. Grep of character gutter files finds no `Stress Healing`. In the browser, `/s/blank` shows three cards; Edit gutter shows the three add labels in order.
+depends on: T-195, T-202
+open questions: none
+deviations from design: none
+result:
+
+### T-204: Point L1 adjacencies at Stress Healing files
+status: proposed
+source: rewrite-ledger/safehouse-stress-healing.md, 2026-12-13
+why: Indexed safehouse files must stay on the YAML routes. No new objective key for “page type 3”.
+scope: repository `00-START-HERE.yaml` `routing` adjacencies for view / edit / create / add sheet / delete safehouse only. Owner: repository front panel. Do not add a routing key whose text is only `safehouse page type 3`.
+steps:
+1. Add `app/src/pages/safehouse/` Stress files and `backend` safehouse page-3 paths to the existing safehouse view/edit/create/add/delete `adjacent` lists as those files appear.
+done when: Grep of `00-START-HERE.yaml` `routing` keys finds no bare `page type 3` / `stress healing` objective key. The safehouse view/edit adjacents name the new Stress page module once it exists.
+depends on: T-202
+open questions: none
+deviations from design: none
+result:
+
 ### T-139: Raise the JSON body limit for a notes scene
 status: blocked
 source: rewrite-ledger/page4-view.md, 2026-10-30

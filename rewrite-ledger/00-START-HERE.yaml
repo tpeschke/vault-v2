@@ -31,6 +31,7 @@ routing:
   blank sheet / /v/blank / view blank sheet: blank-sheet.md
   safehouse / safehouses / /s /api/s: safehouse.md
   safehouse damage healing / healing times / healing rows / income sources / safehouse page type 2 / + Damage Healing: safehouse-damage-healing.md
+  safehouse stress healing / item treasury / safehouse page type 3 / + Stress Healing: safehouse-stress-healing.md
   edit-character: edit-character.md
   add-page-type-1 / add another page-type-1 / add sheet page / add page type 2 sheet / add page type 3 sheet: add-page-type-1.md
   page reorder / swap sheets / move sheet to top / move sheet to bottom: page-reorder.md
