@@ -10,13 +10,15 @@ Constraints it imposes:
 - Root `.page.card.page-type-safehouse-stress` inside `safehouse-shell` (class `v2`). Border box 816×1056 (`v2-page-type.md`). Do not set `page-type-safehouse` or `page-type-safehouse-damage` on this card. If the border box is not 816×1056, stop and report.
 - Title, centered, chrome: meditating person image then **Stress Healing**. Source SVG is Gear’s `person-meditating-solid-full.svg` (copy under `app/src/pages/safehouse/assets/` so the safehouse slice does not import character Gear). Resize and recolor to match the Damage title’s `fa-staff-snake` treatment (`fill: currentColor`, same visual weight as that icon beside the title). Not the wordmark.
 - Chart: shared component extracted from Damage Healing. Same headers, `CHART_ROWS`, row pitch 17.38px, column tracks `1.2fr 1fr 1fr 1fr 1fr`, legal cells, play-time blur, Edit-local until Save, blank read-only, cap 500. Overlay still covers columns 2–4 of body indexes 25–34 (no inputs). Reuse `isSafehouseHealingCell` / `SAFEHOUSE_HEALING_CELLS`. Do not fork a second chart table.
-- **Item Treasury** sits on that overlay footprint (PDF page 3). Same cell exclusion as Damage’s Additional Notes overlay. Geometry follows the current Damage overlay box (chart corner on the template). Heading **Item Treasury**. Writing area is a notes textarea, cap 1350, key `textareaCaps.safehouseItemTreasury`. Stored field `itemTreasury`.
-- Bottom: full-width **Resources** only. No NPCs column. No Income Sources. Notes styling (zebra, washes, 24px heading bar unless the PDF forces otherwise). Cap 1350, key `textareaCaps.safehousePage3Resources`. Stored field `resources` on `SafehousePage3` (not type 2’s `resources`). Band count is whatever keeps the letter box at 816×1056 under the chart and Item Treasury; take height from PDF page 3, not from Damage’s NPCs/Income. Record the chosen `calc(N * 17.38px)` in the Execute result. Do not invent Income on this page.
-- Store: `safehousePage3` (`pageID`, `itemTreasury text`, `resources text`). Child `safehousePage3Healing` (`id`, `pageID`, `value varchar(500)`, `index`, `chartColumn`), same cell rules as type 2. No income child. Applied from `ensureSchema` `createSafehouseTables` and `safehouse.sql`. Do not insert healing rows. Do not backfill type 3. Do not drop or alter type-2 tables for this page.
+- **Item Treasury** sits on the chart lower-right (PDF page 3). Heading **Item Treasury**. Writing area `calc(7 * 17.38px)` (was 9). Overlay height `calc(7 * 17.38px + 54px)`. Same 15px top/left margins on heading and writing area as before. Cap 1350, key `textareaCaps.safehouseItemTreasury`. Stored field `itemTreasury`.
+- Stress overlay cell exclusion is **shorter than Damage’s**: columns 2–4, body indexes **25–32** only (was 25–34). Indexes **33–34**, columns 2–4, are legal Stress healing inputs. Damage keeps `isSafehouseHealingCell` / `SAFEHOUSE_HEALING_CELLS = 136` unchanged. Stress uses `isSafehouseStressHealingCell` / `SAFEHOUSE_STRESS_HEALING_CELLS = 142`. Shared chart accepts the page’s legal-cell predicate.
+- Bottom: **Resources** — one heading spanning the block, then **four equal columns** of single-line rows. Hairline `#bdbdbd` between columns (Income Sources style). No NPCs. No Income Sources. Row pitch 17.38px; **18** bands per column (72 slots). Do **not** grow Resources when Treasury shrinks; leave the freed vertical space as a gap. Letter box stays 816×1056.
+- Resources store matches Adv Skills: **one indexed list**, rendered column-major into four columns (fill down column 0, then 1, then 2, then 3). Each row `{ id, key?, value: string }`, value cap **500** (`SAFEHOUSE_FUNCTION_TEXT_MAX`). Cap **72** (`SAFEHOUSE_STRESS_RESOURCES_CAP`). Leftover pads; insert while under cap (Income / Functions pattern). Not four separate text columns in the DB. Not a single textarea.
+- Store: `safehousePage3` (`pageID`, `itemTreasury text`, `resources text` kept like `healingSource` — not the live Resources input). Child `safehousePage3Healing` as before with Stress cell rules. Child `safehousePage3Resources` (`id`, `pageID`, `value varchar(500)`, `index`). Applied from `ensureSchema` and `safehouse.sql`. One-time migrate: for each `safehousePage3` whose `resources` text is non-empty and that has no resource child rows, insert one child at `index` 0 with that text. Do not insert empty resource rows. Do not backfill type-3 pages. Do not alter type-2 tables.
 - Create: after type 2 at index 1, insert type 3 at index 2 and one `safehousePage3` row. Partial delete also clears `safehousePage3Healing` and `safehousePage3` for that safehouse. Existing safehouses are not given a type 3.
-- View: `pageTypeID` 3 → `{ type: 3, pageID, itemTreasury, resources, healing }`. `healing` is stored legal cells only, `{ id, index, column, value }[]`. Missing `safehousePage3` → empty strings and `healing: []`, not `type: 404`.
-- Save: posted type 3 writes the two strings and 136 healing items (same length/pair/cap rules as type 2). `pageID <= 0` inserts; `pageID > 0` updates only when `pageTypeID` 3 for this safehouse. Omitted persisted type-3 ids delete healing, then `safehousePage3`, then `safehousePages`. A list with no type 1 is still refused. A list with no type 2 or no type 3 is allowed.
-- Field POST: `safehouseStressHealingRow` takes `{ index, column, value }` on a type-3 page only (same legal-cell and 500 rules as `safehouseHealingRow`). `safehouseItemTreasury` and `safehousePage3Resources` write the two strings on type 3 only (1350). Do not accept type-2 attributes on type 3 or the reverse for these fields.
+- View: `pageTypeID` 3 → `{ type: 3, pageID, itemTreasury, healing, resources }` where `resources` is `{ id, index?, value }[]` (payload list; not the leftover `resources` text column). `healing` is stored **Stress-legal** cells only. Missing `safehousePage3` → empty `itemTreasury`, `healing: []`, `resources: []`, not `type: 404`. Do not put the old text column on the payload.
+- Save: posted type 3 writes `itemTreasury`, **142** Stress healing items (Stress legal pairs once each), and the resources list (at most 72; each value ≤ 500). `pageID <= 0` inserts; `pageID > 0` updates only when `pageTypeID` 3. Omitted type-3 ids delete healing, then resource children, then `safehousePage3`, then `safehousePages`. A list with no type 3 is allowed.
+- Field POST: `safehouseStressHealingRow` uses Stress legal cells and `safehousePage3Healing`. `safehouseItemTreasury` writes the overlay string (1350). Resources: `safehouseStressResourceInsert` / cell blur / delete-when-empty (Income pattern), type 3 only, value ≤ 500. Remove `safehousePage3Resources` as a whole-string attribute.
 - Gutter: **+ Functions**, **+ Damage Healing**, **+ Stress Healing**, then far-right `fa-rotate-left`. Cap 15 unchanged. Every type-3 sheet is deletable while editing (same armed delete as type 2). Do not add these labels to the character gutter.
 - Blank: `emptyPage1`, `emptyPage2`, `emptyPage3` in that order. Read-only. No Save / field POST.
 - Download: every `.safehouse-shell .page` is one letter page. Notes use a class the existing painter already covers (or extend the selector in `downloadSafehouse.ts` only). Do not edit `downloadCharacter.ts`. Do not paint the chart as a second notes selector.
@@ -28,12 +30,21 @@ Rejected:
 - Backfilling type 3 onto existing safehouses.
 - A character `pageTypeID` or character gutter label.
 - Growing past 816×1056.
+- Growing Resources to fill the gap left by a shorter Treasury.
+- Changing Damage’s healing cell rule or 136 Save length when Stress uncovers cells.
+- Four separate Resources DB columns / four long textareas.
+- One Resources textarea with CSS `column-count` only.
 - Importing `Functions.tsx` or `NotesPanes`.
 - Leaving the shared chart duplicated in two page files.
-
-Provisional names (designer expects later correction): `itemTreasury`, `resources` on type 3; caps keys above; attribute `safehouseStressHealingRow`.
+- Contenteditable for Resources columns.
 
 Touches: `app/src/pages/safehouse/`; `backend/common/interfaces/safehouse/safehouse.ts`; `backend/common/textareaLimits.ts`; `backend/server/safehouse/`; unindexed `backend/server/db/ensureSchema.ts`; `rewrite-ledger/safehouse.md`; `00-START-HERE.yaml`
-TODOs: T-195–T-204
+TODOs: T-195–T-204 (done); Treasury/Resources revision: T-205–T-211
 
 Revises `safehouse.md` (PDF page 3 was rejected) and the Damage-page constraint that Stress Healing stays off the product (it stays off type 2 only).
+
+Revised 2026-12-13 (Treasury −2 rows; Resources ×4; designer Q1–Q7):
+- Item Treasury writing `calc(9 * 17.38px)` — **revised**: `calc(7 * 17.38px)`. Overlay height follows. Freed height is a **gap**, not more Resources bands. Resources stays 18 bands per column.
+- Stress overlay exclusion indexes 25–34 — **revised**: 25–32. Indexes 33–34 columns 2–4 are Stress inputs. `SAFEHOUSE_STRESS_HEALING_CELLS = 142`. Damage rule **retained**.
+- Resources one full-width textarea / `resources` string payload — **revised**: one indexed list, four equal columns, column-major, hairline rules, value cap 500, list cap 72. Old text column migrates to one child row at index 0 when non-empty. Attribute `safehousePage3Resources` (whole string) — **rejected** going forward.
+- Cap 1350 on Resources — **revised**: 500 per row.
