@@ -48,50 +48,20 @@
 .blank-sheets-menu {
     /* House is 1.125em wide at 1em font. Pair = two houses + 25px. */
     --blank-trigger-width: calc(2.25em + 25px);
-    --blank-trigger-font: calc(var(--blank-trigger-width) * 27 / 34); /* webfont advance so ink width matches the pair box */
+    --blank-trigger-font: calc(var(--blank-trigger-width) * 27 / 34);
+    /* webfont advance so ink width matches the pair box */
     position: relative;
     display: flex;
     align-items: center;
     margin-left: 25px;
-    width: var(--blank-trigger-width);
     font-size: inherit;
-}
-
-.blank-sheets-menu > button {
-    background: none;
-    border: none;
-    padding: 0;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: var(--blank-trigger-width);
-    font-size: inherit;
-    line-height: 1;
-    overflow: hidden;
-}
-
-.header-shell .blank-sheets-menu > button i {
-    display: block;
-    width: auto;
-    height: auto;
-    font-size: var(--blank-trigger-font);
-    line-height: 1;
-}
-
-.header-shell .blank-sheets-menu > button svg,
-.header-shell .blank-sheets-menu > button .svg-inline--fa {
-    display: block;
-    width: var(--blank-trigger-width);
-    height: auto;
-    vertical-align: top;
 }
 
 .blank-sheets-panel {
     display: none;
     flex-direction: column;
     position: absolute;
-    top: 0;
+    top: -2px;
     right: 0;
     z-index: 11;
     width: max-content;
@@ -102,25 +72,25 @@
 .blank-sheets-menu:hover .blank-sheets-panel,
 .blank-sheets-menu.open .blank-sheets-panel {
     display: flex;
+    box-shadow: 0px 2px 6px 3px rgba(0, 0, 0, 0.2), 0px 2px 6px 3px rgba(0, 0, 0, 0.14), 0px 2px 6px 3px rgba(0, 0, 0, 0.12);
 }
 
 .blank-sheets-panel a {
     margin-left: 0;
-    gap: 8px;
-    padding: 6px 10px;
+    gap: 4px;
+    padding: 6px 15px;
     color: #323232;
     text-decoration: none;
     white-space: nowrap;
     box-sizing: border-box;
-}
-
-.blank-sheets-panel a:first-child {
-    min-height: var(--blank-trigger-font);
+    font-family: 'oldClaude';
 }
 
 .header-shell .blank-sheets-panel i,
 .header-shell .blank-sheets-panel i:hover {
     color: #323232;
+    text-align: center;
+    min-width: 20px;
 }
 
 .blank-sheets-panel a:hover,
