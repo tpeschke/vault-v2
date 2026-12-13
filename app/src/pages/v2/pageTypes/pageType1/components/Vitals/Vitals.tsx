@@ -36,10 +36,6 @@ export default function VitalsDisplay({ vitals, pageID, updates }: Props) {
                             <p className="center-text character-value">{blankInk(isBlank, selfDoubt.threshold)}</p>
                         }
                     </span>
-                    <span>
-                        <h2>Die Penalty</h2>
-                        <input className="center-text character-value" type="number" placeholder=" " readOnly={isBlank} value={blankInk(isBlank, selfDoubt.diePenalty)} onChange={event => updates.updateSelfDoubt(pageID, { diePenalty: +event.target.value })} onBlur={event => updates.persistViewField(pageID, 'diePenalty', +event.target.value)} />
-                    </span>
                 </div>
             </section>
             <section>
