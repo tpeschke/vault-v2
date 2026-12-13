@@ -10,6 +10,8 @@ Constraints it imposes:
 - One trigger in `.icon-shell`, in the slot that currently holds both blank `Link`s (after login/logout, before the home `fa-house`). Icon `fa-solid fa-cards-blank`. `button type="button"`. Not a `Link`. No `aria-label`, `title`, or `my-tooltip` on the trigger. No caret.
 - Open on pointer hover of a wrapper that contains the trigger **and** the panel (no gap). Click on the trigger toggles a sticky open class for tap. Leaving the wrapper clears that class. Do not open on focus alone. Do not use `:focus-within` as the open rule. Do not use `role="menu"` / `menuitem`.
 - Panel: light background (not header teal), dark text and icons, width hug content (`max-content`). Two rows, character then safehouse. Each row is a React Router `Link`. Leading type icon then the visible text below. No `cards-blank` in the rows. No `/view/blank`.
+- Open panel **covers the trigger glyph**: `top: 0; right: 0` (not `top: 100%`), z-index above the button. Flush with the **top of the glyph**, not the 64px header bar. Cover that glyph box only — do not stretch the first row through header padding. The second row may hang below the glyph. Home `fa-house` stays uncovered and does not shift.
+- Resting trigger size **matches the old pair** of `cards-blank` shells: button/glyph width = two header icons (same size as `fa-house`) plus the 25px `.icon-shell a` gap. Height follows the scaled glyph, not the header bar. Login and home icons stay the default header `i` size.
 - Visible text exact: `View Blank Character Sheet`; `View Blank Safehouse Sheet`. Icons exact: `fa-solid fa-user`; `fa-solid fa-house-heart`. Do not add a kit icon file; the house-heart class already works.
 - `aria-current="page"` on the row whose `to` matches the current path (`/v/blank` or `/s/blank`).
 - Destinations, signed-out access, and the blank views themselves are unchanged (`blank-sheet.md`, `safehouse.md`).
@@ -24,4 +26,8 @@ Rejected:
 - Adding `fa-house-heart` to the kit subset as a new asset. Expanding `app/src/app`, `widgets/`, `features/`, `entities/`, or `shared/`.
 
 Touches: `app/src/components/header/Header.tsx`; `app/src/components/header/Header.css`; `blank-sheet.md`; `safehouse.md`; `../00-START-HERE.yaml` `view blank sheet` adjacent
-TODOs: T-221
+TODOs: T-221 (done); cover and size: T-222
+
+Revised 2026-12-13 (cover the glyph):
+- Panel under the trigger (`top: 100%`) — **revised**: panel covers the `cards-blank` (`top: 0; right: 0`).
+- Trigger at default header `i` size — **revised**: one glyph with the visual weight of the previous two shells (two icon widths + 25px).

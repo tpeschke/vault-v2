@@ -6,6 +6,20 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 
 ## Active
 
+### T-222: Cover the cards-blank with the hover menu; match the old pair’s size
+status: proposed
+source: rewrite-ledger/header-blank-sheets.md, 2026-12-13 (cover the glyph; designer answers flush / just the glyph / match)
+why: T-221 hangs the panel below a default-size trigger. The menu should paint over the two-sheet icon. That icon should weigh the same as the old pair of shells.
+scope: `app/src/components/header/Header.css` (TS only if a class is required). Owner: `header-blank-sheets.md`. Do not change routes, labels, type icons, hover-only open, or login/home glyphs.
+steps:
+1. Resting trigger: size `.blank-sheets-menu > button` / its `fa-cards-blank` so the glyph’s width equals two header icon widths (use `.icon-shell a > i` / `fa-house` as the unit) plus `25px`. Height follows that scaled glyph. Do not set the button to `.header-shell`’s 64px. Do not change `.header-shell i` globally.
+2. Open panel: `top: 0; right: 0`; z-index above the button. First row covers the trigger button box (min-height of that box if the padded row is shorter). Do not stretch the first row to the header bar. Second row may hang below. Home house stays to the right, uncovered, unshifted.
+3. Leave hug width, light fill, row chrome, and T-221 markup.
+done when: Grep of `Header.css` finds `.blank-sheets-panel` `top: 0` and finds no `top: 100%` on that panel. In the browser, rest shows one `cards-blank` whose width is within 2px of `2 * houseIcon.offsetWidth + 25`. Hover: the light menu’s top edge matches the glyph’s top; the sheets icon is not visible beside or below the panel; the first row covers that glyph; the house icon is still visible. Both links still work.
+depends on: T-221
+open questions: none
+deviations from design: none
+
 ### T-221: Combine header blank-sheet links into one hover menu
 status: done
 source: rewrite-ledger/header-blank-sheets.md, 2026-12-13 (designer answers 1–10)
