@@ -29,6 +29,7 @@ routing:
   page3-view / page type 3 / NPCs & Equipment / gear page: page3-view.md
   page4-view / page type 4 / general notes sheet / excalidraw: page4-view.md
   blank sheet / /v/blank / view blank sheet: blank-sheet.md
+  header blank sheets / combined blank icon / blank sheet menu: header-blank-sheets.md
   safehouse / safehouses / /s /api/s: safehouse.md
   safehouse damage healing / healing times / healing rows / income sources / safehouse page type 2 / + Damage Healing: safehouse-damage-healing.md
   safehouse stress healing / item treasury / safehouse page type 3 / + Stress Healing: safehouse-stress-healing.md

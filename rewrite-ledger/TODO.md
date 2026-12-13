@@ -6,6 +6,37 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 
 ## Active
 
+### T-222: Cover the cards-blank with the hover menu; match the old pair’s size
+status: done
+source: rewrite-ledger/header-blank-sheets.md, 2026-12-13 (cover the glyph; designer answers flush / just the glyph / match)
+why: T-221 hangs the panel below a default-size trigger. The menu should paint over the two-sheet icon. That icon should weigh the same as the old pair of shells.
+scope: `app/src/components/header/Header.css` (TS only if a class is required). Owner: `header-blank-sheets.md`. Do not change routes, labels, type icons, hover-only open, or login/home glyphs.
+steps:
+1. Resting trigger: size `.blank-sheets-menu > button` / its `fa-cards-blank` so the glyph’s width equals two header icon widths (use `.icon-shell a > i` / `fa-house` as the unit) plus `25px`. Height follows that scaled glyph. Do not set the button to `.header-shell`’s 64px. Do not change `.header-shell i` globally.
+2. Open panel: `top: 0; right: 0`; z-index above the button. First row covers the trigger button box (min-height of that box if the padded row is shorter). Do not stretch the first row to the header bar. Second row may hang below. Home house stays to the right, uncovered, unshifted.
+3. Leave hug width, light fill, row chrome, and T-221 markup.
+done when: Grep of `Header.css` finds `.blank-sheets-panel` `top: 0` and finds no `top: 100%` on that panel. In the browser, rest shows one `cards-blank` whose width is within 2px of `2 * houseIcon.offsetWidth + 25`. Hover: the light menu’s top edge matches the glyph’s top; the sheets icon is not visible beside or below the panel; the first row covers that glyph; the house icon is still visible. Both links still work.
+depends on: T-221
+open questions: none
+deviations from design: none
+result: Panel `top: 0` covers the trigger. Resting `cards-blank` width is `2 * house + 25` (61px). First row min-height matches the scaled glyph. House unshifted. Both links work.
+
+### T-221: Combine header blank-sheet links into one hover menu
+status: done
+source: rewrite-ledger/header-blank-sheets.md, 2026-12-13 (designer answers 1–10)
+why: Two identical `cards-blank` header links. One glyph; hover lists both blanks with type icons and the old tooltip strings as labels.
+scope: `app/src/components/header/Header.tsx`; `app/src/components/header/Header.css`. Owner: `header-blank-sheets.md`. Do not edit blank views, routes, or the kit. Do not add `features/` or a new header file unless `Header.tsx` cannot hold the wrapper.
+steps:
+1. Remove both blank `Link`s (`/v/blank` and `/s/blank`) from `.icon-shell`. In that slot, after `LoginLogoutIcons` and before the home `fa-house` `Link`, put a wrapper that includes a `button type="button"` whose only child is `<i className="fa-solid fa-cards-blank"></i>`. No `aria-label`, `title`, tooltip, or caret on the button. Give the wrapper the same `margin-left: 25px` the old anchors used (`.icon-shell a`).
+2. Inside the wrapper, a panel with two `Link`s, character then safehouse: `/v/blank` is `<i className="fa-solid fa-user"></i>` then text `View Blank Character Sheet`; `/s/blank` is `<i className="fa-solid fa-house-heart"></i>` then text `View Blank Safehouse Sheet`. No `cards-blank` in the rows. No `/view/blank`. Set `aria-current="page"` when `useLocation` matches that `to`.
+3. CSS: panel is light (not `#06465b`), dark text and icons, width `max-content`, under the trigger. Wrapper `position: relative` contains trigger and panel with no gap. Panel is shown while the wrapper is `:hover` or has a sticky open class. Trigger click toggles that class; `mouseleave` on the wrapper clears it. Do not open on `:focus-within`. Closed panel is not pointer-interactive (`visibility: hidden` or `display: none`). Header `i:hover` flame on the trigger stays. Panel `i` do not use white header icon color.
+4. Leave login/logout and home icons as they are.
+done when: `npx tsc --noEmit -p app` exits 0, or the only error is the pre-existing missing `frontend-config`. Grep of `Header.tsx` finds one `fa-cards-blank`, finds `fa-house-heart` and `View Blank Character Sheet` / `View Blank Safehouse Sheet`, and finds no `data-tooltip-content="View Blank`. Grep of `Header.tsx` for `to={'/v/blank'}` and `to={'/s/blank'}` is one each, both inside the panel. In the browser, the header shows one `cards-blank`; hover shows a light hugging menu with user+character text above house-heart+safehouse text; each row opens the matching blank; on `/v/blank` the character row has `aria-current="page"`; `/view/blank` is unchanged and not in the menu.
+depends on: none
+open questions: none
+deviations from design: none
+result: One `cards-blank` trigger; hover opens a light hug menu with user/character then house-heart/safehouse. Rows go to `/v/blank` and `/s/blank` with `aria-current="page"`. App tsc is only missing `frontend-config`. `/view/blank` is not in the menu.
+
 ### T-212: Item Treasury eight writing bands; keep bottom margin and gap
 status: done
 source: rewrite-ledger/safehouse-stress-healing.md, 2026-12-13 (Treasury 8 + Resources chrome)

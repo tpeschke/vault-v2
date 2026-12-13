@@ -1,12 +1,15 @@
+import { useState } from 'react'
 import './Header.css'
 import logo from '../../assets/images/logo-white.png'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import LoginLogoutIcons from './icons/LoginLogoutIcons'
 
 interface Props {
 }
 
 export default function Header({ }: Props) {
+    const location = useLocation()
+
     return (
         <div className="header-shell">
             <div>
@@ -17,12 +20,25 @@ export default function Header({ }: Props) {
             </div>
             <div className='icon-shell'>
                 <LoginLogoutIcons />
-                <Link to={'/v/blank'} data-tooltip-id="my-tooltip" data-tooltip-content="View Blank Character Sheet">
+                <div
+                    className='blank-sheets-menu'
+                >
                     <i className="fa-solid fa-cards-blank"></i>
-                </Link>
-                <Link to={'/s/blank'} data-tooltip-id="my-tooltip" data-tooltip-content="View Blank Safehouse Sheet">
-                    <i className="fa-solid fa-cards-blank"></i>
-                </Link>
+                    <div className="blank-sheets-panel">
+                        <Link
+                            to={'/v/blank'}
+                        >
+                            <i className="fa-solid fa-user"></i>
+                            Blank Character
+                        </Link>
+                        <Link
+                            to={'/s/blank'}
+                        >
+                            <i className="fa-solid fa-house-heart"></i>
+                            Blank Safehouse
+                        </Link>
+                    </div>
+                </div>
                 <Link to={'/'}>
                     <i className="fa-solid fa-house"></i>
                 </Link>
