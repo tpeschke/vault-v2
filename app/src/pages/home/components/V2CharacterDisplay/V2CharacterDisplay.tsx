@@ -28,8 +28,8 @@ export default function V2CharacterDisplay({ usersCharacters, deleteCharacter, a
             </div>
             <div className="card">
                 <div className="home-shell-heading">
-                    <i className="fa-solid fa-users"></i>
-                    <h1>Your Strongholds</h1>
+                    <i className="fa-solid fa-house-heart"></i>
+                    <h1>Your Safehouses</h1>
                 </div>
                 <Safehouses safehouses={safehouses} onAdd={addSafehouse} onDelete={deleteSafehouse} />
             </div>

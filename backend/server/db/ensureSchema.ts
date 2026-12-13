@@ -328,6 +328,10 @@ async function createSafehouseTables() {
         value varchar(500) not null default '',
         index integer not null
     )`)
+    await query(`create table if not exists safehousePage4 (
+        pageID integer primary key,
+        scene text not null default ''
+    )`)
     const page3WithText = await query(
         `select pageID, resources from safehousePage3
         where resources is not null and resources <> ''`
@@ -381,6 +385,9 @@ async function createSafehouseTables() {
     }
     if (!await tableExists('safehousepage3resources')) {
         throw new Error('ensureSchema: safehousePage3Resources missing')
+    }
+    if (!await tableExists('safehousepage4')) {
+        throw new Error('ensureSchema: safehousePage4 missing')
     }
 }
 

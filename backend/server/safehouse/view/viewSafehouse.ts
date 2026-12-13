@@ -6,6 +6,7 @@ import {
     SafehousePage1,
     SafehousePage2,
     SafehousePage3,
+    SafehousePage4,
     SafehouseSection,
     emptyFunctions,
     isSafehouseHealingCell,
@@ -172,6 +173,16 @@ async function assemblePage3(pageID: number): Promise<SafehousePage3> {
     }
 }
 
+async function assemblePage4(pageID: number): Promise<SafehousePage4> {
+    const rows = await query(`select scene from safehousePage4 where pageID = $1`, pageID)
+    const row = rows[0]
+    return {
+        type: 4,
+        pageID,
+        scene: typeof row?.scene === 'string' ? row.scene : ''
+    }
+}
+
 export async function assembleSafehouse(safehouseID: number, userID: number | undefined): Promise<Safehouse | { message: string }> {
     const pageRows = await query(
         `select id, pageTypeID as pagetypeid from safehousePages where safehouseID = $1 order by index`,
@@ -191,6 +202,8 @@ export async function assembleSafehouse(safehouseID: number, userID: number | un
             pages.push(await assemblePage2(pageID))
         } else if (Number(row.pagetypeid) === 3) {
             pages.push(await assemblePage3(pageID))
+        } else if (Number(row.pagetypeid) === 4) {
+            pages.push(await assemblePage4(pageID))
         } else {
             pages.push({ type: 404, pageID })
         }

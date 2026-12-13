@@ -9,6 +9,7 @@ import LoadingIndicator from '../../components/loading/components/LoadingIndicat
 import Sidebar from '../v2/components/sidebar/Sidebar'
 import BlankContext from '../v2/contexts/BlankContext'
 import EditingContext from '../v2/contexts/EditingContext'
+import PageType4 from '../v2/pageTypes/pageType4/PageType4'
 import PageTypeSafehouse from './PageTypeSafehouse'
 import PageTypeSafehouseDamage from './PageTypeSafehouseDamage'
 import PageTypeSafehouseStress from './PageTypeSafehouseStress'
@@ -30,7 +31,11 @@ export default function SafehouseView({ setLoading, pathname, blank = false }: P
     const [armedDeletePageIDs, setArmedDeletePageIDs] = useState<number[]>([])
     const downloadStarted = useRef(false)
 
-    const { safehouse, isDirty, isViewSaving, save, revert, restoreCatalogFromSnapshot, updates } = safehouseHook(pathname, isEditing, blank)
+    const { safehouse, isDirty, isViewSaving, notesEpoch, save, revert, restoreCatalogFromSnapshot, updates } = safehouseHook(pathname, isEditing, blank)
+    const pageType4Updates = {
+        updateNotesScene: updates.updateNotesScene,
+        persistNotesScene: updates.persistNotesScene
+    }
     const warnOnLeave = isDirty && isEditing
 
     useEffect(() => {
@@ -156,7 +161,7 @@ export default function SafehouseView({ setLoading, pathname, blank = false }: P
                     <div className="safehouse-shell">
                         <div className={`page-shell${blank ? ' blank' : ''} ${isEditing ? 'view-edit' : viewQuickEdit ? 'view-quick-edit' : ''}`}>
                             {safehouse && safehouse.pages.map((page, index) => (
-                                <Fragment key={page.type === 1 ? (page.key ?? page.pageID) : page.pageID}>
+                                <Fragment key={page.type === 1 || page.type === 4 ? (page.key ?? page.pageID) : page.pageID}>
                                     <div id={'sheet-' + page.pageID}>
                                         {page.type === 1 ? (
                                             <PageTypeSafehouse page={page} updates={updates} />
@@ -164,13 +169,15 @@ export default function SafehouseView({ setLoading, pathname, blank = false }: P
                                             <PageTypeSafehouseDamage page={page} updates={updates} />
                                         ) : page.type === 3 ? (
                                             <PageTypeSafehouseStress page={page} updates={updates} />
+                                        ) : page.type === 4 ? (
+                                            <PageType4 key={`${page.key ?? page.pageID}:${notesEpoch}`} pageInfo={page} updates={pageType4Updates} notesEpoch={notesEpoch} ownsThisCharacter={safehouse.ownsThisSafehouse} />
                                         ) : (
                                             <div className="page card page-type-safehouse"></div>
                                         )}
                                     </div>
                                     {isEditing && (
                                         <div className="page-gutter">
-                                            {armedDeletePageIDs.includes(page.pageID) && (page.type === 3 || page.type === 2 || (page.type === 1 && index !== firstType1Index)) ? (
+                                            {armedDeletePageIDs.includes(page.pageID) && (page.type === 4 || page.type === 3 || page.type === 2 || (page.type === 1 && index !== firstType1Index)) ? (
                                                 <>
                                                     <button
                                                         type="button"
@@ -235,6 +242,19 @@ export default function SafehouseView({ setLoading, pathname, blank = false }: P
                                                             restPage(page.pageID)
                                                         }}
                                                     ><i className="fa-solid fa-plus"></i> Stress Healing</button>
+                                                    <button
+                                                        type="button"
+                                                        className="bottom-buttons add-page"
+                                                        onClick={() => {
+                                                            if (safehouse.pages.length >= SAFEHOUSE_SHEET_MAX) {
+                                                                toast.error(SAFEHOUSE_SHEET_CAP_MESSAGE)
+                                                                restPage(page.pageID)
+                                                                return
+                                                            }
+                                                            updates.addNotesAfter(index)
+                                                            restPage(page.pageID)
+                                                        }}
+                                                    ><i className="fa-solid fa-plus"></i> Notes</button>
                                                     <button
                                                         type="button"
                                                         className="primary"
@@ -310,7 +330,7 @@ export default function SafehouseView({ setLoading, pathname, blank = false }: P
                                                             data-tooltip-content="You can never remove this page."
                                                             onClick={() => { return }}
                                                         ><i className="fa-solid fa-trash"></i></button>
-                                                    ) : page.type === 1 || page.type === 2 || page.type === 3 ? (
+                                                    ) : page.type === 1 || page.type === 2 || page.type === 3 || page.type === 4 ? (
                                                         <button
                                                             type="button"
                                                             className="bottom-buttons delete-page"

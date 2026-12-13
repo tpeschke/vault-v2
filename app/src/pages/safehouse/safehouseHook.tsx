@@ -22,12 +22,15 @@ import {
     SafehousePage1,
     SafehousePage2,
     SafehousePage3,
+    SafehousePage4,
     SafehouseSection,
     SafehouseStressResourceRow,
     emptyPage1,
     emptyPage2,
-    emptyPage3
+    emptyPage3,
+    emptyPage4
 } from '@vault/common/interfaces/safehouse/safehouse'
+import { NOTES_STROKE_NO_RESPONSE } from '@vault/common/interfaces/v2/page4/notesScene'
 import { safehouseApiURL } from '../../frontend-config'
 import { cacheSafehouse, SafehouseCacheMap } from '../../redux/slices/characterCacheSlice'
 import { updateSafehouseCatalogInfo, updateSafehouseCatalogName } from '../../redux/slices/usersCharactersSlice'
@@ -58,10 +61,13 @@ export interface SafehouseUpdates {
     addPageAfter: (index: number) => void,
     addDamageHealingAfter: (index: number) => void,
     addStressHealingAfter: (index: number) => void,
+    addNotesAfter: (index: number) => void,
     removePageAt: (index: number) => void,
     swapWithNext: (index: number) => void,
     moveToTop: (index: number) => void,
-    moveToBottom: (index: number) => void
+    moveToBottom: (index: number) => void,
+    updateNotesScene: (pageID: number, scene: string) => void,
+    persistNotesScene: (pageID: number, scene: string, key?: string) => void
 }
 
 function firstType1(safehouse: Safehouse): SafehousePage1 | undefined {
@@ -132,6 +138,41 @@ function findPage3(safehouse: Safehouse | null, pageID: number): SafehousePage3 
     return safehouse?.pages.find((page): page is SafehousePage3 => page.type === 3 && page.pageID === pageID)
 }
 
+function sameNotesPage(page: SafehousePage4, pageID: number, key?: string): boolean {
+    return key ? page.key === key : page.pageID === pageID
+}
+
+function findNotesPage(safehouse: Safehouse | null, pageID: number, key?: string): SafehousePage4 | undefined {
+    return safehouse?.pages.find((page): page is SafehousePage4 => page.type === 4 && sameNotesPage(page, pageID, key))
+}
+
+function updateNotesSceneState(safehouse: Safehouse, pageID: number, scene: string, key?: string): Safehouse {
+    return {
+        ...safehouse,
+        pages: safehouse.pages.map(page => {
+            if (page.type === 4 && sameNotesPage(page, pageID, key)) {
+                return { ...page, scene }
+            }
+            return page
+        })
+    }
+}
+
+function replaceNotesPageID(safehouse: Safehouse, tempPageID: number, key: string | undefined, pageID: number, scene: string, index: number): Safehouse {
+    const pages = safehouse.pages.slice()
+    const found = pages.findIndex(page => page.type === 4 && sameNotesPage(page, tempPageID, key))
+    if (found >= 0) {
+        const page = pages[found]
+        if (page.type === 4) {
+            pages[found] = { ...page, pageID, scene }
+        }
+        return { ...safehouse, pages }
+    }
+    const at = Math.min(Math.max(index, 0), pages.length)
+    pages.splice(at, 0, { type: 4, pageID, scene, ...(key ? { key } : {}) })
+    return { ...safehouse, pages }
+}
+
 function mapPage2(safehouse: Safehouse, pageID: number, mapper: (page: SafehousePage2) => SafehousePage2): Safehouse {
     return {
         ...safehouse,
@@ -178,6 +219,7 @@ export default function safehouseHook(pathname: string, isEditing: boolean, blan
     const [snapshot, setSnapshot] = useState<Safehouse | null>(null)
     const [saving, setSaving] = useState(false)
     const [inFlight, setInFlight] = useState(0)
+    const [notesEpoch, setNotesEpoch] = useState(0)
     const safehouseRef = useRef<Safehouse | null>(null)
     const snapshotRef = useRef<Safehouse | null>(null)
     const tempPageID = useRef(0)
@@ -193,6 +235,14 @@ export default function safehouseHook(pathname: string, isEditing: boolean, blan
         snapshotRef.current = snap
         setSafehouse(next)
         setSnapshot(snap)
+        setNotesEpoch(epoch => epoch + 1)
+    }
+
+    function commitSnapshot(patched: Safehouse) {
+        const snap = structuredClone(patched)
+        snapshotRef.current = snap
+        setSnapshot(snap)
+        cacheLive()
     }
 
     useEffect(() => {
@@ -762,6 +812,22 @@ export default function safehouseHook(pathname: string, isEditing: boolean, blan
         replacePages(current, pages, true)
     }
 
+    function addNotesAfter(index: number) {
+        const current = safehouseRef.current
+        if (!current) {
+            return
+        }
+        if (current.pages.length >= SAFEHOUSE_SHEET_MAX) {
+            toast.error(SAFEHOUSE_SHEET_CAP_MESSAGE)
+            return
+        }
+        tempPageID.current -= 1
+        const page = emptyPage4(tempPageID.current, makeTempID())
+        const pages = current.pages.slice()
+        pages.splice(index + 1, 0, page)
+        replacePages(current, pages, true)
+    }
+
     function removePageAt(index: number) {
         const current = safehouseRef.current
         if (!current) {
@@ -772,9 +838,127 @@ export default function safehouseHook(pathname: string, isEditing: boolean, blan
         if (!page || (page.type === 1 && index === firstIndex)) {
             return
         }
-        if (page.type === 3 || page.type === 2 || page.type === 1) {
+        if (page.type === 4 || page.type === 3 || page.type === 2 || page.type === 1) {
             replacePages(current, current.pages.filter((_, pageIndex) => pageIndex !== index), false)
         }
+    }
+
+    interface NotesJob {
+        pageID: number
+        scene: string
+        index: number
+        key?: string
+        safehouseID: number
+    }
+
+    const notesFlight = useRef(new Map<string, { holding: boolean, counted: boolean, pending: NotesJob | null }>())
+
+    function pumpNotes(queueId: string) {
+        if (blank) {
+            return
+        }
+        const slot = notesFlight.current.get(queueId)
+        if (!slot || slot.holding || !slot.pending) {
+            return
+        }
+        const job = slot.pending
+        slot.pending = null
+        slot.holding = true
+        if (!slot.counted) {
+            slot.counted = true
+            setInFlight(count => count + 1)
+        }
+        const body: { pageID: number, attribute: 'safehouseNotesScene', value: string, index?: number } = {
+            pageID: job.pageID,
+            attribute: 'safehouseNotesScene',
+            value: job.scene
+        }
+        if (job.pageID <= 0) {
+            body.index = job.index
+        }
+        axios.post(safehouseApiURL + '/' + job.safehouseID + '/field', body)
+            .then(({ data }) => {
+                if (!data.success) {
+                    toast.error(typeof data.message === 'string' ? data.message : NOTES_STROKE_NO_RESPONSE, { autoClose: false })
+                    return
+                }
+                const minted = typeof data.pageID === 'number' && data.pageID > 0 ? data.pageID : undefined
+                const live = safehouseRef.current
+                if (minted && live) {
+                    const nextLive = replaceNotesPageID(live, job.pageID, job.key, minted, job.scene, job.index)
+                    safehouseRef.current = nextLive
+                    setSafehouse(nextLive)
+                    if (slot.pending && slot.pending.pageID <= 0) {
+                        slot.pending = { ...slot.pending, pageID: minted }
+                    }
+                }
+                const snap = snapshotRef.current
+                if (!snap) {
+                    return
+                }
+                const nextPageID = minted ?? job.pageID
+                let patched = minted
+                    ? replaceNotesPageID(snap, job.pageID, job.key, minted, job.scene, job.index)
+                    : snap
+                const liveScene = findNotesPage(safehouseRef.current, nextPageID, job.key)?.scene
+                if (liveScene === job.scene) {
+                    patched = updateNotesSceneState(patched, nextPageID, job.scene, job.key)
+                }
+                if (patched !== snap) {
+                    commitSnapshot(patched)
+                }
+            })
+            .catch(error => {
+                const message = axios.isAxiosError(error) && typeof error.response?.data?.message === 'string'
+                    ? error.response.data.message
+                    : NOTES_STROKE_NO_RESPONSE
+                toast.error(message, { autoClose: false })
+            })
+            .finally(() => {
+                slot.holding = false
+                if (slot.pending) {
+                    pumpNotes(queueId)
+                    return
+                }
+                slot.counted = false
+                setInFlight(count => Math.max(0, count - 1))
+            })
+    }
+
+    function updateNotesScene(pageID: number, scene: string) {
+        write(current => updateNotesSceneState(current, pageID, scene))
+    }
+
+    function persistNotesScene(pageID: number, scene: string, key?: string) {
+        if (blank) {
+            return
+        }
+        const current = safehouseRef.current
+        if (!current?.ownsThisSafehouse) {
+            return
+        }
+        const index = current.pages.findIndex(page => page.type === 4 && (key ? page.key === key : page.pageID === pageID))
+        if (index < 0) {
+            return
+        }
+        const notesPage = current.pages[index]
+        if (notesPage.type !== 4) {
+            return
+        }
+        if (notesPage.scene !== scene) {
+            const next = updateNotesSceneState(current, pageID, scene, key)
+            safehouseRef.current = next
+            setSafehouse(next)
+        }
+        const snapshotPage = findNotesPage(snapshotRef.current, notesPage.pageID, key)
+        if (snapshotPage?.scene === scene) {
+            return
+        }
+        const queueId = key ?? `id:${notesPage.pageID}`
+        const slot = notesFlight.current.get(queueId) ?? { holding: false, counted: false, pending: null }
+        notesFlight.current.set(queueId, slot)
+        slot.pending = { pageID: notesPage.pageID, scene, index, key, safehouseID: current.id }
+        pumpNotes(queueId)
     }
 
     function swapWithNext(index: number) {
@@ -859,6 +1043,7 @@ export default function safehouseHook(pathname: string, isEditing: boolean, blan
         const next = structuredClone(snap)
         safehouseRef.current = next
         setSafehouse(next)
+        setNotesEpoch(epoch => epoch + 1)
         const first = firstType1(next)
         if (first) {
             dispatch(updateSafehouseCatalogName({ id: next.id, name: catalogName(first.name) }))
@@ -902,16 +1087,20 @@ export default function safehouseHook(pathname: string, isEditing: boolean, blan
         addPageAfter,
         addDamageHealingAfter,
         addStressHealingAfter,
+        addNotesAfter,
         removePageAt,
         swapWithNext,
         moveToTop,
-        moveToBottom
+        moveToBottom,
+        updateNotesScene,
+        persistNotesScene
     }
 
     return {
         safehouse,
         isDirty: !!(safehouse && snapshot && JSON.stringify(safehouse) !== JSON.stringify(snapshot)),
         isViewSaving: saving || inFlight > 0,
+        notesEpoch,
         save,
         revert,
         restoreCatalogFromSnapshot,
