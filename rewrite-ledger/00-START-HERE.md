@@ -59,6 +59,7 @@ Do not park new meaning in `core`, `common`, `shared`, `types`, `utilities`, or 
 | Page type 3 NPCs & Equipment view | `page3-view.md` |
 | Page type 4 general notes sheet | `page4-view.md` |
 | Blank sheet (`/v/blank`) | `blank-sheet.md` |
+| Combined blank-sheet header icon | `header-blank-sheets.md` |
 | Safehouse | `safehouse.md` |
 | Safehouse Damage Healing page, healing times, healing rows, Income Sources | `safehouse-damage-healing.md` |
 | Safehouse Stress Healing page, Item Treasury, page type 3 | `safehouse-stress-healing.md` |

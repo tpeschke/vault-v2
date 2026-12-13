@@ -50,6 +50,7 @@ routing:
     adjacent:
       - app/src/routes/AllRoutes.tsx
       - app/src/pages/v2/
+      - app/src/components/header/Header.tsx
       - backend/server/v2/view/viewV2CharacterController.ts
   view character sheet / view character / open character:
     primary: backend/server/v2/view/
