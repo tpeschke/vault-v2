@@ -203,7 +203,7 @@ function blankSafehouse(): Safehouse {
         id: 0,
         name: 'New Safehouse',
         ownsThisSafehouse: false,
-        pages: [emptyPage1(0), emptyPage2(-1), emptyPage3(-2), emptyPage4(-3)]
+        pages: [emptyPage1(0), emptyPage2(-1), emptyPage3(-2)]
     }
 }
 

@@ -11,7 +11,7 @@ Constraints it imposes:
 - Store: child `safehousePage4` (`id` serial, unique `pageID`, `scene text` default `''`). Applied from `ensureSchema` `createSafehouseTables` and `backend/server/safehouse/safehouse.sql` (`schema-on-boot.md`). `''` is an empty board.
 - Payload: `{ type: 4, pageID, key?, scene }`. Missing child row is `scene: ''`, not `type: 404`. Unknown other `pageTypeID` stays `{ type: 404, pageID }`.
 - Create: type 1 at 0, type 2 at 1, type 3 at 2, type 4 at 3 with empty scene. Partial-create cleanup deletes `safehousePage4` before `safehousePages`. No insert of type 4 onto existing safehouses.
-- Blank `/s/blank`: empty type 1, then 2, then 3, then 4. Board read-only. No field POST. No Save.
+- Blank `/s/blank`: empty type 1, then 2, then 3 only. No type 4 on blank. Board read-only when a notes sheet is present elsewhere. No field POST. No Save.
 - View mounts imported `PageType4` (`app/src/pages/v2/pageTypes/pageType4/PageType4.tsx`) for `type === 4`. Pass `ownsThisSafehouse` as `ownsThisCharacter`. Keep `.page-type-four` and `PageType4.css`. Do not copy the component into the safehouse slice. Do not rename the prop.
 - `notesEpoch` on the safehouse hook: bump on load, successful full Save, and Revert, same as the character hook. Card remount key stays client key across a mint.
 - Field attribute `safehouseNotesScene`. Value is the scene string. Owner strokes POST on `/api/s/:id/field` on the view and during Edit. This revises Safehouse’s “While editing, field POSTs do not run” for this attribute only. Other Safehouse field POSTs still do not run while editing. Non-owner and blank do not POST.

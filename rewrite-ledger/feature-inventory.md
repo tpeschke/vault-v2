@@ -46,7 +46,7 @@ Quick view inputs (Unspent CrP, Current Favor, vitals dice, Die Penalty, Current
 - Add safehouse sheet page
 - Delete safehouse
 
-The list, create, and delete sit in the Your Characters card, below the character footer. View is `/s/:safehouseID`. Blank is `/s/blank`. HTTP is `/api/s`. Page catalog is safehouse page type 1 (Functions), page type 2 (Damage Healing: healing chart cells, NPCs, Additional Notes / resources, Income Sources), page type 3 (Stress Healing: same chart, Item Treasury, Resources), and page type 4 (General Notes: Excalidraw, same board as character page type 4). A new safehouse gets types 1–4. Existing safehouses are not backfilled. Slot pool is separate; the formula matches the character footer. Canonical: `safehouse.md`. Type 2: `safehouse-damage-healing.md`. Type 3: `safehouse-stress-healing.md`. Type 4: `safehouse-notes.md`.
+The list, create, and delete sit in the Your Characters card, below the character footer. View is `/s/:safehouseID`. Blank is `/s/blank` (types 1–3 only; no General Notes). HTTP is `/api/s`. Page catalog is safehouse page type 1 (Functions), page type 2 (Damage Healing: healing chart cells, NPCs, Additional Notes / resources, Income Sources), page type 3 (Stress Healing: same chart, Item Treasury, Resources), and page type 4 (General Notes: Excalidraw, same board as character page type 4). A new safehouse gets types 1–4. Existing safehouses are not backfilled. Slot pool is separate; the formula matches the character footer. Canonical: `safehouse.md`. Type 2: `safehouse-damage-healing.md`. Type 3: `safehouse-stress-healing.md`. Type 4: `safehouse-notes.md`.
 
 ## v1 (ancient)
 
