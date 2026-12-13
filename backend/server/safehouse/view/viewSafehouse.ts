@@ -104,9 +104,12 @@ async function assemblePage2(pageID: number): Promise<SafehousePage2> {
         npcs: typeof row.npcs === 'string' ? row.npcs : '',
         resources: typeof row.resources === 'string' ? row.resources : '',
         healing: healingRows.flatMap((slot: { id: number | string, index?: unknown, chartcolumn?: unknown, value?: unknown }) => {
+            if (slot.chartcolumn == null) {
+                return []
+            }
             const index = Number(slot.index)
             const column = Number(slot.chartcolumn)
-            if (!isSafehouseHealingCell(index, column)) {
+            if (!Number.isInteger(column) || !isSafehouseHealingCell(index, column)) {
                 return []
             }
             return [{

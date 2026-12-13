@@ -6,20 +6,6 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 
 ## Active
 
-### T-192: Skip a null healing chart column
-status: proposed
-source: rewrite-ledger/safehouse-damage-healing.md, 2026-12-12
-why: An old Healing Source row has no `chartColumn`. The reader turns that null into column 0, and a play-time edit inserts a second row instead of replacing it. The sheet keeps the old string.
-scope: `backend/server/safehouse/view/viewSafehouse.ts` `assemblePage2`. `backend/server/safehouse/edit/editSafehouseField.ts` `safehouseHealingRow`. Owner: `safehouse-damage-healing.md`. Do not renumber an old slot `index` into a body row. Do not edit the client. Do not edit Functions or Income. `editSafehouse.ts` `writeHealing` already deletes a row whose pair is not in the posted set, and a null `chartColumn` is not one of those pairs. Leave that delete as it is.
-steps:
-1. In `assemblePage2`, omit a healing row when `slot.chartcolumn == null`. Do that before `Number`. A value that is not an integer is omitted too. A legal pair is still `{ id, index, column, value }`.
-2. In the `safehouseHealingRow` handler, after the empty delete or the upsert succeeds, `delete from safehousePage2Healing where pageID = $1 and chartColumn is null`. Do that on both the empty path and the saved path. Do not do it when the handler refuses the field or the text is too long. Do not copy the old value onto the new row.
-done when: `npx tsc --noEmit -p backend/server` exits 0, or the only errors are pre-existing. Grep of `viewSafehouse.ts` finds `slot.chartcolumn == null`. Grep of `editSafehouseField.ts` finds `chartColumn is null`. Grep of `editSafehouse.ts` still finds `posted.has` in `writeHealing`.
-depends on: T-189, T-190
-open questions: none
-deviations from design: none
-result:
-
 ### T-139: Raise the JSON body limit for a notes scene
 status: blocked
 source: rewrite-ledger/page4-view.md, 2026-10-30
@@ -35,6 +21,20 @@ deviations from design: Left blocked. The design chose the full POST and did not
 result:
 
 ## Done
+
+### T-192: Skip a null healing chart column
+status: done
+source: rewrite-ledger/safehouse-damage-healing.md, 2026-12-12
+why: An old Healing Source row has no `chartColumn`. The reader turns that null into column 0, and a play-time edit inserts a second row instead of replacing it. The sheet keeps the old string.
+scope: `backend/server/safehouse/view/viewSafehouse.ts` `assemblePage2`. `backend/server/safehouse/edit/editSafehouseField.ts` `safehouseHealingRow`. Owner: `safehouse-damage-healing.md`. Do not renumber an old slot `index` into a body row. Do not edit the client. Do not edit Functions or Income. `editSafehouse.ts` `writeHealing` already deletes a row whose pair is not in the posted set, and a null `chartColumn` is not one of those pairs. Leave that delete as it is.
+steps:
+1. In `assemblePage2`, omit a healing row when `slot.chartcolumn == null`. Do that before `Number`. A value that is not an integer is omitted too. A legal pair is still `{ id, index, column, value }`.
+2. In the `safehouseHealingRow` handler, after the empty delete or the upsert succeeds, `delete from safehousePage2Healing where pageID = $1 and chartColumn is null`. Do that on both the empty path and the saved path. Do not do it when the handler refuses the field or the text is too long. Do not copy the old value onto the new row.
+done when: `npx tsc --noEmit -p backend/server` exits 0, or the only errors are pre-existing. Grep of `viewSafehouse.ts` finds `slot.chartcolumn == null`. Grep of `editSafehouseField.ts` finds `chartColumn is null`. Grep of `editSafehouse.ts` still finds `posted.has` in `writeHealing`.
+depends on: T-189, T-190
+open questions: none
+deviations from design: none
+result: View omits a null or non-integer `chartColumn` before `Number`. A play-time healing write deletes null-`chartColumn` rows for that page after the cell write succeeds, and not when the field is refused. `writeHealing` still deletes a row that is not in the posted set. Server tsc’s only errors are the pre-existing missing `server-config`.
 
 ### T-191: Draw an input in every legal healing cell
 status: done
