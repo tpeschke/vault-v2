@@ -79,7 +79,8 @@
 
 .safehouse-damage-chart-cell .safehouse-damage-hours {
     margin-left: auto;
-    width: 40%;
+    width: 45%;
+    font-family: 'oldClaude';
 }
 
 .safehouse-damage-chart-head span,
@@ -229,7 +230,7 @@
     font-weight: 600;
 }
 
-.safehouse-income-headers span {
+.safehouse-income-headers h2 {
     padding: 0 2px;
     overflow: hidden;
     white-space: nowrap;

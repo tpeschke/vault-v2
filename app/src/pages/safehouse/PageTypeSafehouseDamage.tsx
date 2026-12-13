@@ -200,9 +200,9 @@ function IncomeSources({ page, updates, isBlank }: { page: SafehousePage2, updat
         <div className="safehouse-damage-income">
             <h1>Income Sources</h1>
             <div className="safehouse-income-headers">
-                <span>Source</span>
-                <span>Amount</span>
-                <span>Last Accounting</span>
+                <h2>Source</h2>
+                <h2>Amount</h2>
+                <h2>Last Accounting</h2>
             </div>
             <div className="safehouse-income-list">
                 {rows.map((row, index) => (
