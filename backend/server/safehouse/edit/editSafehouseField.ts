@@ -188,6 +188,7 @@ export async function editSafehouseField(request: FieldRequest, response: Respon
                 `delete from safehousePage2Healing where pageID = $1 and index = $2 and chartColumn = $3`,
                 [pageID, slot.index, slot.column]
             )
+            await query(`delete from safehousePage2Healing where pageID = $1 and chartColumn is null`, pageID)
             checkForContentTypeBeforeSending(response, { success: true })
             return
         }
@@ -197,6 +198,7 @@ export async function editSafehouseField(request: FieldRequest, response: Respon
         )
         const existingID = Number(updated[0]?.id)
         if (existingID > 0) {
+            await query(`delete from safehousePage2Healing where pageID = $1 and chartColumn is null`, pageID)
             checkForContentTypeBeforeSending(response, { success: true, id: existingID })
             return
         }
@@ -209,6 +211,7 @@ export async function editSafehouseField(request: FieldRequest, response: Respon
             refuse(response, 'Invalid field')
             return
         }
+        await query(`delete from safehousePage2Healing where pageID = $1 and chartColumn is null`, pageID)
         checkForContentTypeBeforeSending(response, { success: true, id })
         return
     }
