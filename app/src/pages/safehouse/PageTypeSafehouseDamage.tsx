@@ -111,7 +111,7 @@ export default function PageTypeSafehouseDamage({ page, updates }: Props) {
                         </div>
                     ))}
                     <DamagePane
-                        heading="Resources"
+                        heading="Additional Notes"
                         field="resources"
                         value={page.resources}
                         max={textareaCaps.safehouseResources}
