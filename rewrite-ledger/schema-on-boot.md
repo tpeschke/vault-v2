@@ -42,7 +42,7 @@ Revised 2026-10-28 (`page3-view.md` Contacts string):
 - Page-type-3 tables include `v2Page3Contacts` — **revised**: `contacts text` on `v2Page3Basics`. Copy then drop `v2Page3Contacts`. Do not recreate it.
 
 Touches: `backend/server/db/` (unindexed); `backend/server/vault.ts` (unindexed); `backend/server/v2/backupTables/page1.sql` (unindexed); `backend/server/v2/backupTables/page2.sql`; `backend/server/v2/backupTables/page3.sql`; `backend/server/v2/backupTables/page4.sql`
-TODOs: T-017, T-018, T-022, T-036 (done); Descriptions columns: T-041 (done); basics pageID: T-055 (done); pages characterid unique: T-068 (done); page type 2 tables: T-077 (done); leftover notes columns: T-094 (done); page type 3 tables: T-101 (done); contacts string: T-113 (done); page type 4 table: T-135; safehouse tables: T-159
+TODOs: T-017, T-018, T-022, T-036 (done); Descriptions columns: T-041 (done); basics pageID: T-055 (done); pages characterid unique: T-068 (done); page type 2 tables: T-077 (done); leftover notes columns: T-094 (done); page type 3 tables: T-101 (done); contacts string: T-113 (done); page type 4 table: T-135; safehouse tables: T-159; safehouse page type 3: T-196; safehousePage3Resources: T-206 (done; `safehouse-stress-healing.md`)
 Revised 2026-10-30 (`page3-view.md` Quarter Mastering size):
 - Boot patches are schema, the contacts copy, and the textarea trim — **revised**: also set `v2Page3Gear.size` to `'S'` for `qm1`–`qm15`.
 - `page3.sql` changes in the same change as a page-3 schema edit — **retained**. This size write is not a schema edit.

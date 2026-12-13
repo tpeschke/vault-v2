@@ -2,7 +2,10 @@ import {
     SAFEHOUSE_FUNCTION_TEXT_MAX,
     SAFEHOUSE_HEADER_TEXT_MAX,
     SAFEHOUSE_HEALING_CELLS,
+    SAFEHOUSE_STRESS_HEALING_CELLS,
+    SAFEHOUSE_STRESS_RESOURCES_CAP,
     isSafehouseHealingCell,
+    isSafehouseStressHealingCell,
     SAFEHOUSE_SECTIONS,
     SAFEHOUSE_SHEET_CAP_MESSAGE,
     SAFEHOUSE_SHEET_MAX,
@@ -51,6 +54,18 @@ interface PostedPage2 {
     resources: string,
     healing: PostedHealing[],
     income: PostedIncome[]
+}
+
+interface PostedStressResource {
+    id: number,
+    value: string
+}
+
+interface PostedPage3 {
+    pageID: number,
+    itemTreasury: string,
+    resources: PostedStressResource[],
+    healing: PostedHealing[]
 }
 
 interface PostedPage1 {
@@ -218,12 +233,121 @@ function readPage2(value: unknown): PostedPage2 | null {
     }
 }
 
+function readStressHealingList(value: unknown): PostedHealing[] | null {
+    if (!Array.isArray(value) || value.length !== SAFEHOUSE_STRESS_HEALING_CELLS) {
+        return null
+    }
+    const healing: PostedHealing[] = []
+    const seen = new Set<string>()
+    for (const row of value) {
+        if (!row || typeof row !== 'object') {
+            return null
+        }
+        const candidate = row as Record<string, unknown>
+        if (typeof candidate.value !== 'string' || typeof candidate.index !== 'number' || typeof candidate.column !== 'number') {
+            return null
+        }
+        if (!isSafehouseStressHealingCell(candidate.index, candidate.column)) {
+            return null
+        }
+        const pair = `${candidate.index}:${candidate.column}`
+        if (seen.has(pair)) {
+            return null
+        }
+        if (candidate.value.length > SAFEHOUSE_FUNCTION_TEXT_MAX) {
+            return null
+        }
+        seen.add(pair)
+        healing.push({ index: candidate.index, column: candidate.column, value: candidate.value })
+    }
+    if (seen.size !== SAFEHOUSE_STRESS_HEALING_CELLS) {
+        return null
+    }
+    return healing
+}
+
+function readStressResources(value: unknown): PostedStressResource[] | null {
+    if (!Array.isArray(value) || value.length > SAFEHOUSE_STRESS_RESOURCES_CAP) {
+        return null
+    }
+    const resources: PostedStressResource[] = []
+    for (const row of value) {
+        if (!row || typeof row !== 'object') {
+            return null
+        }
+        const candidate = row as Record<string, unknown>
+        if (typeof candidate.value !== 'string') {
+            return null
+        }
+        if (candidate.value.length > SAFEHOUSE_FUNCTION_TEXT_MAX) {
+            return null
+        }
+        resources.push({
+            id: typeof candidate.id === 'number' && Number.isFinite(candidate.id) ? candidate.id : 0,
+            value: candidate.value
+        })
+    }
+    return resources
+}
+
+function readPage3(value: unknown): PostedPage3 | null {
+    if (!value || typeof value !== 'object') {
+        return null
+    }
+    const page = value as Record<string, unknown>
+    if (page.type !== 3 || typeof page.pageID !== 'number' || !Number.isFinite(page.pageID)) {
+        return null
+    }
+    if (typeof page.itemTreasury !== 'string') {
+        return null
+    }
+    const healing = readStressHealingList(page.healing)
+    if (!healing) {
+        return null
+    }
+    const resources = readStressResources(page.resources)
+    if (!resources) {
+        return null
+    }
+    return {
+        pageID: page.pageID,
+        itemTreasury: page.itemTreasury,
+        resources,
+        healing
+    }
+}
+
 function textTooLong(pages: unknown[]): boolean {
     return pages.some(page => {
         if (!page || typeof page !== 'object') {
             return false
         }
         const kind = (page as { type?: unknown }).type
+        if (kind === 3) {
+            const candidate = page as Record<string, unknown>
+            if (typeof candidate.itemTreasury === 'string' && textareaCharCount(candidate.itemTreasury) > TEXTAREA_DEFAULT_MAX) {
+                return true
+            }
+            if (Array.isArray(candidate.healing) && candidate.healing.some(row => {
+                if (!row || typeof row !== 'object') {
+                    return false
+                }
+                const slot = row as Record<string, unknown>
+                return typeof slot.value === 'string' && slot.value.length > SAFEHOUSE_FUNCTION_TEXT_MAX
+            })) {
+                return true
+            }
+            if (!Array.isArray(candidate.resources)) {
+                return false
+            }
+            return candidate.resources.some(row => {
+                if (!row || typeof row !== 'object') {
+                    return false
+                }
+                const resource = row as Record<string, unknown>
+                return typeof resource.value === 'string' && resource.value.length > SAFEHOUSE_FUNCTION_TEXT_MAX
+            })
+        }
         if (kind === 2) {
             const candidate = page as Record<string, unknown>
             if ((typeof candidate.npcs === 'string' && textareaCharCount(candidate.npcs) > TEXTAREA_DEFAULT_MAX)
@@ -397,25 +521,25 @@ async function writeIncome(pageID: number, income: PostedIncome[]): Promise<bool
     return true
 }
 
-async function writeHealing(pageID: number, healing: PostedHealing[]): Promise<boolean> {
+async function writeHealingTable(table: 'safehousePage2Healing' | 'safehousePage3Healing', pageID: number, healing: PostedHealing[]): Promise<boolean> {
     const posted = new Set(healing.map(row => `${row.index}:${row.column}`))
     for (const row of healing) {
         if (row.value === '') {
             await query(
-                `delete from safehousePage2Healing where pageID = $1 and index = $2 and chartColumn = $3`,
+                `delete from ${table} where pageID = $1 and index = $2 and chartColumn = $3`,
                 [pageID, row.index, row.column]
             )
             continue
         }
         const updated = await query(
-            `update safehousePage2Healing set value = $1 where pageID = $2 and index = $3 and chartColumn = $4 returning id`,
+            `update ${table} set value = $1 where pageID = $2 and index = $3 and chartColumn = $4 returning id`,
             [row.value, pageID, row.index, row.column]
         )
         if (Number(updated[0]?.id) > 0) {
             continue
         }
         const inserted = await query(
-            `insert into safehousePage2Healing (pageID, value, index, chartColumn) values ($1, $2, $3, $4) returning id`,
+            `insert into ${table} (pageID, value, index, chartColumn) values ($1, $2, $3, $4) returning id`,
             [pageID, row.value, row.index, row.column]
         )
         if (!(Number(inserted[0]?.id) > 0)) {
@@ -423,14 +547,66 @@ async function writeHealing(pageID: number, healing: PostedHealing[]): Promise<b
         }
     }
     const stored = await query(
-        `select id, index, chartColumn from safehousePage2Healing where pageID = $1`,
+        `select id, index, chartColumn from ${table} where pageID = $1`,
         pageID
     )
     for (const row of stored) {
         const column = row.chartcolumn
         const pair = column == null ? '' : `${Number(row.index)}:${Number(column)}`
         if (!posted.has(pair)) {
-            await query(`delete from safehousePage2Healing where id = $1 and pageID = $2`, [row.id, pageID])
+            await query(`delete from ${table} where id = $1 and pageID = $2`, [row.id, pageID])
+        }
+    }
+    return true
+}
+
+async function writeHealing(pageID: number, healing: PostedHealing[]): Promise<boolean> {
+    return writeHealingTable('safehousePage2Healing', pageID, healing)
+}
+
+async function writeStressHealing(pageID: number, healing: PostedHealing[]): Promise<boolean> {
+    return writeHealingTable('safehousePage3Healing', pageID, healing)
+}
+
+async function writeStressResources(pageID: number, resources: PostedStressResource[]): Promise<boolean> {
+    const existing = await query(`select id from safehousePage3Resources where pageID = $1`, pageID)
+    const existingIDs = new Set(existing.map((row: { id: number | string }) => Number(row.id)))
+    const kept = new Set<number>()
+    let index = 0
+    for (const row of resources) {
+        if (row.value === '') {
+            if (row.id > 0 && existingIDs.has(row.id)) {
+                await query(`delete from safehousePage3Resources where id = $1 and pageID = $2`, [row.id, pageID])
+            }
+            continue
+        }
+        if (row.id > 0) {
+            if (!existingIDs.has(row.id)) {
+                return false
+            }
+            const updated = await query(
+                `update safehousePage3Resources set value = $1, index = $2 where id = $3 and pageID = $4 returning id`,
+                [row.value, index, row.id, pageID]
+            )
+            if (!(Number(updated[0]?.id) > 0)) {
+                return false
+            }
+            kept.add(row.id)
+            index += 1
+            continue
+        }
+        const inserted = await query(
+            `insert into safehousePage3Resources (pageID, value, index) values ($1, $2, $3) returning id`,
+            [pageID, row.value, index]
+        )
+        if (!(Number(inserted[0]?.id) > 0)) {
+            return false
+        }
+        index += 1
+    }
+    for (const id of existingIDs) {
+        if (!kept.has(id)) {
+            await query(`delete from safehousePage3Resources where id = $1 and pageID = $2`, [id, pageID])
         }
     }
     return true
@@ -479,6 +655,49 @@ async function insertPage2(safehouseID: number, index: number, page: PostedPage2
     return writeIncome(pageID, page.income)
 }
 
+async function updateExistingPage3(safehouseID: number, index: number, page: PostedPage3): Promise<boolean> {
+    const updated = await query(
+        `update safehousePages set index = $1 where id = $2 and safehouseID = $3 and pageTypeID = 3 returning id`,
+        [index, page.pageID, safehouseID]
+    )
+    if (!(Number(updated[0]?.id) > 0)) {
+        return false
+    }
+    const rows = await query(
+        `update safehousePage3 set itemTreasury = $1 where pageID = $2 returning pageID`,
+        [page.itemTreasury, page.pageID]
+    )
+    if (!(Number(rows[0]?.pageid) > 0)) {
+        return false
+    }
+    if (!await writeStressHealing(page.pageID, page.healing)) {
+        return false
+    }
+    return writeStressResources(page.pageID, page.resources)
+}
+
+async function insertPage3(safehouseID: number, index: number, page: PostedPage3): Promise<boolean> {
+    const inserted = await query(
+        `insert into safehousePages (safehouseID, index, pageTypeID) values ($1, $2, $3) returning id`,
+        [safehouseID, index, 3]
+    )
+    const pageID = Number(inserted[0]?.id)
+    if (!(pageID > 0)) {
+        return false
+    }
+    const rows = await query(
+        `insert into safehousePage3 (pageID, itemTreasury) values ($1, $2) returning pageID`,
+        [pageID, page.itemTreasury]
+    )
+    if (!(Number(rows[0]?.pageid) > 0)) {
+        return false
+    }
+    if (!await writeStressHealing(pageID, page.healing)) {
+        return false
+    }
+    return writeStressResources(pageID, page.resources)
+}
+
 async function keepUnknown(safehouseID: number, index: number, pageID: number) {
     await query(
         `update safehousePages set index = $1 where id = $2 and safehouseID = $3 and pageTypeID <> 1`,
@@ -523,10 +742,17 @@ export async function editSafehouse(request: EditRequest, response: Response) {
         safehouseID
     )
     const existingDamageIDs = existingDamageRows.map((row: { id: number | string }) => Number(row.id))
+    const existingStressRows = await query(
+        `select id from safehousePages where safehouseID = $1 and pageTypeID = 3`,
+        safehouseID
+    )
+    const existingStressIDs = existingStressRows.map((row: { id: number | string }) => Number(row.id))
     const kept = new Set<number>()
     const keptDamage = new Set<number>()
+    const keptStress = new Set<number>()
     let postedType1 = 0
     let postedType2 = 0
+    let postedType3 = 0
     for (let index = 0; index < pages.length; index++) {
         const page = pages[index] as { type?: unknown, pageID?: unknown }
         if (page?.type === 404 && typeof page.pageID === 'number') {
@@ -549,6 +775,25 @@ export async function editSafehouse(request: EditRequest, response: Response) {
             }
             if (parsed.pageID > 0) {
                 keptDamage.add(parsed.pageID)
+            }
+            continue
+        }
+        if (page?.type === 3) {
+            const parsed = readPage3(page)
+            if (!parsed) {
+                checkForContentTypeBeforeSending(response, { message: 'Could not save all sheets' })
+                return
+            }
+            postedType3 += 1
+            const wrote = parsed.pageID > 0
+                ? await updateExistingPage3(safehouseID, index, parsed)
+                : await insertPage3(safehouseID, index, parsed)
+            if (!wrote) {
+                checkForContentTypeBeforeSending(response, { message: 'Could not save all sheets' })
+                return
+            }
+            if (parsed.pageID > 0) {
+                keptStress.add(parsed.pageID)
             }
             continue
         }
@@ -610,6 +855,25 @@ export async function editSafehouse(request: EditRequest, response: Response) {
         }
     }
 
+    const omittedStress = existingStressIDs.filter((id: number) => !keptStress.has(id))
+    for (const pageID of omittedStress) {
+        await query(`delete from safehousePage3Healing where pageID = $1`, pageID)
+        await query(`delete from safehousePage3Resources where pageID = $1`, pageID)
+        await query(`delete from safehousePage3 where pageID = $1`, pageID)
+        await query(`delete from safehousePages where id = $1 and safehouseID = $2 and pageTypeID = 3`, [pageID, safehouseID])
+    }
+    if (omittedStress.length > 0) {
+        const remainingStress = await query(
+            `select id from safehousePages where safehouseID = $1 and pageTypeID = 3`,
+            safehouseID
+        )
+        const remainingStressIDs = remainingStress.map((row: { id: number | string }) => Number(row.id))
+        if (omittedStress.some((id: number) => remainingStressIDs.includes(id))) {
+            checkForContentTypeBeforeSending(response, { message: "Pages weren't able to be removed" })
+            return
+        }
+    }
+
     const storedType1 = await query(
         `select id from safehousePages where safehouseID = $1 and pageTypeID = 1`,
         safehouseID
@@ -623,6 +887,14 @@ export async function editSafehouse(request: EditRequest, response: Response) {
         safehouseID
     )
     if (storedType2.length < postedType2) {
+        checkForContentTypeBeforeSending(response, { message: 'Could not save all sheets' })
+        return
+    }
+    const storedType3 = await query(
+        `select id from safehousePages where safehouseID = $1 and pageTypeID = 3`,
+        safehouseID
+    )
+    if (storedType3.length < postedType3) {
         checkForContentTypeBeforeSending(response, { message: 'Could not save all sheets' })
         return
     }

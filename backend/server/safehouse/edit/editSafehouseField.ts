@@ -1,6 +1,7 @@
 import {
     SAFEHOUSE_FUNCTION_TEXT_MAX,
     isSafehouseHealingCell,
+    isSafehouseStressHealingCell,
     SafehouseFieldAttribute,
     SafehouseFunctionInsertValue,
     SafehouseNumber,
@@ -27,6 +28,11 @@ const attributes: SafehouseFieldAttribute[] = [
     'safehouseNpcs',
     'safehouseResources',
     'safehouseHealingRow',
+    'safehouseStressHealingRow',
+    'safehouseItemTreasury',
+    'safehouseStressResourceInsert',
+    'safehouseStressResourceValue',
+    'safehouseStressResourceDelete',
     'safehouseIncomeSource',
     'safehouseIncomeAmount',
     'safehouseIncomeLastAccounting',
@@ -74,6 +80,17 @@ async function incomeRowID(safehouseID: number, pageID: number, rowID: number): 
         from safehousePage2Income f
         join safehousePages p on p.id = f.pageID
         where f.id = $1 and f.pageID = $2 and p.safehouseID = $3 and p.pageTypeID = 2`,
+        [rowID, pageID, safehouseID]
+    )
+    return Number(rows[0]?.id) > 0
+}
+
+async function stressResourceRowID(safehouseID: number, pageID: number, rowID: number): Promise<boolean> {
+    const rows = await query(
+        `select f.id
+        from safehousePage3Resources f
+        join safehousePages p on p.id = f.pageID
+        where f.id = $1 and f.pageID = $2 and p.safehouseID = $3 and p.pageTypeID = 3`,
         [rowID, pageID, safehouseID]
     )
     return Number(rows[0]?.id) > 0
@@ -165,8 +182,11 @@ export async function editSafehouseField(request: FieldRequest, response: Respon
         refuse(response, isAttribute(attribute) ? 'Invalid field' : 'Unknown attribute')
         return
     }
-    if (attribute === 'safehouseHealingRow') {
-        if (!await pageIsOwned(safehouseID, pageID, request.user?.id, 2)) {
+    if (attribute === 'safehouseHealingRow' || attribute === 'safehouseStressHealingRow') {
+        const pageTypeID = attribute === 'safehouseHealingRow' ? 2 : 3
+        const table = attribute === 'safehouseHealingRow' ? 'safehousePage2Healing' : 'safehousePage3Healing'
+        const isLegalCell = attribute === 'safehouseHealingRow' ? isSafehouseHealingCell : isSafehouseStressHealingCell
+        if (!await pageIsOwned(safehouseID, pageID, request.user?.id, pageTypeID)) {
             refuse(response, "You Don't Own This Safehouse")
             return
         }
@@ -175,7 +195,7 @@ export async function editSafehouseField(request: FieldRequest, response: Respon
             return
         }
         const slot = value as Record<string, unknown>
-        if (typeof slot.index !== 'number' || typeof slot.column !== 'number' || !isSafehouseHealingCell(slot.index, slot.column) || typeof slot.value !== 'string') {
+        if (typeof slot.index !== 'number' || typeof slot.column !== 'number' || !isLegalCell(slot.index, slot.column) || typeof slot.value !== 'string') {
             refuse(response, 'Invalid field')
             return
         }
@@ -185,25 +205,25 @@ export async function editSafehouseField(request: FieldRequest, response: Respon
         }
         if (slot.value === '') {
             await query(
-                `delete from safehousePage2Healing where pageID = $1 and index = $2 and chartColumn = $3`,
+                `delete from ${table} where pageID = $1 and index = $2 and chartColumn = $3`,
                 [pageID, slot.index, slot.column]
             )
-            await query(`delete from safehousePage2Healing where pageID = $1 and chartColumn is null`, pageID)
+            await query(`delete from ${table} where pageID = $1 and chartColumn is null`, pageID)
             checkForContentTypeBeforeSending(response, { success: true })
             return
         }
         const updated = await query(
-            `update safehousePage2Healing set value = $1 where pageID = $2 and index = $3 and chartColumn = $4 returning id`,
+            `update ${table} set value = $1 where pageID = $2 and index = $3 and chartColumn = $4 returning id`,
             [slot.value, pageID, slot.index, slot.column]
         )
         const existingID = Number(updated[0]?.id)
         if (existingID > 0) {
-            await query(`delete from safehousePage2Healing where pageID = $1 and chartColumn is null`, pageID)
+            await query(`delete from ${table} where pageID = $1 and chartColumn is null`, pageID)
             checkForContentTypeBeforeSending(response, { success: true, id: existingID })
             return
         }
         const inserted = await query(
-            `insert into safehousePage2Healing (pageID, value, index, chartColumn) values ($1, $2, $3, $4) returning id`,
+            `insert into ${table} (pageID, value, index, chartColumn) values ($1, $2, $3, $4) returning id`,
             [pageID, slot.value, slot.index, slot.column]
         )
         const id = Number(inserted[0]?.id)
@@ -211,7 +231,7 @@ export async function editSafehouseField(request: FieldRequest, response: Respon
             refuse(response, 'Invalid field')
             return
         }
-        await query(`delete from safehousePage2Healing where pageID = $1 and chartColumn is null`, pageID)
+        await query(`delete from ${table} where pageID = $1 and chartColumn is null`, pageID)
         checkForContentTypeBeforeSending(response, { success: true, id })
         return
     }
@@ -318,6 +338,116 @@ export async function editSafehouseField(request: FieldRequest, response: Respon
             [value, pageID]
         )
         if (!(Number(rows[0]?.pageid) > 0)) {
+            refuse(response, 'Invalid field')
+            return
+        }
+        checkForContentTypeBeforeSending(response, { success: true })
+        return
+    }
+
+    if (attribute === 'safehouseItemTreasury') {
+        if (!await pageIsOwned(safehouseID, pageID, request.user?.id, 3)) {
+            refuse(response, "You Don't Own This Safehouse")
+            return
+        }
+        if (typeof value !== 'string') {
+            refuse(response, 'Invalid field')
+            return
+        }
+        if (textareaCharCount(value) > TEXTAREA_DEFAULT_MAX) {
+            refuse(response, 'Text is too long')
+            return
+        }
+        const rows = await query(
+            `update safehousePage3 set itemTreasury = $1 where pageID = $2 returning pageID`,
+            [value, pageID]
+        )
+        if (!(Number(rows[0]?.pageid) > 0)) {
+            refuse(response, 'Invalid field')
+            return
+        }
+        checkForContentTypeBeforeSending(response, { success: true })
+        return
+    }
+
+    if (attribute === 'safehouseStressResourceInsert') {
+        if (!await pageIsOwned(safehouseID, pageID, request.user?.id, 3)) {
+            refuse(response, "You Don't Own This Safehouse")
+            return
+        }
+        if (!value || typeof value !== 'object' || Array.isArray(value)) {
+            refuse(response, 'Invalid field')
+            return
+        }
+        const text = (value as Record<string, unknown>).value
+        if (typeof text !== 'string') {
+            refuse(response, 'Invalid field')
+            return
+        }
+        if (text.length > SAFEHOUSE_FUNCTION_TEXT_MAX) {
+            refuse(response, 'Text is too long')
+            return
+        }
+        if (text === '') {
+            refuse(response, 'Invalid field')
+            return
+        }
+        const inserted = await query(
+            `insert into safehousePage3Resources (pageID, value, index)
+            values (
+                $1, $2,
+                (select coalesce(max(index), -1) + 1 from safehousePage3Resources where pageID = $1)
+            ) returning id`,
+            [pageID, text]
+        )
+        const id = Number(inserted[0]?.id)
+        if (!(id > 0)) {
+            refuse(response, 'Invalid field')
+            return
+        }
+        checkForContentTypeBeforeSending(response, { success: true, id })
+        return
+    }
+
+    if (attribute === 'safehouseStressResourceDelete') {
+        if (!await pageIsOwned(safehouseID, pageID, request.user?.id, 3)) {
+            refuse(response, "You Don't Own This Safehouse")
+            return
+        }
+        const id = cellID(value)
+        if (!(id > 0) || !await stressResourceRowID(safehouseID, pageID, id)) {
+            refuse(response, 'Invalid field')
+            return
+        }
+        await query(`delete from safehousePage3Resources where id = $1 and pageID = $2`, [id, pageID])
+        checkForContentTypeBeforeSending(response, { success: true })
+        return
+    }
+
+    if (attribute === 'safehouseStressResourceValue') {
+        if (!await pageIsOwned(safehouseID, pageID, request.user?.id, 3)) {
+            refuse(response, "You Don't Own This Safehouse")
+            return
+        }
+        const id = cellID(value)
+        if (!(id > 0) || !value || typeof value !== 'object' || !await stressResourceRowID(safehouseID, pageID, id)) {
+            refuse(response, 'Invalid field')
+            return
+        }
+        const text = (value as Record<string, unknown>).value
+        if (typeof text !== 'string') {
+            refuse(response, 'Invalid field')
+            return
+        }
+        if (text.length > SAFEHOUSE_FUNCTION_TEXT_MAX) {
+            refuse(response, 'Text is too long')
+            return
+        }
+        const rows = await query(
+            `update safehousePage3Resources set value = $1 where id = $2 and pageID = $3 returning id`,
+            [text, id, pageID]
+        )
+        if (!(Number(rows[0]?.id) > 0)) {
             refuse(response, 'Invalid field')
             return
         }

@@ -6,7 +6,7 @@ Decision: Safehouse page type 2 is the Damage Healing sheet, and its body is pag
 Why: The designer refused a second page type copied from the PDF, then named this page, then on 2026-11-02 asked where the healing times and Income Sources were. The answers that day: the input is the left; do the PDF; 14 income rows and yes they insert; Stress Healing, Item Treasury, and Additional Notes stay off this page; NPCs and Resources use the bands that remain. On 2026-12-12 the designer corrected the left input: the lines are rows in styling and in function. Day rows are headings. The inputs are child rows. The cap is 500. The same day, the input was painting past its row, and the other columns had no fields. The answers: the field stays inside the 17.38px row at 15px, and the other columns are inputs. On 2026-12-13 the designer asked for a 15px top and left margin on Resources, two more Resources rows, and three more rows on NPCs and Income. Those rows pass the letter box while the Resources heading stays 24px. The answer: shrink that bar to one row and move the block down. Do not drop the rows, and do not grow the box.
 
 Constraints it imposes:
-- Canonical for this page. Functions stays `safehouse.md`. No wordmark, Functions header, or Functions footer on this card. No second copy of Safehouse Name, Location, or C Rank Limit. Do not add Stress Healing or Item Treasury. Do not add a second notes box. The lower-right box is headed **Additional Notes** and still stores `resources`.
+- Canonical for this page. Functions stays `safehouse.md`. Stress Healing is `safehouse-stress-healing.md`. No wordmark, Functions header, or Functions footer on this card. No second copy of Safehouse Name, Location, or C Rank Limit. Do not add Stress Healing or Item Treasury on this card. Do not add a second notes box. The lower-right box is headed **Additional Notes** and still stores `resources`.
 - Root `.page.card.page-type-safehouse-damage` inside the existing `safehouse-shell` (that shell already has class `v2`). Border box stays 816×1056 (`v2-page-type.md`). Do not set `page-type-safehouse` on this card. Do not grow the box. Do not shrink Functions. Row pitch 17.38px. If the border box is not 816×1056, stop and report. Do not pick another band count.
 - Title, centered, chrome: **Damage Healing**. Not the wordmark.
 - Chart under the title. Five columns, proportion `1.2fr 1fr 1fr 1fr 1fr` (column 1 is the wide one on the template). Two chrome header rows: `2 Weeks +` | `1 Week +` | `1 Week +` | `1 Week +` | `1 Week +`, then `6 Days +` **Healing Source** | `6 Days +` **Healing** | `2 Days +` **Healing** | `1 Day +` **Healing** | `0 Days +` **Healing**. Body is 35 rows. Printed text is chrome, not stored. An empty printed cell that is a legal input still has an input:
@@ -71,7 +71,7 @@ Rejected:
 - Storing a heading cell, or a cell under Resources.
 - Copying an old `healingSource` value into a slot, or dropping that column in this change.
 - Stacking the chart, then full-width notes, then income. The template’s overlap stands.
-- Stress Healing or Item Treasury on this page.
+- Stress Healing or Item Treasury on this page (those live on type 3: `safehouse-stress-healing.md`).
 - A second notes box. **Additional Notes** is the heading of the existing resources box, not a new field.
 - The 57-band notes boxes.
 - Putting **NPCs**, **Resources**, or **Income Sources** on the Functions page.
@@ -91,7 +91,7 @@ Revised 2026-12-13 (Resources inset and extra rows):
 - NPCs textarea `calc(15 * 17.38px)` — **revised**: `calc(17 * 17.38px)`.
 - Income cap 14 — **revised**: 16.
 - “The 30 cells under Resources have no input.” — **retained**. The 15px margin covers them. It does not uncover them and it does not add fields.
-- “Additional Notes stays off this page.” — **revised**: that is the heading of the resources box. The stored field stays `resources`. Stress Healing and Item Treasury stay off.
+- “Additional Notes stays off this page.” — **revised**: that is the heading of the resources box. The stored field stays `resources`. Stress Healing and Item Treasury stay off this page (type 3 owns them: `safehouse-stress-healing.md`).
 - “Do not grow the box.” — **retained**. The bottom padding shrinks to about 2px. A border box that is not 816×1056 still stops the work.
 
 Revised 2026-12-12 (null chart column):
