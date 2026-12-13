@@ -6,6 +6,36 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 
 ## Active
 
+### T-212: Item Treasury eight writing bands; keep bottom margin and gap
+status: proposed
+source: rewrite-ledger/safehouse-stress-healing.md, 2026-12-13 (Treasury 8 + Resources chrome)
+why: Designer added one Treasury writing band and kept the 15px bottom margin; Resources must not grow into the remaining gap.
+scope: `app/src/pages/safehouse/PageTypeSafehouseStress.css` (TS only if a class must change). Owner: `safehouse-stress-healing.md`. Do not change Damage overlay CSS. Do not change Stress healing exclusion or `SAFEHOUSE_STRESS_HEALING_CELLS`. Do not change Resources band count (18 per column).
+steps:
+1. Treasury writing min/max `calc(8 * 17.38px)`. Overlay height `calc(8 * 17.38px + 54px)`. Keep heading/writing 15px top and left; keep writing `margin-bottom: 15px`.
+2. Set `.safehouse-stress-bottom` `margin-top` to the new hang past the chart (`(25+8-35)*17.38+54` → `19.24px`). Do not add height to Resources.
+3. Confirm `.page-type-safehouse-stress` border box stays 816×1056 on `/s/blank`; if not, stop and report.
+done when: Grep of `PageTypeSafehouseStress.css` finds `calc(8 * 17.38px)` and `margin-bottom: 15px` on the Treasury textarea, and finds no Treasury `calc(7 * 17.38px)`. Grep of healing interfaces still finds `SAFEHOUSE_STRESS_HEALING_CELLS = 142` and exclusion through index 32. In the browser, Treasury writing is 8 bands with 15px bottom; Resources stays 18×4; page is 816×1056.
+depends on: none
+open questions: none
+deviations from design: none
+result:
+
+### T-213: Resources full-bleed heading and per-column striping
+status: proposed
+source: rewrite-ledger/safehouse-stress-healing.md, 2026-12-13 (Treasury 8 + Resources chrome)
+why: Resources heading was inset like Treasury notes; striping was never applied.
+scope: `app/src/pages/safehouse/PageTypeSafehouseStress.css` (and TS only if markup must change for striping). Owner: `safehouse-stress-healing.md`. Do not import Adv Skills components. Do not change Income CSS. Do not change list store or caps.
+steps:
+1. Remove the extra left margin on `.safehouse-stress-resources > h1` so the dark bar is full-bleed flush with the four-column grid (Income/NPCs). Keep `.v2 h1` padding. Do not add a matching outer inset on the grid.
+2. Per-column zebra: within each `.safehouse-stress-resources-column`, odd children (`:nth-child(odd)`) get `background: #f3f3f3`, including leftover `<p>` pads and the insert input when it sits in an odd slot. Do not use horizontal cross-column bands.
+3. Confirm on `/s/blank` the Resources heading left edge matches the grid left edge, four columns show alternating bands, and the page stays 816×1056.
+done when: Grep of `PageTypeSafehouseStress.css` finds Resources column `:nth-child(odd)` `#f3f3f3` and finds no Resources `h1` `margin-left: 15px` (or equivalent `0 0 0 15px`). In the browser, heading and grid are flush; blank shows per-column striping; page 816×1056.
+depends on: T-212
+open questions: none
+deviations from design: none
+result:
+
 ### T-205: Stress healing cell rule and Resources list contract
 status: done
 source: rewrite-ledger/safehouse-stress-healing.md, 2026-12-13 (Treasury/Resources revision)
