@@ -7,7 +7,7 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 ## Active
 
 ### T-222: Cover the cards-blank with the hover menu; match the old pair’s size
-status: proposed
+status: done
 source: rewrite-ledger/header-blank-sheets.md, 2026-12-13 (cover the glyph; designer answers flush / just the glyph / match)
 why: T-221 hangs the panel below a default-size trigger. The menu should paint over the two-sheet icon. That icon should weigh the same as the old pair of shells.
 scope: `app/src/components/header/Header.css` (TS only if a class is required). Owner: `header-blank-sheets.md`. Do not change routes, labels, type icons, hover-only open, or login/home glyphs.
@@ -19,6 +19,7 @@ done when: Grep of `Header.css` finds `.blank-sheets-panel` `top: 0` and finds n
 depends on: T-221
 open questions: none
 deviations from design: none
+result: Panel `top: 0` covers the trigger. Resting `cards-blank` width is `2 * house + 25` (61px). First row min-height matches the scaled glyph. House unshifted. Both links work.
 
 ### T-221: Combine header blank-sheet links into one hover menu
 status: done
