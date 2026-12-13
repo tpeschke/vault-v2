@@ -169,8 +169,8 @@ steps:
 done when: `npx tsc --noEmit -p backend/server` exits 0, or only pre-existing errors. `./node_modules/.bin/tsc --noEmit -p app` exits 0, or only missing `frontend-config`. Grep of `addSafehouse.ts` finds `pageTypeID` 4 and `safehousePage4`. Grep of `viewSafehouse.ts` finds `type: 4`. Grep of `deleteSafehouse.ts` finds `safehousePage4`. Grep of `safehouseHook.tsx` finds `emptyPage4`.
 depends on: T-214
 open questions: none
-deviations from design: none
-result: Create inserts type 4 at index 3; view assembles scene (empty if missing row); delete and removePartial clear safehousePage4; blank pages end with emptyPage4(-3).
+deviations from design: Designer (2026-12-13) excluded type 4 from `/s/blank`; blank stays empty type 1–3 only. Create still inserts type 4.
+result: Create inserts type 4 at index 3; view assembles scene (empty if missing row); delete and removePartial clear safehousePage4; blank pages are emptyPage1–3 only (no emptyPage4).
 
 ### T-216: Full Save for type 4 and scene cap
 status: done
