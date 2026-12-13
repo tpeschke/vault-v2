@@ -122,25 +122,20 @@
     top: calc(25 * 17.38px);
     left: calc(100% * 2.2 / 5.2);
     right: 0;
-    height: calc(10 * 17.38px + 30px);
+    height: calc(9 * 17.38px + 54px);
     overflow: hidden;
     background: #fff;
     z-index: 3;
 }
 
 .v2 .safehouse-damage-resources > h1 {
-    height: 17.38px;
-    min-height: 17.38px;
-    line-height: 17.38px;
-    padding: 0;
     margin: 15px 0 0 15px;
-    overflow: hidden;
 }
 
 .safehouse-damage-bottom {
     display: flex;
     gap: 15px;
-    margin-top: 30px;
+    margin-top: 36.62px;
 }
 
 .safehouse-damage-npcs,
