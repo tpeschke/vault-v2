@@ -49,8 +49,8 @@
     font-family: 'oldClaude';
 }
 
-.safehouse-damage-chart-row> :not(:first-child) {
-    border-left: 1px solid #bdbdbd;
+.safehouse-damage-chart-row> :not(:last-child) {
+    border-right: 1px solid black;
 }
 
 .safehouse-damage-chart-body>.safehouse-damage-chart-row:nth-child(even) {
@@ -268,9 +268,4 @@
     min-height: 0;
     font-size: 15px;
     line-height: 1.2;
-}
-
-.safehouse-income-row> :not(:first-child),
-.safehouse-income-headers> :not(:first-child) {
-    border-left: 1px solid #bdbdbd;
 }
