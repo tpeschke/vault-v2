@@ -70,7 +70,7 @@ export default function PageTypeSafehouseDamage({ page, updates }: Props) {
 
     return (
         <div className="page card page-type-safehouse-damage">
-            <h1 className="safehouse-damage-title">Damage Healing</h1>
+            <h1 className="safehouse-damage-title"><i className="fa-solid fa-staff-snake"></i> Damage Healing</h1>
             <div className="safehouse-damage-chart">
                 <div className="safehouse-damage-chart-row safehouse-damage-chart-head">
                     <span>2 Weeks +</span>
