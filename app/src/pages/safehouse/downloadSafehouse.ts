@@ -19,7 +19,7 @@ const LETTER_HEIGHT = 1056
 const CAPTURE_SCALE = 2
 const RULE_BAND = 17.38
 const RULE_PERIOD = 34.76
-const RULED_SELECTOR = '.page-type-safehouse-damage .safehouse-damage-notes > .character-value'
+const RULED_SELECTOR = '.safehouse-shell .safehouse-damage-notes > .character-value'
 
 const workerOptions = {
     margin: 0,

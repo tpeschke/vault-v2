@@ -13,6 +13,8 @@ async function removePartial(safehouseID: number) {
     await query(`delete from safehousePage2Healing where pageID in (select id from safehousePages where safehouseID = $1)`, safehouseID)
     await query(`delete from safehousePage2Income where pageID in (select id from safehousePages where safehouseID = $1)`, safehouseID)
     await query(`delete from safehousePage2 where pageID in (select id from safehousePages where safehouseID = $1)`, safehouseID)
+    await query(`delete from safehousePage3Healing where pageID in (select id from safehousePages where safehouseID = $1)`, safehouseID)
+    await query(`delete from safehousePage3 where pageID in (select id from safehousePages where safehouseID = $1)`, safehouseID)
     await query(`delete from safehousePages where safehouseID = $1`, safehouseID)
     await query(`delete from safehouses where id = $1`, safehouseID)
 }
@@ -61,6 +63,23 @@ export default async function addSafehouse(request: Request, response: Response)
 
     const page2 = await query(`insert into safehousePage2 (pageID) values ($1) returning pageID`, damagePageID)
     if (!(Number(page2[0]?.pageid) > 0)) {
+        await removePartial(safehouseID)
+        checkForContentTypeBeforeSending(response, { color: 'red', message: 'Could not add a Safehouse' })
+        return
+    }
+
+    const stressPageID = insertedID(await query(
+        `insert into safehousePages (safehouseID, index, pageTypeID) values ($1, $2, $3) returning id`,
+        [safehouseID, 2, 3]
+    ))
+    if (!(stressPageID > 0)) {
+        await removePartial(safehouseID)
+        checkForContentTypeBeforeSending(response, { color: 'red', message: 'Could not add a Safehouse' })
+        return
+    }
+
+    const page3 = await query(`insert into safehousePage3 (pageID) values ($1) returning pageID`, stressPageID)
+    if (!(Number(page3[0]?.pageid) > 0)) {
         await removePartial(safehouseID)
         checkForContentTypeBeforeSending(response, { color: 'red', message: 'Could not add a Safehouse' })
         return

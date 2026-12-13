@@ -1,0 +1,58 @@
+.page-type-safehouse-stress {
+    overflow: hidden;
+}
+
+.safehouse-stress-title {
+    margin: 0;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35em;
+}
+
+.safehouse-stress-title-icon {
+    width: 1em;
+    height: 1em;
+    flex: 0 0 auto;
+    /* Match Damage title staff-snake (white on the dark h1 bar) */
+    filter: brightness(0) invert(1);
+}
+
+.safehouse-stress-treasury {
+    position: absolute;
+    top: calc(25 * 17.38px);
+    left: calc(100% * 2.2 / 5.2);
+    right: 0;
+    height: calc(9 * 17.38px + 54px);
+    overflow: hidden;
+    background: #fff;
+    z-index: 3;
+}
+
+.v2 .safehouse-stress-treasury > h1 {
+    margin: 15px 0 0 15px;
+}
+
+.safehouse-damage-notes.safehouse-stress-treasury>textarea {
+    min-height: calc(9 * 17.38px);
+    max-height: calc(9 * 17.38px);
+    width: calc(100% - 15px);
+    margin-left: 15px;
+    margin-bottom: 15px;
+}
+
+.safehouse-stress-bottom {
+    margin-top: 36.62px;
+}
+
+.safehouse-stress-resources {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.safehouse-stress-resources>textarea {
+    min-height: calc(18 * 17.38px);
+    max-height: calc(18 * 17.38px);
+}
