@@ -17,6 +17,28 @@ export const SAFEHOUSE_SHEET_CAP_MESSAGE = 'You can only have 15 pages per safeh
 
 export const SAFEHOUSE_FUNCTION_TEXT_MAX = 500
 
+export const SAFEHOUSE_INCOME_CAP = 16
+
+export const SAFEHOUSE_HEALING_CELLS = 136
+
+const HEALING_COLUMN_HEADINGS: Record<number, number[]> = {
+    0: [4, 9, 14, 19, 24, 29],
+    1: [8, 17, 26]
+}
+
+export function isSafehouseHealingCell(index: number, column: number): boolean {
+    if (!Number.isInteger(index) || !Number.isInteger(column)) {
+        return false
+    }
+    if (index < 0 || index > 34 || column < 0 || column > 4) {
+        return false
+    }
+    if (column >= 2 && index >= 25) {
+        return false
+    }
+    return !HEALING_COLUMN_HEADINGS[column]?.includes(index)
+}
+
 export const SAFEHOUSE_HEADER_TEXT_MAX = 250
 
 export function isSection(value: unknown): value is SafehouseSection {
@@ -60,12 +82,37 @@ export interface SafehousePage1 {
     functions: SafehouseFunctions
 }
 
+export interface SafehouseIncomeRow {
+    id: number,
+    key?: string,
+    source: string,
+    amount: string,
+    lastAccounting: string
+}
+
+export interface SafehouseHealingRow {
+    id: number,
+    index: number,
+    column: number,
+    value: string
+}
+
+export interface SafehousePage2 {
+    type: 2,
+    pageID: number,
+    key?: string,
+    npcs: string,
+    resources: string,
+    healing: SafehouseHealingRow[],
+    income: SafehouseIncomeRow[]
+}
+
 export interface SafehouseMissingPage {
     type: 404,
     pageID: number
 }
 
-export type SafehousePage = SafehousePage1 | SafehouseMissingPage
+export type SafehousePage = SafehousePage1 | SafehousePage2 | SafehouseMissingPage
 
 export interface Safehouse {
     id: number,
@@ -86,6 +133,18 @@ export function emptyFunctions(): SafehouseFunctions {
         workspace: [],
         recreational: [],
         defenses: []
+    }
+}
+
+export function emptyPage2(pageID: number, key?: string): SafehousePage2 {
+    return {
+        type: 2,
+        pageID,
+        key,
+        npcs: '',
+        resources: '',
+        healing: [],
+        income: []
     }
 }
 
@@ -164,6 +223,14 @@ export type SafehouseFieldAttribute =
     | 'safehouseWealth'
     | 'safehouseSpaceLimit'
     | 'safehouseWear'
+    | 'safehouseNpcs'
+    | 'safehouseResources'
+    | 'safehouseHealingRow'
+    | 'safehouseIncomeSource'
+    | 'safehouseIncomeAmount'
+    | 'safehouseIncomeLastAccounting'
+    | 'safehouseIncomeInsert'
+    | 'safehouseIncomeDelete'
 
 export interface SafehouseFunctionInsertValue {
     section: SafehouseSection,

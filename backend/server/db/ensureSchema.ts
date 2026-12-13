@@ -288,11 +288,48 @@ async function createSafehouseTables() {
         notes varchar(500) not null default '',
         index integer not null
     )`)
+    await query(`create table if not exists safehousePage2 (
+        pageID integer primary key,
+        npcs text not null default '',
+        resources text not null default ''
+    )`)
+    await query(`alter table safehousePage2 add column if not exists healingSource text not null default ''`)
+    await query(`create table if not exists safehousePage2Income (
+        id serial primary key,
+        pageID integer not null,
+        source varchar(500) not null default '',
+        amount varchar(500) not null default '',
+        lastAccounting varchar(500) not null default '',
+        index integer not null
+    )`)
+    await query(`create table if not exists safehousePage2Healing (
+        id serial primary key,
+        pageID integer not null,
+        value varchar(500) not null default '',
+        index integer not null,
+        chartColumn integer
+    )`)
+    await query(`alter table safehousePage2Healing add column if not exists chartColumn integer`)
     if (!await tableExists('safehousepages')) {
         throw new Error('ensureSchema: safehousePages missing')
     }
     if (!await tableExists('safehousepage1functions')) {
         throw new Error('ensureSchema: safehousePage1Functions missing')
+    }
+    if (!await tableExists('safehousepage2')) {
+        throw new Error('ensureSchema: safehousePage2 missing')
+    }
+    if (!await columnExists('safehousepage2', 'healingsource')) {
+        throw new Error('ensureSchema: safehousePage2.healingSource missing')
+    }
+    if (!await tableExists('safehousepage2income')) {
+        throw new Error('ensureSchema: safehousePage2Income missing')
+    }
+    if (!await tableExists('safehousepage2healing')) {
+        throw new Error('ensureSchema: safehousePage2Healing missing')
+    }
+    if (!await columnExists('safehousepage2healing', 'chartcolumn')) {
+        throw new Error('ensureSchema: safehousePage2Healing.chartColumn missing')
     }
 }
 

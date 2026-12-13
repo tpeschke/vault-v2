@@ -31,3 +31,30 @@ create table if not exists safehousePage1Functions (
     notes varchar(500) not null default '',
     index integer not null
 );
+
+create table if not exists safehousePage2 (
+    pageID integer primary key,
+    npcs text not null default '',
+    resources text not null default ''
+);
+
+alter table safehousePage2 add column if not exists healingSource text not null default '';
+
+create table if not exists safehousePage2Income (
+    id serial primary key,
+    pageID integer not null,
+    source varchar(500) not null default '',
+    amount varchar(500) not null default '',
+    lastAccounting varchar(500) not null default '',
+    index integer not null
+);
+
+create table if not exists safehousePage2Healing (
+    id serial primary key,
+    pageID integer not null,
+    value varchar(500) not null default '',
+    index integer not null,
+    chartColumn integer
+);
+
+alter table safehousePage2Healing add column if not exists chartColumn integer;

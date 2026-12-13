@@ -1,0 +1,275 @@
+.page-type-safehouse-damage {
+    overflow: hidden;
+}
+
+.safehouse-damage-title {
+    margin: 0;
+    text-align: center;
+}
+
+.safehouse-damage-chart-row {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr 1fr 1fr;
+    height: 17.38px;
+    min-height: 17.38px;
+    box-sizing: border-box;
+    overflow: hidden;
+    font-size: 11px;
+    line-height: 17.38px;
+}
+
+.safehouse-damage-chart-row>* {
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+    font-weight: 100;
+}
+
+.safehouse-damage-chart-head {
+    font-weight: 600;
+}
+
+.safehouse-damage-chart-head h2 {
+    padding: 0;
+    font-weight: 100;
+    text-align: right;
+}
+
+.safehouse-damage-chart-subhead {
+    background: #f3f3f3;
+}
+
+.safehouse-damage-chart-subhead h3 {
+    background: #bdbdbd;
+    border-top: 1px solid white;
+    display: flex;
+    justify-content: space-between;
+    flex-direction: row-reverse;
+    font-family: 'oldClaude';
+}
+
+.safehouse-damage-chart-row> :not(:last-child) {
+    border-right: 1px solid black;
+}
+
+.safehouse-damage-chart-body>.safehouse-damage-chart-row:nth-child(even) {
+    background: #f3f3f3;
+}
+
+.safehouse-damage-chart-cell {
+    display: flex;
+    min-width: 0;
+    height: 100%;
+    align-items: stretch;
+}
+
+.safehouse-damage-chart-cell input.character-value {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+    font-size: 15px;
+    line-height: 1.2;
+    background: transparent;
+    box-sizing: border-box;
+}
+
+.safehouse-damage-chart-cell .safehouse-damage-hours {
+    margin-left: auto;
+    width: 45%;
+    font-family: 'oldClaude';
+}
+
+.safehouse-damage-chart-head span,
+.safehouse-damage-day,
+.safehouse-damage-hours {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    padding: 0 2px;
+    box-sizing: border-box;
+}
+
+.safehouse-damage-hours {
+    text-align: right;
+}
+
+.safehouse-damage-day {
+    text-align: left;
+    position: relative;
+    z-index: 2;
+    pointer-events: none;
+    width: 100%;
+    background: #bdbdbd;
+    font-family: 'oldClaude';
+}
+
+.safehouse-damage-hours {
+    position: relative;
+    z-index: 2;
+    pointer-events: none;
+}
+
+.safehouse-damage-chart-body {
+    position: relative;
+}
+
+.safehouse-damage-resources {
+    position: absolute;
+    top: calc(25 * 17.38px);
+    left: calc(100% * 2.2 / 5.2);
+    right: 0;
+    height: calc(9 * 17.38px + 54px);
+    overflow: hidden;
+    background: #fff;
+    z-index: 3;
+}
+
+.v2 .safehouse-damage-resources > h1 {
+    margin: 15px 0 0 15px;
+}
+
+.safehouse-damage-bottom {
+    display: flex;
+    gap: 15px;
+    margin-top: 36.62px;
+}
+
+.safehouse-damage-npcs,
+.safehouse-damage-income {
+    width: calc(50% - 7.5px);
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.safehouse-damage-notes>textarea {
+    width: 100%;
+    overflow: hidden;
+    padding: 0 1px;
+    box-sizing: border-box;
+    white-space: pre-wrap;
+    font-size: 15px;
+    line-height: 1.2;
+    background-color: transparent;
+    background-image: repeating-linear-gradient(to bottom,
+            #fff 0,
+            #fff 17.38px,
+            #f3f3f3 17.38px,
+            #f3f3f3 34.76px);
+    background-attachment: local;
+}
+
+.safehouse-damage-notes.safehouse-damage-resources>textarea {
+    min-height: calc(9 * 17.38px);
+    max-height: calc(9 * 17.38px);
+    width: calc(100% - 15px);
+    margin-left: 15px;
+    margin-bottom: 15px;
+}
+
+.safehouse-damage-npcs>textarea {
+    min-height: calc(17 * 17.38px);
+    max-height: calc(17 * 17.38px);
+}
+
+.v2 .safehouse-damage-notes>textarea {
+    background-color: transparent !important;
+    background-image: repeating-linear-gradient(to bottom,
+            #fff 0,
+            #fff 17.38px,
+            #f3f3f3 17.38px,
+            #f3f3f3 34.76px) !important;
+    background-attachment: local !important;
+}
+
+.v2 .safehouse-damage-notes>textarea:hover {
+    background-color: transparent !important;
+    background-image:
+        linear-gradient(rgba(145, 181, 194, 0.35), rgba(145, 181, 194, 0.35)),
+        repeating-linear-gradient(to bottom,
+            #fff 0,
+            #fff 17.38px,
+            #f3f3f3 17.38px,
+            #f3f3f3 34.76px) !important;
+    background-attachment: local !important;
+}
+
+.v2 .view-edit .safehouse-damage-notes>textarea,
+.v2 .view-quick-edit .safehouse-damage-notes>textarea {
+    background-color: transparent !important;
+    background-image:
+        linear-gradient(rgba(173, 216, 230, 0.35), rgba(173, 216, 230, 0.35)),
+        repeating-linear-gradient(to bottom,
+            #fff 0,
+            #fff 17.38px,
+            #f3f3f3 17.38px,
+            #f3f3f3 34.76px) !important;
+    background-attachment: local !important;
+}
+
+.v2 .view-edit .safehouse-damage-notes>textarea:hover,
+.v2 .view-quick-edit .safehouse-damage-notes>textarea:hover {
+    background-color: transparent !important;
+    background-image:
+        linear-gradient(rgba(145, 181, 194, 0.35), rgba(145, 181, 194, 0.35)),
+        repeating-linear-gradient(to bottom,
+            #fff 0,
+            #fff 17.38px,
+            #f3f3f3 17.38px,
+            #f3f3f3 34.76px) !important;
+    background-attachment: local !important;
+}
+
+.safehouse-income-headers,
+.safehouse-income-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.7fr) minmax(0, 1fr);
+    box-sizing: border-box;
+}
+
+.safehouse-income-headers {
+    height: 17.38px;
+    font-size: 11px;
+    line-height: 17.38px;
+    font-weight: 600;
+}
+
+.safehouse-income-headers h2 {
+    padding: 0 2px;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.safehouse-income-row {
+    height: 17.38px;
+    min-height: 17.38px;
+}
+
+.safehouse-income-list>.safehouse-income-row:nth-child(even) {
+    background: #f3f3f3;
+}
+
+.safehouse-income-row>* {
+    min-width: 0;
+    height: 100%;
+    box-sizing: border-box;
+    padding: 0 1px;
+    font-size: 15px;
+    line-height: 1.2;
+    margin: 0;
+}
+
+.safehouse-income-row input.character-value {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    font-size: 15px;
+    line-height: 1.2;
+}
+
+.safehouse-income-row> :not(:last-child) {
+    border-right: 1px solid #bdbdbd;
+}

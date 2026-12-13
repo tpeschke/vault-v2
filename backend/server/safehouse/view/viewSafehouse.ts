@@ -4,8 +4,10 @@ import {
     SafehouseNumber,
     SafehousePage,
     SafehousePage1,
+    SafehousePage2,
     SafehouseSection,
     emptyFunctions,
+    isSafehouseHealingCell,
     isSection
 } from '@vault/common/interfaces/safehouse/safehouse'
 import { checkForContentTypeBeforeSending } from '../../controllers/common/sendingFunctions'
@@ -72,6 +74,60 @@ async function assemblePage1(pageID: number): Promise<SafehousePage1> {
     }
 }
 
+async function assemblePage2(pageID: number): Promise<SafehousePage2> {
+    const rows = await query(
+        `select npcs, resources from safehousePage2 where pageID = $1`,
+        pageID
+    )
+    const row = rows[0]
+    if (!row) {
+        return {
+            type: 2,
+            pageID,
+            npcs: '',
+            resources: '',
+            healing: [],
+            income: []
+        }
+    }
+    const healingRows = await query(
+        `select id, index, chartColumn, value from safehousePage2Healing where pageID = $1 order by index, chartColumn`,
+        pageID
+    )
+    const incomeRows = await query(
+        `select id, source, amount, lastaccounting from safehousePage2Income where pageID = $1 order by index`,
+        pageID
+    )
+    return {
+        type: 2,
+        pageID,
+        npcs: typeof row.npcs === 'string' ? row.npcs : '',
+        resources: typeof row.resources === 'string' ? row.resources : '',
+        healing: healingRows.flatMap((slot: { id: number | string, index?: unknown, chartcolumn?: unknown, value?: unknown }) => {
+            if (slot.chartcolumn == null) {
+                return []
+            }
+            const index = Number(slot.index)
+            const column = Number(slot.chartcolumn)
+            if (!Number.isInteger(column) || !isSafehouseHealingCell(index, column)) {
+                return []
+            }
+            return [{
+                id: Number(slot.id),
+                index,
+                column,
+                value: typeof slot.value === 'string' ? slot.value : ''
+            }]
+        }),
+        income: incomeRows.map((income: { id: number | string, source?: unknown, amount?: unknown, lastaccounting?: unknown }) => ({
+            id: Number(income.id),
+            source: typeof income.source === 'string' ? income.source : '',
+            amount: typeof income.amount === 'string' ? income.amount : '',
+            lastAccounting: typeof income.lastaccounting === 'string' ? income.lastaccounting : ''
+        }))
+    }
+}
+
 export async function assembleSafehouse(safehouseID: number, userID: number | undefined): Promise<Safehouse | { message: string }> {
     const pageRows = await query(
         `select id, pageTypeID as pagetypeid from safehousePages where safehouseID = $1 order by index`,
@@ -87,6 +143,8 @@ export async function assembleSafehouse(safehouseID: number, userID: number | un
         const pageID = Number(row.id)
         if (Number(row.pagetypeid) === 1) {
             pages.push(await assemblePage1(pageID))
+        } else if (Number(row.pagetypeid) === 2) {
+            pages.push(await assemblePage2(pageID))
         } else {
             pages.push({ type: 404, pageID })
         }

@@ -4,18 +4,24 @@ import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'react-toastify'
 import {
+    isSafehouseHealingCell,
+    SAFEHOUSE_INCOME_CAP,
     SAFEHOUSE_SECTION_CAPS,
     SAFEHOUSE_SHEET_CAP_MESSAGE,
     SAFEHOUSE_SHEET_MAX,
     Safehouse,
     SafehouseFieldAttribute,
     SafehouseFunctionRow,
+    SafehouseHealingRow,
     SafehouseHomeInfo,
+    SafehouseIncomeRow,
     SafehouseNumber,
     SafehousePage,
     SafehousePage1,
+    SafehousePage2,
     SafehouseSection,
-    emptyPage1
+    emptyPage1,
+    emptyPage2
 } from '@vault/common/interfaces/safehouse/safehouse'
 import { safehouseApiURL } from '../../frontend-config'
 import { cacheSafehouse, SafehouseCacheMap } from '../../redux/slices/characterCacheSlice'
@@ -30,7 +36,15 @@ export interface SafehouseUpdates {
     toggleFunctionR: (pageID: number, section: SafehouseSection, index: number, row: SafehouseFunctionRow) => void,
     setFooter: (pageID: number, field: 'wealth' | 'spaceLimit' | 'wear', value: SafehouseNumber) => void,
     blurFooter: (pageID: number, field: 'wealth' | 'spaceLimit' | 'wear', value: SafehouseNumber) => void,
+    setDamage: (pageID: number, field: 'npcs' | 'resources', value: string) => void,
+    blurDamage: (pageID: number, field: 'npcs' | 'resources', value: string) => void,
+    setHealingRow: (pageID: number, index: number, column: number, value: string) => void,
+    blurHealingRow: (pageID: number, index: number, column: number, value: string) => void,
+    commitIncome: (pageID: number, index: number, next: SafehouseIncomeRow) => void,
+    insertIncome: (pageID: number, row: SafehouseIncomeRow) => void,
+    blurIncomeCell: (pageID: number, row: SafehouseIncomeRow, field: 'source' | 'amount' | 'lastAccounting') => void,
     addPageAfter: (index: number) => void,
+    addDamageHealingAfter: (index: number) => void,
     removePageAt: (index: number) => void,
     swapWithNext: (index: number) => void,
     moveToTop: (index: number) => void,
@@ -59,6 +73,36 @@ function rowIsEmpty(row: { name: string, rank: SafehouseNumber, r: boolean, spac
     return row.name === '' && row.rank === '' && row.space === '' && row.notes === '' && !row.r
 }
 
+function filledHealing(rows: SafehouseHealingRow[]): SafehouseHealingRow[] {
+    const byPair = new Map(rows.map(row => [`${row.index}:${row.column}`, row]))
+    const cells: SafehouseHealingRow[] = []
+    for (let index = 0; index <= 34; index++) {
+        for (let column = 0; column <= 4; column++) {
+            if (!isSafehouseHealingCell(index, column)) {
+                continue
+            }
+            const row = byPair.get(`${index}:${column}`)
+            cells.push(row ? { id: row.id, index, column, value: row.value } : { id: 0, index, column, value: '' })
+        }
+    }
+    return cells
+}
+
+function incomeIsEmpty(row: { source: string, amount: string, lastAccounting: string }) {
+    return row.source === '' && row.amount === '' && row.lastAccounting === ''
+}
+
+function findPage2(safehouse: Safehouse | null, pageID: number): SafehousePage2 | undefined {
+    return safehouse?.pages.find((page): page is SafehousePage2 => page.type === 2 && page.pageID === pageID)
+}
+
+function mapPage2(safehouse: Safehouse, pageID: number, mapper: (page: SafehousePage2) => SafehousePage2): Safehouse {
+    return {
+        ...safehouse,
+        pages: safehouse.pages.map(page => page.type === 2 && page.pageID === pageID ? mapper(page) : page)
+    }
+}
+
 function mapPage(safehouse: Safehouse, pageID: number, mapper: (page: SafehousePage1) => SafehousePage1): Safehouse {
     return {
         ...safehouse,
@@ -75,7 +119,7 @@ function blankSafehouse(): Safehouse {
         id: 0,
         name: 'New Safehouse',
         ownsThisSafehouse: false,
-        pages: [emptyPage1(0)]
+        pages: [emptyPage1(0), emptyPage2(-1)]
     }
 }
 
@@ -366,6 +410,144 @@ export default function safehouseHook(pathname: string, isEditing: boolean, blan
         }
     }
 
+    function setDamage(pageID: number, field: 'npcs' | 'resources', value: string) {
+        write(current => mapPage2(current, pageID, page => ({ ...page, [field]: value })))
+    }
+
+    function blurDamage(pageID: number, field: 'npcs' | 'resources', value: string) {
+        const attribute: SafehouseFieldAttribute = field === 'npcs' ? 'safehouseNpcs' : 'safehouseResources'
+        void postField(pageID, attribute, value)
+    }
+
+    function setHealingRow(pageID: number, index: number, column: number, value: string) {
+        write(current => mapPage2(current, pageID, page => ({
+            ...page,
+            healing: filledHealing(page.healing).map(row => row.index === index && row.column === column ? { ...row, value } : row)
+        })))
+    }
+
+    function blurHealingRow(pageID: number, index: number, column: number, value: string) {
+        void postField(pageID, 'safehouseHealingRow', { index, column, value }).then(data => {
+            if (!data?.success) {
+                return
+            }
+            const id = value === '' ? 0 : (typeof data.id === 'number' && data.id > 0 ? data.id : 0)
+            const stamp = (source: Safehouse) => mapPage2(source, pageID, page => ({
+                ...page,
+                healing: filledHealing(page.healing).map(row => row.index === index && row.column === column ? { id, index, column, value } : row)
+            }))
+            if (safehouseRef.current) {
+                const next = stamp(safehouseRef.current)
+                safehouseRef.current = next
+                setSafehouse(next)
+            }
+            if (snapshotRef.current) {
+                const next = stamp(snapshotRef.current)
+                snapshotRef.current = next
+                setSnapshot(next)
+            }
+            cacheLive()
+        })
+    }
+
+    function commitIncome(pageID: number, index: number, nextRow: SafehouseIncomeRow) {
+        const page = findPage2(safehouseRef.current, pageID)
+        const existing = page?.income[index]
+        if (!existing) {
+            return
+        }
+        write(current => mapPage2(current, pageID, candidate => {
+            const rows = candidate.income.slice()
+            if (incomeIsEmpty(nextRow)) {
+                rows.splice(index, 1)
+            } else {
+                rows[index] = nextRow
+            }
+            return { ...candidate, income: rows }
+        }))
+        if (incomeIsEmpty(nextRow) && existing.id > 0) {
+            void postField(pageID, 'safehouseIncomeDelete', { id: existing.id })
+        }
+    }
+
+    function blurIncomeCell(pageID: number, row: SafehouseIncomeRow, field: 'source' | 'amount' | 'lastAccounting') {
+        const live = findPage2(safehouseRef.current, pageID)?.income.find(candidate => candidate.id > 0 && candidate.id === row.id)
+        if (!live) {
+            return
+        }
+        const attribute: SafehouseFieldAttribute = field === 'source'
+            ? 'safehouseIncomeSource'
+            : field === 'amount'
+                ? 'safehouseIncomeAmount'
+                : 'safehouseIncomeLastAccounting'
+        const value = field === 'source'
+            ? { id: live.id, source: live.source }
+            : field === 'amount'
+                ? { id: live.id, amount: live.amount }
+                : { id: live.id, lastAccounting: live.lastAccounting }
+        void postField(pageID, attribute, value)
+    }
+
+    function insertIncome(pageID: number, row: SafehouseIncomeRow) {
+        const page = findPage2(safehouseRef.current, pageID)
+        if (!page || page.income.length >= SAFEHOUSE_INCOME_CAP || incomeIsEmpty(row)) {
+            return
+        }
+        const key = row.key ?? makeTempID()
+        const nextRow = { ...row, id: 0, key }
+        write(current => mapPage2(current, pageID, candidate => ({
+            ...candidate,
+            income: [...candidate.income, nextRow]
+        })))
+        if (!canPersist(pageID)) {
+            return
+        }
+        void postField(pageID, 'safehouseIncomeInsert', {
+            source: nextRow.source,
+            amount: nextRow.amount,
+            lastAccounting: nextRow.lastAccounting
+        }).then(data => {
+            const dropUnsaved = (source: Safehouse) => mapPage2(source, pageID, candidate => ({
+                ...candidate,
+                income: candidate.income.filter(item => item.key !== key || item.id > 0)
+            }))
+            const stamp = (source: Safehouse, id: number) => mapPage2(source, pageID, candidate => ({
+                ...candidate,
+                income: candidate.income.map(item => item.key === key ? { ...item, id } : item)
+            }))
+            if (!data?.success || typeof data.id !== 'number' || !(data.id > 0)) {
+                if (safehouseRef.current) {
+                    const next = dropUnsaved(safehouseRef.current)
+                    safehouseRef.current = next
+                    setSafehouse(next)
+                }
+                if (snapshotRef.current) {
+                    const next = dropUnsaved(snapshotRef.current)
+                    snapshotRef.current = next
+                    setSnapshot(next)
+                }
+                return
+            }
+            const id = data.id
+            const stillThere = findPage2(safehouseRef.current, pageID)?.income.some(candidate => candidate.key === key)
+            if (!stillThere) {
+                void postField(pageID, 'safehouseIncomeDelete', { id })
+                return
+            }
+            if (safehouseRef.current) {
+                const next = stamp(safehouseRef.current, id)
+                safehouseRef.current = next
+                setSafehouse(next)
+            }
+            if (snapshotRef.current) {
+                const next = stamp(snapshotRef.current, id)
+                snapshotRef.current = next
+                setSnapshot(next)
+            }
+            cacheLive()
+        })
+    }
+
     function addPageAfter(index: number) {
         const current = safehouseRef.current
         if (!current) {
@@ -382,6 +564,22 @@ export default function safehouseHook(pathname: string, isEditing: boolean, blan
         replacePages(current, pages, true)
     }
 
+    function addDamageHealingAfter(index: number) {
+        const current = safehouseRef.current
+        if (!current) {
+            return
+        }
+        if (current.pages.length >= SAFEHOUSE_SHEET_MAX) {
+            toast.error(SAFEHOUSE_SHEET_CAP_MESSAGE)
+            return
+        }
+        tempPageID.current -= 1
+        const page = emptyPage2(tempPageID.current, makeTempID())
+        const pages = current.pages.slice()
+        pages.splice(index + 1, 0, page)
+        replacePages(current, pages, true)
+    }
+
     function removePageAt(index: number) {
         const current = safehouseRef.current
         if (!current) {
@@ -389,10 +587,12 @@ export default function safehouseHook(pathname: string, isEditing: boolean, blan
         }
         const page = current.pages[index]
         const firstIndex = current.pages.findIndex(candidate => candidate.type === 1)
-        if (!page || page.type !== 1 || index === firstIndex) {
+        if (!page || (page.type === 1 && index === firstIndex)) {
             return
         }
-        replacePages(current, current.pages.filter((_, pageIndex) => pageIndex !== index), false)
+        if (page.type === 2 || page.type === 1) {
+            replacePages(current, current.pages.filter((_, pageIndex) => pageIndex !== index), false)
+        }
     }
 
     function swapWithNext(index: number) {
@@ -442,7 +642,11 @@ export default function safehouseHook(pathname: string, isEditing: boolean, blan
         const draft = current
         setSaving(true)
         try {
-            const { data } = await axios.post(safehouseApiURL + '/' + draft.id, draft)
+            const body = {
+                ...draft,
+                pages: draft.pages.map(page => page.type === 2 ? { ...page, healing: filledHealing(page.healing) } : page)
+            }
+            const { data } = await axios.post(safehouseApiURL + '/' + draft.id, body)
             if (data?.message && !data.pages) {
                 toast.error(data.message)
                 return false
@@ -493,7 +697,15 @@ export default function safehouseHook(pathname: string, isEditing: boolean, blan
         toggleFunctionR,
         setFooter,
         blurFooter,
+        setDamage,
+        blurDamage,
+        setHealingRow,
+        blurHealingRow,
+        commitIncome,
+        insertIncome,
+        blurIncomeCell,
         addPageAfter,
+        addDamageHealingAfter,
         removePageAt,
         swapWithNext,
         moveToTop,
