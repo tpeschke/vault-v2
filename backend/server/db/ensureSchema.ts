@@ -83,6 +83,7 @@ export default async function ensureSchema() {
     await createPageType3Tables()
     await createPageType4Tables()
     await createSafehouseTables()
+    await createPageType5Tables()
 }
 
 async function createPageType2Tables() {
@@ -254,6 +255,17 @@ async function createPageType4Tables() {
     )`)
     if (!await tableExists('v2page4notes')) {
         throw new Error('ensureSchema: v2page4notes missing')
+    }
+}
+
+async function createPageType5Tables() {
+    await query(`create table if not exists v2Page5SafehouseLink (
+        id serial primary key,
+        pageID integer unique,
+        safehouseID integer not null references safehouses (id) on delete cascade
+    )`)
+    if (!await tableExists('v2page5safehouselink')) {
+        throw new Error('ensureSchema: v2Page5SafehouseLink missing')
     }
 }
 

@@ -31,6 +31,7 @@ routing:
   blank sheet / /v/blank / view blank sheet: blank-sheet.md
   header blank sheets / combined blank icon / blank sheet menu: header-blank-sheets.md
   safehouse / safehouses / /s /api/s: safehouse.md
+  link safehouse / character safehouse link / + Safehouse / page type 5 link: character-safehouse-link.md
   safehouse damage healing / healing times / healing rows / income sources / safehouse page type 2 / + Damage Healing: safehouse-damage-healing.md
   safehouse stress healing / item treasury / safehouse page type 3 / + Stress Healing: safehouse-stress-healing.md
   safehouse notes / safehouse general notes / safehouse page type 4 / + Notes / safehouse excalidraw: safehouse-notes.md

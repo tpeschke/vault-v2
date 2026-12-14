@@ -75,7 +75,7 @@
     background: transparent !important;
 }
 
-.v2 .page-shell.blank .page3-contacts > textarea:hover,
+.v2 .page-shell.blank .page3-contacts>textarea:hover,
 .v2 .page-shell.blank .page3-notes:hover {
     background-color: transparent !important;
     background-image: repeating-linear-gradient(to bottom,
@@ -122,4 +122,74 @@
     background: transparent;
     color: white;
     min-height: 0;
+}
+
+.v2 .safehouse-link-placeholder {
+    gap: 12px;
+    width: 816px;
+    max-width: 100%;
+    margin: 0 auto 8px;
+    box-sizing: border-box;
+    padding: 0;
+}
+
+.v2 .safehouse-link-placeholder a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #bdbdbd;
+    padding: 32px 16px
+}
+
+.v2 .safehouse-link-placeholder a>* {
+    font-size: 35px;
+}
+
+.v2 .safehouse-link-placeholder a h1,
+.v2 .safehouse-link-placeholder a i {
+    background: unset;
+    color: black
+}
+
+.v2 .safehouse-link-placeholder a:hover h1,
+.v2 .safehouse-link-placeholder a:hover i {
+    color: #b45f06
+}
+
+.v2 .safehouse-link-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: flex-start;
+    width: 100%;
+    margin-left: auto;
+}
+
+.v2 .safehouse-link-picker input {
+    min-width: 220px;
+    flex: 1;
+}
+
+.v2 .safehouse-link-picker ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    max-height: 180px;
+    overflow: auto;
+    background: whitesmoke;
+}
+
+.v2 .safehouse-link-picker li {
+    margin: 0;
+}
+
+.v2 .safehouse-link-picker li button {
+    width: 100%;
+    text-align: left;
+}
+
+.v2 .safehouse-link-picker-empty {
+    padding: 8px;
+    color: #555;
 }

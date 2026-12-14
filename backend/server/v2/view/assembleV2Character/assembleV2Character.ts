@@ -6,6 +6,7 @@ import assemblePageType1 from './utilities/pageType1/assemblePageType1';
 import assemblePageType2 from './utilities/pageType2/assemblePageType2';
 import assemblePageType3 from './utilities/pageType3/assemblePageType3';
 import assemblePageType4 from './utilities/pageType4/assemblePageType4';
+import assemblePageType5 from './utilities/pageType5/assemblePageType5';
 import { Page404Error, PageV2 } from '@vault/common/interfaces/v2/pageTypes'
 import { getCharacterOwnerID } from './utilities/ownerInfo';
 import query from '../../../db/database';
@@ -25,7 +26,7 @@ export default async function assembleV2Character(request: Request, response: Re
     const characterOwnerID = await getCharacterOwnerID(characterID)
     const [{name}] = await query(getCharacterName, characterID)
 
-    const collectedPages: Promise<PageV2>[] = characterPages.map(({ pagetypeid: pageTypeID, id: pageID }) => {
+    const collectedPages: Promise<PageV2 | null>[] = characterPages.map(({ pagetypeid: pageTypeID, id: pageID }) => {
         switch (pageTypeID) {
             case 1:
                 return assemblePageType1(pageID)
@@ -35,12 +36,14 @@ export default async function assembleV2Character(request: Request, response: Re
                 return assemblePageType3(pageID)
             case 4:
                 return assemblePageType4(pageID)
+            case 5:
+                return assemblePageType5(pageID)
             default:
                 return getPage404Error()
         }
     })
 
-    const pages = await Promise.all(collectedPages)
+    const pages = (await Promise.all(collectedPages)).filter((page): page is PageV2 => page !== null)
 
     const finalCharacter: CharacterVersion2 = {
         version: 2,

@@ -94,6 +94,7 @@ export interface PageGutterUpdates {
     addPageType2After: (afterIndex: number) => void
     addPageType3After: (afterIndex: number) => void
     addPageType4After: (afterIndex: number) => void
+    addSafehouseLinkAfter: (afterIndex: number, safehouseID: number, name: string) => void
     swapPageWithNext: (index: number) => void
     movePageToTop: (index: number) => void
     movePageToBottom: (index: number) => void

@@ -58,7 +58,7 @@ How the next agent proceeds (only when the designer names a new page type and at
 
 This file existing is not Order or Execute for a new page type.
 
-A safehouse is not a character page type. Its catalog, `/s` view, and `/api/s` HTTP are `safehouse.md`. Do not add it as `pageTypeID` 5 or as a `V2View` case.
+A safehouse sheet is not a character page-type body. Its catalog, `/s` view, and `/api/s` HTTP are `safehouse.md`. Character `pageTypeID` 5 is a **link slot** to a safehouse (`character-safehouse-link.md`), not Functions/Damage/Stress/Notes copied onto the character. `V2View` mounts that slot (expand on view; placeholder in Edit).
 
 Another **instance** of an existing type on the same character is the labeled gutter adds (`add-page-type-1.md`). That is not a new page type.
 

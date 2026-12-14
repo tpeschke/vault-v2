@@ -35,7 +35,10 @@ export const usersCharactersSlice = createSlice({
                             ...info,
                             otherPageType1Names: info.otherPageType1Names !== undefined
                                 ? info.otherPageType1Names
-                                : character.otherPageType1Names
+                                : character.otherPageType1Names,
+                            linkedSafehouseNames: info.linkedSafehouseNames !== undefined
+                                ? info.linkedSafehouseNames
+                                : character.linkedSafehouseNames
                         }
                     }
                     return character
@@ -69,7 +72,10 @@ export const usersCharactersSlice = createSlice({
                     ...info,
                     otherPageType1Names: info.otherPageType1Names !== undefined
                         ? info.otherPageType1Names
-                        : safehouse.otherPageType1Names
+                        : safehouse.otherPageType1Names,
+                    linkedCharacterNames: info.linkedCharacterNames !== undefined
+                        ? info.linkedCharacterNames
+                        : safehouse.linkedCharacterNames
                 }
             })
         }

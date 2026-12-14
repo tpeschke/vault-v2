@@ -11,6 +11,8 @@ import emptyPageType1 from "./emptyPageType1"
 import emptyPageType2 from "./emptyPageType2"
 import emptyPageType3 from "./emptyPageType3"
 import emptyPageType4 from "./emptyPageType4"
+import { emptyPageType5 } from "@vault/common/interfaces/v2/page5/page5"
+import { Page5 } from "@vault/common/interfaces/v2/pageTypes"
 
 function firstPage1(character: CharacterVersion2): Page1 | undefined {
     return character.pages.find((page): page is Page1 => page.type === 1)
@@ -21,6 +23,12 @@ export function otherPageType1Names(character: CharacterVersion2): string[] {
         .filter((page): page is Page1 => page.type === 1)
         .slice(1)
         .map(page => page.generalInfo.name)
+}
+
+export function linkedSafehouseNames(character: CharacterVersion2): string[] {
+    return character.pages
+        .filter((page): page is Page5 => page.type === 5)
+        .map(page => page.name)
 }
 
 export function mapPage1(character: CharacterVersion2, pageID: number, updater: (page: Page1) => Page1): CharacterVersion2 {
@@ -72,7 +80,7 @@ function nextTempPageID(character: CharacterVersion2): number {
     return Math.min(0, ...character.pages.map(page => 'pageID' in page ? page.pageID : 0)) - 1
 }
 
-function spliceBlankAfter(character: CharacterVersion2, afterIndex: number, blank: ReturnType<typeof emptyPageType1> | ReturnType<typeof emptyPageType2> | ReturnType<typeof emptyPageType3> | ReturnType<typeof emptyPageType4>): CharacterVersion2 {
+function spliceBlankAfter(character: CharacterVersion2, afterIndex: number, blank: ReturnType<typeof emptyPageType1> | ReturnType<typeof emptyPageType2> | ReturnType<typeof emptyPageType3> | ReturnType<typeof emptyPageType4> | Page5): CharacterVersion2 {
     if (!character.pages[afterIndex]) {
         return character
     }
@@ -95,6 +103,13 @@ export function addPageType3After(character: CharacterVersion2, afterIndex: numb
 
 export function addPageType4After(character: CharacterVersion2, afterIndex: number): CharacterVersion2 {
     return spliceBlankAfter(character, afterIndex, emptyPageType4(nextTempPageID(character)))
+}
+
+export function addSafehouseLinkAfter(character: CharacterVersion2, afterIndex: number, safehouseID: number, name: string): CharacterVersion2 {
+    if (character.pages.some(page => page.type === 5 && page.safehouseID === safehouseID)) {
+        return character
+    }
+    return spliceBlankAfter(character, afterIndex, emptyPageType5(nextTempPageID(character), safehouseID, name))
 }
 
 function withFirstPage1Name(character: CharacterVersion2): CharacterVersion2 {

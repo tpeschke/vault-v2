@@ -19,6 +19,7 @@ Home is one page; list objectives stay split by version. Create character stays 
 - Edit character sheet
 - Download character as PDF
 - Add sheet page
+- Link safehouse
 - Delete character
 
 Create character: home footer → `UsersCharactersHook.addCharacter` → `backend/server/v2/add/`. A new character gets page type 1 at index 0, page type 2 at index 1 (`page2-view.md`), page type 3 at index 2 (`page3-view.md`), and page type 4 at index 3 (`page4-view.md`). Existing characters are not backfilled with type 4. Slot limit (Patreon/owner) is a constraint, not a feature.
@@ -29,7 +30,9 @@ Edit character sheet: v2 view sidebar → new v2 edit owner. Canonical: `edit-ch
 
 Download character as PDF: view sidebar, not owner-gated, one letter page per card, no pregen, other sidebar buttons locked and Quick Edit view left off while the file is built. Canonical: `download-character.md`.
 
-Add sheet page: while editing, each sheet card’s gutter rests on reorder plus `fa-file-circle-plus`, then a delete of the sheet above that gutter. The uppermost Main Info sheet cannot be removed (`delete-sheet-page.md`). That icon discloses **+ Main Info**, **+ Skills & Abilities**, **+ NPCs & Equipment**, and **+ Notes** for that card only; a far-right `fa-rotate-left` closes them. A character holds at most 15 sheets. Each labeled add inserts a blank of that button’s type; local until Save; catalog stays the first page-type-1. Extra persisted type-1 names are a catalog `fa-user` tooltip on that row, not a second character. Type 2, type 3, and type 4 have no catalog name. Canonical: `add-page-type-1.md`. Type 4: `page4-view.md`. Reorder: `page-reorder.md`. Page type 2 layout: `page2-view.md`. Page type 3 layout: `page3-view.md`. Page type 4 layout: `page4-view.md`.
+Add sheet page: while editing, each sheet card’s gutter rests on reorder plus `fa-file-circle-plus`, then a delete of the sheet above that gutter. The uppermost Main Info sheet cannot be removed (`delete-sheet-page.md`). That icon discloses **+ Main Info**, **+ Skills & Abilities**, **+ NPCs & Equipment**, **+ Notes**, and **+ Safehouse** for that card only; a far-right `fa-rotate-left` closes them. A character holds at most 15 sheets (types 1–4). Each sheet labeled add inserts a blank of that button’s type; **+ Safehouse** picks an existing safehouse and inserts a link; local until Save; catalog stays the first page-type-1. Extra persisted type-1 names are a catalog `fa-user` tooltip on that row, not a second character. Type 2, type 3, and type 4 have no catalog name. Canonical: `add-page-type-1.md`. Type 4: `page4-view.md`. Link safehouse: `character-safehouse-link.md`. Reorder: `page-reorder.md`. Page type 2 layout: `page2-view.md`. Page type 3 layout: `page3-view.md`. Page type 4 layout: `page4-view.md`.
+
+Link safehouse: character stack slots (`pageTypeID` 5) reference a live safehouse; view/quick-edit expand it; Edit shows a name placeholder; catalog `fa-house-heart` / reverse `fa-user`. Canonical: `character-safehouse-link.md`.
 
 Not present: quick-edit.
 

@@ -61,6 +61,7 @@ Do not park new meaning in `core`, `common`, `shared`, `types`, `utilities`, or 
 | Blank sheet (`/v/blank`) | `blank-sheet.md` |
 | Combined blank-sheet header icon | `header-blank-sheets.md` |
 | Safehouse | `safehouse.md` |
+| Link safehouse to character | `character-safehouse-link.md` |
 | Safehouse Damage Healing page, healing times, healing rows, Income Sources | `safehouse-damage-healing.md` |
 | Safehouse Stress Healing page, Item Treasury, page type 3 | `safehouse-stress-healing.md` |
 | Safehouse General Notes page / Excalidraw notes | `safehouse-notes.md` |
