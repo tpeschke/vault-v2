@@ -89,6 +89,18 @@ routing:
       - backend/server/v2/add/pageType4/
       - backend/common/interfaces/v2/
       - backend/server/controllers/home/v2/getCharacters.ts
+  link safehouse / add safehouse to character / + Safehouse:
+    primary: backend/server/v2/edit/
+    adjacent:
+      - app/src/pages/v2/
+      - app/src/pages/safehouse/
+      - app/src/pages/home/components/charactersRowDisplay/
+      - app/src/pages/home/components/safehouses/
+      - backend/common/interfaces/v2/
+      - backend/server/v2/view/
+      - backend/server/controllers/home/v2/getCharacters.ts
+      - backend/server/safehouse/list/
+      - backend/server/safehouse/delete/
   delete character / remove character:
     primary: backend/server/v2/delete/
     adjacent:

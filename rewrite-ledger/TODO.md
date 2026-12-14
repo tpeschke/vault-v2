@@ -6,6 +6,152 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 
 ## Active
 
+### T-223: Page5 link contract and sheet-cap helper
+status: proposed
+source: rewrite-ledger/character-safehouse-link.md, 2026-12-14
+why: Type 5 is a slim link payload; sheet cap must ignore links.
+scope: `backend/common/interfaces/v2/pageTypes.ts`; `backend/common/interfaces/v2/sheetPageCap.ts`; new `backend/common/interfaces/v2/page5/` if needed for `Page5` / empty helper. Owner: `character-safehouse-link.md`.
+steps:
+1. Add `Page5` `{ type: 5, pageID, safehouseID, name }` to the `PageV2` union. Add `emptyPageType5(safehouseID, name)` returning `pageID` temp-ready shape (caller supplies temp id) or document that V2View assigns temp `pageID`.
+2. In `sheetPageCap.ts`, export `sheetPageCount(pages: { type: number }[]): number` counting only `type` 1–4. Keep `SHEET_PAGE_MAX` / `SHEET_PAGE_CAP_MESSAGE`.
+3. Do not add safehouse body fields to `Page5`.
+done when: `npx tsc --noEmit -p backend/common` exits 0 (or workspace equivalent). Grep of `pageTypes.ts` finds `type: 5` and `safehouseID`. Grep of `sheetPageCap.ts` finds `sheetPageCount`.
+depends on: none
+open questions: none
+deviations from design: none
+result:
+
+### T-224: Schema for v2Page5SafehouseLink
+status: proposed
+source: rewrite-ledger/character-safehouse-link.md, 2026-12-14
+why: Persist character→safehouse links on boot without backfill.
+scope: unindexed `backend/server/db/ensureSchema.ts`; `backend/server/v2/backupTables/page5.sql` (create). Owner: `schema-on-boot.md` / `character-safehouse-link.md`.
+steps:
+1. `CREATE TABLE IF NOT EXISTS v2Page5SafehouseLink` with unique `pageID`, `safehouseID` not null referencing `safehouses(id)` (ON DELETE CASCADE or explicit cleanup in T-228 — prefer CASCADE if postgres allows; else document manual delete). Snapshot `page5.sql`.
+2. Call create from `ensureSchema` beside other page tables. Do not insert type-5 `v2CharacterPages` for existing characters.
+done when: Grep of `ensureSchema.ts` finds `v2Page5SafehouseLink`. Grep of `page5.sql` finds `safehouseID`. Server boot against empty/local db does not fail on that create.
+depends on: T-223
+open questions: none
+deviations from design: none
+result:
+
+### T-225: Assemble, Save, omit-delete, and cap for type 5
+status: proposed
+source: rewrite-ledger/character-safehouse-link.md, 2026-12-14
+why: Link slots must round-trip; orphans drop; sheet cap ignores type 5.
+scope: `backend/server/v2/view/assembleV2Character/`; `backend/server/v2/edit/utilities/savePages.ts`; new `persistPageType5` (or under `edit/utilities/pageType5/`); `deleteOmittedPages.ts`; `editV2CharacterController.ts`; `backend/server/v2/delete/utilities/deletePagesUtilities/` type-5 delete; notes mint in `savePage4Scene.ts` if it counts all pages. Owner: `character-safehouse-link.md`.
+steps:
+1. Assemble: `pageTypeID` 5 → `{ type: 5, pageID, safehouseID, name }` from link child + first safehouse type-1 name. Missing safehouse or missing child: skip that page (auto-remove from payload).
+2. Save: upsert type 5 (`pageTypeID` 5 + link row). Refuse duplicate `safehouseID` on the same character in the posted list (`{ message }` clear; no partial write of that duplicate — fail closed before writes or skip with message; prefer refuse whole Save with a short message). Drop posted type-5 rows whose safehouse is missing.
+3. `omittedPageIDs` / `deleteOmittedPages`: include `pageTypeID` 5; delete link child then page row.
+4. Replace `pages.length > SHEET_PAGE_MAX` with `sheetPageCount(pages) > SHEET_PAGE_MAX`. Success gate: also `stored type-5 count >= posted type-5 count` (after orphan drops). Notes mint: count only stored pages with `pageTypeID` 1–4 toward 15.
+done when: `npx tsc --noEmit -p backend/server` exits 0 or only pre-existing errors. Grep of `editV2CharacterController.ts` finds `sheetPageCount` and finds no bare `pages.length > SHEET_PAGE_MAX`. Grep of `deleteOmittedPages.ts` finds `pageTypeID === 5` (or equivalent). Grep of assemble finds `type: 5`.
+depends on: T-224
+open questions: none
+deviations from design: none
+result:
+
+### T-226: Gutter + Safehouse picker; insert on commit; cap uses sheet count
+status: proposed
+source: rewrite-ledger/character-safehouse-link.md, 2026-12-14
+why: Add UX is picker-first; links must not block sheet adds at 15 sheets.
+scope: `app/src/pages/v2/V2View.tsx`; `app/src/pages/v2/hooks/updates/pageType1Updates.ts` (or new link update); `UpdateInterfaces.ts` / `getV2Updates.ts`. Owner: `add-page-type-1.md` / `character-safehouse-link.md`. Fetch list via `GET` `safehouseApiURL` from gitignored `frontend-config` (same as safehouse list).
+steps:
+1. Disclosed gutter: **+ Safehouse** after **+ Notes**, key `add-safehouse`. Click does not check sheet cap for blocking; opens autocomplete (combobox) of owner safehouses from `GET /api/s`, excluding `safehouseID`s already in `character.pages` type 5. Cancel / empty dismiss: no insert; return card to resting.
+2. On commit: splice `{ type: 5, pageID: temp, safehouseID, name }` after that card; rest disclosure.
+3. Replace every gutter/`disclose` use of `character.pages.length` vs `SHEET_PAGE_MAX` with `sheetPageCount(character.pages)`. Counter text uses sheet count. Sheet labeled adds still toast at cap; **+ Safehouse** does not.
+done when: Grep of `V2View.tsx` finds `+ Safehouse` / `add-safehouse` and `sheetPageCount`. Grep finds no `pages.length >= SHEET_PAGE_MAX` for disclose/add-main/skills/npcs/notes without sheet count (type-5 path may omit that check). App tsc only missing `frontend-config` or 0.
+depends on: T-223
+open questions: none
+deviations from design: none
+result:
+
+### T-227: View expand, Edit placeholder, Quick Edit wash; no PDF page
+status: proposed
+source: rewrite-ledger/character-safehouse-link.md, 2026-12-14
+why: Live safehouse on view; name box only in character Edit; PDF skips links.
+scope: `app/src/pages/v2/V2View.tsx`; new small widget under `app/src/pages/v2/` (not `features/`); reuse `app/src/pages/safehouse/` page components and `/api/s` fetch/cache as needed. Owner: `character-safehouse-link.md`.
+steps:
+1. `switch (page.type)` case 5: if `isEditing`, render a non-`.page` placeholder box with `name` only (no safehouse inputs, no safehouse Edit). If not editing, fetch/mount the linked safehouse pages (play-time POSTs to `/api/s/:id/field`). Anyone viewing the character gets the expand.
+2. Wire Quick Edit location highlighting so embedded safehouse play-time cells wash when the sidebar toggle is on (`quick-view-inputs.md`).
+3. Ensure `querySelectorAll('.version-two-shell .page')` for download never selects the placeholder; do not render expanded safehouse `.page` nodes that would enter the character PDF while download runs (match existing download lock / Quick Edit off behavior).
+done when: Grep of v2 view code finds `case 5` / `type === 5` and a placeholder path under `isEditing`. Grep of download path still targets `.version-two-shell .page` only. App tsc only missing `frontend-config` or 0. Manual: Edit shows name box; view shows safehouse; download has no extra safehouse letter pages from links.
+depends on: T-225, T-226
+open questions: none
+deviations from design: none
+result:
+
+### T-228: Delete safehouse cleans links; character delete cleans type 5
+status: proposed
+source: rewrite-ledger/character-safehouse-link.md, 2026-12-14
+why: Orphans must not linger after safehouse or character removal.
+scope: `backend/server/safehouse/delete/`; `backend/server/v2/delete/` (character delete page utilities). Owner: `character-safehouse-link.md` / `safehouse.md`.
+steps:
+1. On `DELETE /api/s/:id`, after ownership check, delete `v2Page5SafehouseLink` rows for that `safehouseID` and their `v2CharacterPages` rows (if ON DELETE CASCADE covers the child only, still delete the page rows).
+2. Character delete already walking pages: delete type-5 link children before/with page rows.
+done when: Grep of safehouse delete finds `v2Page5SafehouseLink` or `pageTypeID` 5 cleanup. Grep of character page delete utilities finds type 5. Server tsc 0 or pre-existing only.
+depends on: T-224
+open questions: none
+deviations from design: none
+result:
+
+### T-229: Catalog linkedSafehouseNames + fa-house-heart after fa-user
+status: proposed
+source: rewrite-ledger/character-safehouse-link.md, 2026-12-14
+why: Home character row mirrors extra-main icon pattern for links.
+scope: `backend/server/controllers/home/v2/getCharacters.ts`; `backend/common/interfaces/characterInterfaces.ts`; `app/src/pages/home/components/charactersRowDisplay/component/CharacterRow.tsx`; unindexed `usersCharactersSlice` if `updateCatalogInfo` must preserve the field. Owner: `character-safehouse-link.md`.
+steps:
+1. List payload: `linkedSafehouseNames: string[]` from persisted type-5 links in index order (empty name → still push `''` or normalize like extras).
+2. `CharacterRow`: after the `fa-user` extras `<span>`, a second `<span>` with `fa-house-heart` when `linkedSafehouseNames.length > 0`; tooltip one name per line, empty → `New Safehouse`. Empty placeholder `<span></span>` when none (grid spacing). Keep row click.
+3. Preserve field on catalog identity patches the same way as `otherPageType1Names` when a full Save is not rewriting it; after successful character Save, refresh from reassemble/list as extras do.
+done when: Grep of `getCharacters.ts` / character list SQL finds `linkedSafehouseNames`. Grep of `CharacterRow.tsx` finds `fa-house-heart` and `linkedSafehouseNames`. App tsc only missing `frontend-config` or 0.
+depends on: T-225
+open questions: none
+deviations from design: none
+result:
+
+### T-230: Catalog linkedCharacterNames + fa-user after safehouse extras
+status: proposed
+source: rewrite-ledger/character-safehouse-link.md, 2026-12-14
+why: Safehouse row shows which characters link it; do not reuse extras `fa-house-heart`.
+scope: `backend/server/safehouse/list/`; `backend/common/interfaces/safehouse/safehouse.ts`; `app/src/pages/home/components/safehouses/Safehouses.tsx`. Owner: `character-safehouse-link.md`.
+steps:
+1. List payload: `linkedCharacterNames: string[]` (first type-1 character names for characters with a type-5 link to this safehouse).
+2. Safehouse row: after the extras `fa-house-heart` span, a `fa-user` span when names length > 0; tooltip one per line, empty → `New Character`; empty span when none.
+done when: Grep of list safehouses finds `linkedCharacterNames`. Grep of `Safehouses.tsx` finds `linkedCharacterNames` and a `fa-user` tooltip span distinct from extras `fa-house-heart`. App tsc only missing `frontend-config` or 0.
+depends on: T-224
+open questions: none
+deviations from design: none
+result:
+
+### T-231: Blank and create stay free of type 5
+status: proposed
+source: rewrite-ledger/character-safehouse-link.md, 2026-12-14
+why: Designer: no link UI on blank; create does not seed links.
+scope: `app/src/pages/v2/` blank path; `backend/server/v2/add/` create character. Owner: `blank-sheet.md` / `character-safehouse-link.md`.
+steps:
+1. Confirm `/v/blank` pages array has no type 5 and no **+ Safehouse** if blank has no edit gutter — if blank somehow shares gutter, hide type-5 add. No picker on blank.
+2. Confirm `addV2Character` does not insert `pageTypeID` 5.
+done when: Grep of blank view / create controller finds no `pageTypeID` 5 / `type: 5` insert. Manual `/v/blank` has no safehouse link slot.
+depends on: T-226
+open questions: none
+deviations from design: none
+result:
+
+### T-232: Point L1 / inventory / ledger routes at link files
+status: proposed
+source: rewrite-ledger/character-safehouse-link.md, 2026-12-14
+why: Index must name new files in the same change as they land.
+scope: repository `00-START-HERE.yaml`; `rewrite-ledger/feature-inventory.md`; this topic. Owner: L1 / inventory.
+steps:
+1. When Execute adds `page5.sql`, persist helpers, or new v2 widgets, update YAML `adjacent` paths in the same commit (Order already added the L1 key; extend adjacents if paths differ).
+2. Leave inventory “Link safehouse” row accurate to shipped paths.
+done when: Grep of `00-START-HERE.yaml` finds `link safehouse`. Grep of `feature-inventory.md` finds `Link safehouse` and `character-safehouse-link.md`. After Execute file adds, old paths have zero hits.
+depends on: T-227, T-229, T-230
+open questions: none
+deviations from design: none
+result:
+
 ### T-222: Cover the cards-blank with the hover menu; match the old pair’s size
 status: done
 source: rewrite-ledger/header-blank-sheets.md, 2026-12-13 (cover the glyph; designer answers flush / just the glyph / match)
