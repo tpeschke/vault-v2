@@ -6,6 +6,21 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 
 ## Active
 
+### T-223: Let bare wheel scroll the page over General Notes
+status: done
+source: Design notes 2026-12-14 (General Notes hover traps page scroll); designer answers 1–3
+why: The notes card’s capture `wheel` listener calls `preventDefault` on every wheel, so hovering General Notes stops document scroll. Pan/zoom stay locked; Ctrl/Cmd+wheel still blocks browser zoom; pinch is ignored; canvas-panning hint stays.
+scope: `app/src/pages/v2/pageTypes/pageType4/PageType4.tsx` (`cardRef` wheel effect). Owner: `page4-view.md` (Safehouse notes inherit via `safehouse-notes.md`). Do not change `onScrollChange`, package, or `hints.canvasPanning`.
+steps:
+1. In the card’s capture `wheel` listener: always `stopPropagation`. Call `preventDefault` only when `ctrlKey` or `metaKey` is set. Bare wheel must not `preventDefault`.
+2. Leave `onScrollChange` zoom/scroll lock unchanged.
+3. Keep the listener non-passive (`passive: false`) so Ctrl/Cmd+wheel can `preventDefault`.
+done when: Grep of `PageType4.tsx` finds `preventDefault` only inside a `ctrlKey`/`metaKey` branch in the wheel handler, and finds `stopPropagation` in that handler. In the browser, with the pointer over a character or Safehouse General Notes card, bare wheel scrolls the page; Ctrl/Cmd+wheel does not zoom the browser page; after bare wheel, board zoom stays 1 and pan stays locked.
+depends on: none
+open questions: none
+deviations from design: Ledger said React `onWheelCapture`; live code is a native capture listener on `cardRef` — keep the native listener (needed for selective `preventDefault`).
+result: Capture wheel always `stopPropagation`; `preventDefault` only on `ctrlKey`/`metaKey`. `onScrollChange` lock unchanged. Grep matches done-when. Browser scroll not run in this environment.
+
 ### T-222: Cover the cards-blank with the hover menu; match the old pair’s size
 status: done
 source: rewrite-ledger/header-blank-sheets.md, 2026-12-13 (cover the glyph; designer answers flush / just the glyph / match)
