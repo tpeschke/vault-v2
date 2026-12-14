@@ -152,6 +152,20 @@ open questions: none
 deviations from design: none
 result: L1 adjacent paths include page5 + new v2 widgets.
 
+### T-233: Edit placeholder Link uses safehouseID, not pageID
+status: done
+source: rewrite-ledger/character-safehouse-link.md, Design 2026-12-14 (designer screenshot + Q answers)
+why: `SafehouseLinkPlaceholder` Link target was wired with `page.pageID` (character stack row) instead of `page.safehouseID`.
+scope: `app/src/pages/v2/V2View.tsx` case 5 `isEditing` branch only. Owner: `character-safehouse-link.md`. Do not change expand, persist, or picker.
+steps:
+1. Change `<SafehouseLinkPlaceholder safehouseID={page.pageID} …>` to `safehouseID={page.safehouseID}`.
+2. Leave `LinkedSafehouseExpand` and gutter `page.pageID` usage unchanged.
+done when: Grep of `V2View.tsx` finds `SafehouseLinkPlaceholder safehouseID={page.safehouseID}`. Grep finds zero `SafehouseLinkPlaceholder safehouseID={page.pageID}`.
+depends on: none
+open questions: none
+deviations from design: none
+result: Edit placeholder Link uses `page.safehouseID`.
+
 ### T-222: Cover the cards-blank with the hover menu; match the old pair’s size
 status: done
 source: rewrite-ledger/header-blank-sheets.md, 2026-12-13 (cover the glyph; designer answers flush / just the glyph / match)
