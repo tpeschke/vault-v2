@@ -75,7 +75,7 @@
     background: transparent !important;
 }
 
-.v2 .page-shell.blank .page3-contacts > textarea:hover,
+.v2 .page-shell.blank .page3-contacts>textarea:hover,
 .v2 .page-shell.blank .page3-notes:hover {
     background-color: transparent !important;
     background-image: repeating-linear-gradient(to bottom,
@@ -125,21 +125,35 @@
 }
 
 .v2 .safehouse-link-placeholder {
-    display: flex;
-    align-items: center;
     gap: 12px;
     width: 816px;
     max-width: 100%;
     margin: 0 auto 8px;
-    padding: 16px;
     box-sizing: border-box;
-    background: whitesmoke;
-    border: 1px solid #bdbdbd;
+    padding: 0;
 }
 
-.v2 .safehouse-link-placeholder .character-value {
-    margin: 0;
-    font-size: 18px;
+.v2 .safehouse-link-placeholder a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #bdbdbd;
+    padding: 32px 16px
+}
+
+.v2 .safehouse-link-placeholder a>* {
+    font-size: 35px;
+}
+
+.v2 .safehouse-link-placeholder a h1,
+.v2 .safehouse-link-placeholder a i {
+    background: unset;
+    color: black
+}
+
+.v2 .safehouse-link-placeholder a:hover h1,
+.v2 .safehouse-link-placeholder a:hover i {
+    color: #b45f06
 }
 
 .v2 .safehouse-link-picker {

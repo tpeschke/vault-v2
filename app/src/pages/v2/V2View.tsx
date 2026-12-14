@@ -196,7 +196,7 @@ export default function V2View({ setLoading, pathname, blank = false }: Props) {
                                     break
                                 case 5:
                                     if (isEditing) {
-                                        card = <SafehouseLinkPlaceholder name={page.name} />
+                                        card = <SafehouseLinkPlaceholder safehouseID={page.pageID} name={page.name} />
                                     } else if (!isDownloading) {
                                         card = <LinkedSafehouseExpand safehouseID={page.safehouseID} />
                                     } else {
