@@ -8,7 +8,23 @@ const allUsersCharacters = `select o.characterID as id, name, ancestry, class, s
     where p3.characterID = p.characterID
       and p3.pageTypeID = 1
       and p3.id <> p.id
-  ), '{}') as "otherPageType1Names"
+  ), '{}') as "otherPageType1Names",
+  coalesce((
+    select array_agg(coalesce(sh.name, '') order by p5.index)
+    from v2CharacterPages p5
+    join v2Page5SafehouseLink link on link.pageID = p5.id
+    left join lateral (
+      select sp1.name
+      from safehousePages sp
+      join safehousePage1 sp1 on sp1.pageID = sp.id
+      where sp.safehouseID = link.safehouseID
+        and sp.pageTypeID = 1
+      order by sp.index
+      limit 1
+    ) sh on true
+    where p5.characterID = p.characterID
+      and p5.pageTypeID = 5
+  ), '{}') as "linkedSafehouseNames"
 from v2GeneralInfo gi
 join v2CharacterPages p on p.id = gi.pageID
 join v2CharacterOwner o on o.characterID = p.characterID

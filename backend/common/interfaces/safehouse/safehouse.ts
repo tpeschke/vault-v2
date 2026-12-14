@@ -164,6 +164,7 @@ export interface SafehouseHomeInfo {
     id: number,
     name: string,
     otherPageType1Names: string[]
+    linkedCharacterNames?: string[]
 }
 
 export function emptyFunctions(): SafehouseFunctions {

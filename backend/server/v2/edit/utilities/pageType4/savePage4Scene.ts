@@ -11,7 +11,7 @@ where notes.pageID = pages.id
   and pages.pageTypeID = 4
 returning notes.pageID`
 
-const countSheetsSQL = `select id from v2CharacterPages where characterID = $1`
+const countSheetsSQL = `select id from v2CharacterPages where characterID = $1 and pageTypeID between 1 and 4`
 const shiftIndexSQL = `update v2CharacterPages set index = index + 1 where characterID = $1 and index >= $2`
 const insertPageSQL = `insert into v2CharacterPages (index, pageTypeID, characterID) values ($1, 4, $2) returning id`
 const insertNotesSQL = `insert into v2Page4Notes (pageID, scene) values ($1, $2) returning pageID`

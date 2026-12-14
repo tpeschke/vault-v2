@@ -18,6 +18,8 @@ export async function deleteSafehouse(request: DeleteRequest, response: Response
         return
     }
 
+    await query(`delete from v2CharacterPages where id in (select pageID from v2Page5SafehouseLink where safehouseID = $1)`, safehouseID)
+    await query(`delete from v2Page5SafehouseLink where safehouseID = $1`, safehouseID)
     await query(`delete from safehousePage1Functions where pageID in (select id from safehousePages where safehouseID = $1)`, safehouseID)
     await query(`delete from safehousePage1 where pageID in (select id from safehousePages where safehouseID = $1)`, safehouseID)
     await query(`delete from safehousePage2Healing where pageID in (select id from safehousePages where safehouseID = $1)`, safehouseID)

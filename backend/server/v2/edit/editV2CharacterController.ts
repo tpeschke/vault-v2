@@ -8,13 +8,14 @@ import { getCharacterOwnerID } from '../view/assembleV2Character/utilities/owner
 import { getV2Character, ViewRequest } from '../view/viewV2CharacterController'
 import savePages from './utilities/savePages'
 import notesScenesWithinCap from './utilities/pageType4/notesScenesWithinCap'
-import { SHEET_PAGE_CAP_MESSAGE, SHEET_PAGE_MAX } from '@vault/common/interfaces/v2/sheetPageCap'
+import { SHEET_PAGE_CAP_MESSAGE, SHEET_PAGE_MAX, sheetPageCount } from '@vault/common/interfaces/v2/sheetPageCap'
 import { deleteOmittedPages, omittedPageIDs, omittedPagesRemain } from './utilities/deleteOmittedPages'
 
 const countType1PagesSQL = `select id from v2CharacterPages where characterID = $1 and pageTypeID = 1`
 const countType2PagesSQL = `select id from v2CharacterPages where characterID = $1 and pageTypeID = 2`
 const countType3PagesSQL = `select id from v2CharacterPages where characterID = $1 and pageTypeID = 3`
 const countType4PagesSQL = `select id from v2CharacterPages where characterID = $1 and pageTypeID = 4`
+const countType5PagesSQL = `select id from v2CharacterPages where characterID = $1 and pageTypeID = 5`
 
 interface EditRequest extends Request {
     params: {
@@ -51,7 +52,7 @@ export async function editV2Character(request: EditRequest, response: Response) 
     const ownerID = await getCharacterOwnerID(characterID)
 
     if (ownerID === request.user?.id) {
-        if (pages.length > SHEET_PAGE_MAX) {
+        if (sheetPageCount(pages) > SHEET_PAGE_MAX) {
             checkForContentTypeBeforeSending(response, { message: SHEET_PAGE_CAP_MESSAGE })
             return
         }
@@ -59,18 +60,28 @@ export async function editV2Character(request: EditRequest, response: Response) 
             checkForContentTypeBeforeSending(response, { message: "Pages weren't able to be removed" })
             return
         }
+        const linkedSafehouseIDs = pages.filter(page => page.type === 5).map(page => page.type === 5 ? page.safehouseID : 0)
+        if (new Set(linkedSafehouseIDs).size !== linkedSafehouseIDs.length) {
+            checkForContentTypeBeforeSending(response, { message: 'That safehouse is already linked' })
+            return
+        }
         if (!notesScenesWithinCap(pages)) {
             checkForContentTypeBeforeSending(response, { message: 'Notes sheet is limited to 100 MB' })
             return
         }
-        const omittedIDs = await omittedPageIDs(characterID, pages)
-        await savePages(characterID, pages)
-        if (postedTextareaTooLong(pages)) {
+        const postedLinkIDs = linkedSafehouseIDs.filter(id => id > 0)
+        const existingHouses = postedLinkIDs.length
+            ? await query(`select id from safehouses where id = any($1::int[])`, [postedLinkIDs])
+            : []
+        const existingHouseIDs = new Set(existingHouses.map((row: { id: number }) => Number(row.id)))
+        const pagesForSave = pages.filter(page => page.type !== 5 || existingHouseIDs.has(page.safehouseID))
+        const omittedIDs = await omittedPageIDs(characterID, pagesForSave)
+        if (postedTextareaTooLong(pagesForSave)) {
             checkForContentTypeBeforeSending(response, { message: 'Text is too long' })
             return
         }
         try {
-            await savePages(characterID, pages)
+            await savePages(characterID, pagesForSave)
         } catch (error) {
             if (error instanceof TextareaLimitError) {
                 checkForContentTypeBeforeSending(response, { message: 'Text is too long' })
@@ -87,11 +98,13 @@ export async function editV2Character(request: EditRequest, response: Response) 
         const storedType2 = await query(countType2PagesSQL, characterID)
         const storedType3 = await query(countType3PagesSQL, characterID)
         const storedType4 = await query(countType4PagesSQL, characterID)
-        const postedType1 = pages.filter(page => page.type === 1).length
-        const postedType2 = pages.filter(page => page.type === 2).length
-        const postedType3 = pages.filter(page => page.type === 3).length
-        const postedType4 = pages.filter(page => page.type === 4).length
-        if (storedType1.length < postedType1 || storedType2.length < postedType2 || storedType3.length < postedType3 || storedType4.length < postedType4) {
+        const storedType5 = await query(countType5PagesSQL, characterID)
+        const postedType1 = pagesForSave.filter(page => page.type === 1).length
+        const postedType2 = pagesForSave.filter(page => page.type === 2).length
+        const postedType3 = pagesForSave.filter(page => page.type === 3).length
+        const postedType4 = pagesForSave.filter(page => page.type === 4).length
+        const postedType5 = pagesForSave.filter(page => page.type === 5).length
+        if (storedType1.length < postedType1 || storedType2.length < postedType2 || storedType3.length < postedType3 || storedType4.length < postedType4 || storedType5.length < postedType5) {
             checkForContentTypeBeforeSending(response, { message: 'Could not save all sheets' })
             return
         }

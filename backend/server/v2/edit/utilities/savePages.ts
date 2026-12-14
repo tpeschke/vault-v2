@@ -3,6 +3,7 @@ import persistPageType1 from "./persistPageType1"
 import persistPageType2 from "./persistPageType2"
 import persistPageType3 from "./persistPageType3"
 import persistPageType4 from "./persistPageType4"
+import persistPageType5 from "./persistPageType5"
 
 export default async function savePages(characterID: number, pages: PageV2[]): Promise<void> {
     await Promise.all(pages.map((page, arrayIndex) => {
@@ -15,6 +16,8 @@ export default async function savePages(characterID: number, pages: PageV2[]): P
                 return persistPageType3(characterID, page, arrayIndex)
             case 4:
                 return persistPageType4(characterID, page, arrayIndex)
+            case 5:
+                return persistPageType5(characterID, page, arrayIndex)
             default:
                 return Promise.resolve()
         }
