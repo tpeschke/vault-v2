@@ -128,12 +128,14 @@ export default function PageType4({ pageInfo, updates, notesEpoch, ownsThisChara
         if (!card) {
             return
         }
-        const swallow = (event: WheelEvent) => {
-            event.preventDefault()
+        const onWheel = (event: WheelEvent) => {
             event.stopPropagation()
+            if (event.ctrlKey || event.metaKey) {
+                event.preventDefault()
+            }
         }
-        card.addEventListener('wheel', swallow, { capture: true, passive: false })
-        return () => card.removeEventListener('wheel', swallow, true)
+        card.addEventListener('wheel', onWheel, { capture: true, passive: false })
+        return () => card.removeEventListener('wheel', onWheel, true)
     }, [])
 
     const onApi = useCallback((api: ExcalidrawImperativeAPI) => {
