@@ -93,11 +93,17 @@ routing:
     primary: backend/server/v2/edit/
     adjacent:
       - app/src/pages/v2/
+      - app/src/pages/v2/SafehouseLinkPlaceholder.tsx
+      - app/src/pages/v2/SafehouseLinkPicker.tsx
+      - app/src/pages/v2/LinkedSafehouseExpand.tsx
       - app/src/pages/safehouse/
       - app/src/pages/home/components/charactersRowDisplay/
       - app/src/pages/home/components/safehouses/
       - backend/common/interfaces/v2/
+      - backend/common/interfaces/v2/page5/
       - backend/server/v2/view/
+      - backend/server/v2/edit/utilities/persistPageType5.ts
+      - backend/server/v2/backupTables/page5.sql
       - backend/server/controllers/home/v2/getCharacters.ts
       - backend/server/safehouse/list/
       - backend/server/safehouse/delete/

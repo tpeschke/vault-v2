@@ -16,10 +16,12 @@ import {
     addPageType2After as insertPageType2After,
     addPageType3After as insertPageType3After,
     addPageType4After as insertPageType4After,
+    addSafehouseLinkAfter as insertSafehouseLinkAfter,
     movePageToBottom as moveToBottom,
     movePageToTop as moveToTop,
     removePageAt,
     otherPageType1Names,
+    linkedSafehouseNames,
     swapPageWithNext as swapWithNext,
     insertDescription,
     insertEmotion,
@@ -336,6 +338,10 @@ export default function getV2Updates(
             if (!character) { return }
             apply(insertPageType4After(character, afterIndex))
         },
+        addSafehouseLinkAfter: (afterIndex, safehouseID, name) => {
+            if (!character) { return }
+            apply(insertSafehouseLinkAfter(character, afterIndex, safehouseID, name))
+        },
         swapPageWithNext: (index) => {
             if (!character) { return }
             applyReorder(character, swapWithNext(character, index), dispatch, apply)
@@ -378,7 +384,8 @@ function applyReorder(
             class: primaryClass,
             subclass,
             level,
-            otherPageType1Names: otherPageType1Names(applied)
+            otherPageType1Names: otherPageType1Names(applied),
+            linkedSafehouseNames: linkedSafehouseNames(applied)
         },
         index: 1
     }))

@@ -214,7 +214,8 @@ function failureMessage(error: unknown): string {
     return 'Save failed'
 }
 
-export default function safehouseHook(pathname: string, isEditing: boolean, blank: boolean) {
+export default function safehouseHook(pathname: string, isEditing: boolean, blank: boolean, options?: { embedded?: boolean }) {
+    const embedded = !!options?.embedded
     const [safehouse, setSafehouse] = useState<Safehouse | null>(null)
     const [snapshot, setSnapshot] = useState<Safehouse | null>(null)
     const [saving, setSaving] = useState(false)
@@ -252,28 +253,37 @@ export default function safehouseHook(pathname: string, isEditing: boolean, blan
         }
         const safehouseID = Number(pathname.split('/')[2])
         if (!Number.isFinite(safehouseID)) {
-            navigate('/')
+            if (!embedded) {
+                navigate('/')
+            }
             return
         }
         const apply = (data: Safehouse & { message?: string }) => {
             if (!data || data.message || !data.pages) {
-                navigate('/')
+                if (!embedded) {
+                    navigate('/')
+                }
                 return
             }
             capture(data)
         }
+        const onFail = () => {
+            if (!embedded) {
+                navigate('/')
+            }
+        }
         const cached = cache[safehouseID]
         if (cached) {
-            cached.safehouseInfo.then(data => apply(data as Safehouse & { message?: string })).catch(() => navigate('/'))
+            cached.safehouseInfo.then(data => apply(data as Safehouse & { message?: string })).catch(onFail)
             return
         }
         const request = axios.get(safehouseApiURL + '/' + safehouseID).then(({ data }) => {
             apply(data)
             return data as Safehouse
         })
-        request.catch(() => navigate('/'))
+        request.catch(onFail)
         dispatch(cacheSafehouse({ id: safehouseID, safehouseInfo: request }))
-    }, [pathname, blank])
+    }, [pathname, blank, embedded])
 
     function remember(next: Safehouse) {
         safehouseRef.current = next

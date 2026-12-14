@@ -20,8 +20,9 @@ function displayName(name: string) {
 }
 
 function SafehouseRow({ safehouse, onDelete }: { safehouse: SafehouseHomeInfo, onDelete: DeleteSafehouseFunction }) {
-    const { id, name, otherPageType1Names } = safehouse
+    const { id, name, otherPageType1Names, linkedCharacterNames } = safehouse
     const extras = otherPageType1Names ?? []
+    const linkedCharacters = linkedCharacterNames ?? []
     const shown = displayName(name)
     const [confirmDelete, setConfirmDelete] = useState(false)
     const navigate = useNavigate()
@@ -62,6 +63,16 @@ function SafehouseRow({ safehouse, onDelete }: { safehouse: SafehouseHomeInfo, o
                     data-tooltip-content={extras.map(extraName => extraName.trim() ? extraName : 'New Safehouse').join('\n')}
                 >
                     <i className="fa-solid fa-house-heart"></i>
+                </span>
+            ) : (
+                <span></span>
+            )}
+            {linkedCharacters.length > 0 ? (
+                <span
+                    data-tooltip-id="my-tooltip"
+                    data-tooltip-content={linkedCharacters.map(characterName => characterName.trim() ? characterName : 'New Character').join('\n')}
+                >
+                    <i className="fa-solid fa-user"></i>
                 </span>
             ) : (
                 <span></span>

@@ -13,8 +13,11 @@ import PageType4 from './pageTypes/pageType4/PageType4'
 import EditingContext from './contexts/EditingContext'
 import BlankContext from './contexts/BlankContext'
 import Sidebar from './components/sidebar/Sidebar'
+import SafehouseLinkPlaceholder from './SafehouseLinkPlaceholder'
+import SafehouseLinkPicker from './SafehouseLinkPicker'
+import LinkedSafehouseExpand from './LinkedSafehouseExpand'
 import { downloadPages, pdfFileName } from './hooks/utilities/downloadCharacter'
-import { SHEET_PAGE_CAP_MESSAGE, SHEET_PAGE_MAX } from '@vault/common/interfaces/v2/sheetPageCap'
+import { SHEET_PAGE_CAP_MESSAGE, SHEET_PAGE_MAX, sheetPageCount } from '@vault/common/interfaces/v2/sheetPageCap'
 
 interface Props {
     setLoading?: SetLoadingFunction,
@@ -100,19 +103,23 @@ export default function V2View({ setLoading, pathname, blank = false }: Props) {
 
     const [disclosedPageIDs, setDisclosedPageIDs] = useState<number[]>([])
     const [armedDeletePageIDs, setArmedDeletePageIDs] = useState<number[]>([])
+    const [pickingPageID, setPickingPageID] = useState<number | null>(null)
 
     useEffect(() => {
         if (!isEditing) {
             setDisclosedPageIDs(ids => ids.length === 0 ? ids : [])
             setArmedDeletePageIDs(ids => ids.length === 0 ? ids : [])
+            setPickingPageID(null)
         }
     }, [isEditing])
 
     const disclosePage = (pageID: number) => {
+        setPickingPageID(null)
         setDisclosedPageIDs(ids => ids.includes(pageID) ? ids : [...ids, pageID])
     }
 
     const restPage = (pageID: number) => {
+        setPickingPageID(current => current === pageID ? null : current)
         setDisclosedPageIDs(ids => ids.includes(pageID) ? ids.filter(id => id !== pageID) : ids)
     }
 
@@ -169,6 +176,7 @@ export default function V2View({ setLoading, pathname, blank = false }: Props) {
                 <div className="version-two-shell">
                     <div className={`page-shell${blank ? ' blank' : ''} ${isEditing ? 'view-edit' : viewQuickEdit ? 'view-quick-edit' : ''}`}>
                         {character && character.pages.map((page, index) => {
+                            const sheetCount = sheetPageCount(character.pages)
                             let card = <></>
                             const sheetKey = page.type === 4
                                 ? (page.key ?? page.pageID)
@@ -185,6 +193,15 @@ export default function V2View({ setLoading, pathname, blank = false }: Props) {
                                     break
                                 case 4:
                                     card = <PageType4 key={`${page.key ?? page.pageID}:${notesEpoch}`} pageInfo={page} updates={pageType4Updates} notesEpoch={notesEpoch} ownsThisCharacter={character.userInfo.ownsThisCharacter} />
+                                    break
+                                case 5:
+                                    if (isEditing) {
+                                        card = <SafehouseLinkPlaceholder name={page.name} />
+                                    } else if (!isDownloading) {
+                                        card = <LinkedSafehouseExpand safehouseID={page.safehouseID} />
+                                    } else {
+                                        card = <></>
+                                    }
                                     break
                                 default:
                                     return <Fragment key={`${page.type}-${index}`}></Fragment>
@@ -215,22 +232,31 @@ export default function V2View({ setLoading, pathname, blank = false }: Props) {
                                                         onClick={() => disarmDelete(page.pageID)}
                                                     ><i className="fa-solid fa-rotate-left"></i></button>
                                                 </>
+                                            ) : pickingPageID === page.pageID ? (
+                                                <SafehouseLinkPicker
+                                                    excludeIDs={character.pages.filter(candidate => candidate.type === 5).map(candidate => candidate.safehouseID)}
+                                                    onPick={(safehouseID, name) => {
+                                                        pageGutterUpdates.addSafehouseLinkAfter(index, safehouseID, name)
+                                                        restPage(page.pageID)
+                                                    }}
+                                                    onCancel={() => restPage(page.pageID)}
+                                                />
                                             ) : disclosedPageIDs.includes(page.pageID) ? (
                                                 <>
-                                                    {character.pages.length < SHEET_PAGE_MAX &&
+                                                    {sheetCount < SHEET_PAGE_MAX &&
                                                         <h4
                                                             key="page-count"
                                                             className="page-count"
                                                             data-tooltip-id="my-tooltip"
                                                             data-tooltip-content={SHEET_PAGE_CAP_MESSAGE}
-                                                        >{character.pages.length} / {SHEET_PAGE_MAX}</h4>
+                                                        >{sheetCount} / {SHEET_PAGE_MAX}</h4>
                                                     }
                                                     <button
                                                         key="add-main"
                                                         type="button"
                                                         className="bottom-buttons add-page"
                                                         onClick={() => {
-                                                            if (character.pages.length >= SHEET_PAGE_MAX) {
+                                                            if (sheetPageCount(character.pages) >= SHEET_PAGE_MAX) {
                                                                 toast.error(SHEET_PAGE_CAP_MESSAGE)
                                                                 restPage(page.pageID)
                                                                 return
@@ -244,7 +270,7 @@ export default function V2View({ setLoading, pathname, blank = false }: Props) {
                                                         type="button"
                                                         className="bottom-buttons add-page"
                                                         onClick={() => {
-                                                            if (character.pages.length >= SHEET_PAGE_MAX) {
+                                                            if (sheetPageCount(character.pages) >= SHEET_PAGE_MAX) {
                                                                 toast.error(SHEET_PAGE_CAP_MESSAGE)
                                                                 restPage(page.pageID)
                                                                 return
@@ -258,7 +284,7 @@ export default function V2View({ setLoading, pathname, blank = false }: Props) {
                                                         type="button"
                                                         className="bottom-buttons add-page"
                                                         onClick={() => {
-                                                            if (character.pages.length >= SHEET_PAGE_MAX) {
+                                                            if (sheetPageCount(character.pages) >= SHEET_PAGE_MAX) {
                                                                 toast.error(SHEET_PAGE_CAP_MESSAGE)
                                                                 restPage(page.pageID)
                                                                 return
@@ -272,7 +298,7 @@ export default function V2View({ setLoading, pathname, blank = false }: Props) {
                                                         type="button"
                                                         className="bottom-buttons add-page"
                                                         onClick={() => {
-                                                            if (character.pages.length >= SHEET_PAGE_MAX) {
+                                                            if (sheetPageCount(character.pages) >= SHEET_PAGE_MAX) {
                                                                 toast.error(SHEET_PAGE_CAP_MESSAGE)
                                                                 restPage(page.pageID)
                                                                 return
@@ -281,6 +307,16 @@ export default function V2View({ setLoading, pathname, blank = false }: Props) {
                                                             restPage(page.pageID)
                                                         }}
                                                     ><i className="fa-solid fa-plus"></i> Notes</button>
+                                                    {!blank &&
+                                                        <button
+                                                            key="add-safehouse"
+                                                            type="button"
+                                                            className="bottom-buttons add-page"
+                                                            onClick={() => {
+                                                                setPickingPageID(page.pageID)
+                                                            }}
+                                                        ><i className="fa-solid fa-plus"></i> Safehouse</button>
+                                                    }
                                                     <button
                                                         key="rest"
                                                         type="button"
@@ -331,31 +367,14 @@ export default function V2View({ setLoading, pathname, blank = false }: Props) {
                                                             }}
                                                         ><i className="fa-solid fa-down-to-line"></i></button>
                                                     }
-                                                    {character.pages.length >= SHEET_PAGE_MAX ? (
-                                                        <span
-                                                            key="disclose"
-                                                            className="add-page"
-                                                            tabIndex={0}
-                                                            data-tooltip-id="my-tooltip"
-                                                            data-tooltip-content={SHEET_PAGE_CAP_MESSAGE}
-                                                        >
-                                                            <button
-                                                                type="button"
-                                                                className="bottom-buttons"
-                                                                disabled
-                                                                style={{ pointerEvents: 'none' }}
-                                                            ><i className="fa-solid fa-file-circle-plus"></i></button>
-                                                        </span>
-                                                    ) : (
-                                                        <button
-                                                            key="disclose"
-                                                            type="button"
-                                                            className="bottom-buttons add-page"
-                                                            data-tooltip-id="my-tooltip"
-                                                            data-tooltip-content="Click to Add New Pages"
-                                                            onClick={() => disclosePage(page.pageID)}
-                                                        ><i className="fa-solid fa-file-circle-plus"></i></button>
-                                                    )}
+                                                    <button
+                                                        key="disclose"
+                                                        type="button"
+                                                        className="bottom-buttons add-page"
+                                                        data-tooltip-id="my-tooltip"
+                                                        data-tooltip-content="Click to Add New Pages"
+                                                        onClick={() => disclosePage(page.pageID)}
+                                                    ><i className="fa-solid fa-file-circle-plus"></i></button>
                                                     {index === character.pages.findIndex(candidate => candidate.type === 1) ? (
                                                         <button
                                                             key="delete"

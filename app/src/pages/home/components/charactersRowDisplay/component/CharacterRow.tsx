@@ -15,8 +15,9 @@ interface Props {
 }
 
 export default function CharacterRow({ character, deleteCharacter, viewRoute }: Props) {
-    const { id, name, ancestry, class: primaryClass, subclass, level, otherPageType1Names } = character
+    const { id, name, ancestry, class: primaryClass, subclass, level, otherPageType1Names, linkedSafehouseNames } = character
     const extraNames = otherPageType1Names ?? []
+    const linkedNames = linkedSafehouseNames ?? []
 
     const [confirmDelete, setConfirmDelete] = useState(false)
 
@@ -73,6 +74,16 @@ export default function CharacterRow({ character, deleteCharacter, viewRoute }: 
                     data-tooltip-content={extraNames.map(extraName => extraName.trim() ? extraName : 'New Character').join('\n')}
                 >
                     <i className="fa-solid fa-user"></i>
+                </span>
+            ) : (
+                <span></span>
+            )}
+            {linkedNames.length > 0 ? (
+                <span
+                    data-tooltip-id="my-tooltip"
+                    data-tooltip-content={linkedNames.map(linkedName => linkedName.trim() ? linkedName : 'New Safehouse').join('\n')}
+                >
+                    <i className="fa-solid fa-house-heart"></i>
                 </span>
             ) : (
                 <span></span>
