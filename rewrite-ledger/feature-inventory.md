@@ -65,7 +65,7 @@ The list, create, and delete sit in a **Your Safehouses** card on home. View is 
 - Add clan sheet page
 - Delete clan
 
-The list, create, and delete sit in a **Your Clans** card on home, below Safehouses. View is `/c/:clanID`. Blank is `/c/blank` (type 1 only; no General Notes). HTTP is `/api/c`. Page catalog is clan page type 1 (Clan sheet: Clan Name, Capability, Sigil chrome, Gifts, Other Kith, Treasury, Other Kin) and page type 2 (General Notes: Excalidraw). A new clan gets types 1–2. Slot pool is separate; the formula matches the character footer. Glyph `fa-solid fa-flag-swallowtail`. Canonical: `clan.md`. Link to character: `character-clan-link.md`.
+The list, create, and delete sit in a **Your Clans** card on home, below Safehouses. View is `/c/:clanID`. Blank is `/c/blank` (type 1 only; no General Notes). HTTP is `/api/c`. Page catalog is clan page type 1 (Clan sheet: Clan Name, Capability, Sigil Excalidraw modal in Edit, Gifts, Other Kith, Treasury, Other Kin) and page type 2 (General Notes: Excalidraw). A new clan gets types 1–2. Slot pool is separate; the formula matches the character footer. Glyph `fa-solid fa-flag-swallowtail`. Canonical: `clan.md`. Sigil: `clan-sigil.md`. Link to character: `character-clan-link.md`.
 
 ## v1 (ancient)
 

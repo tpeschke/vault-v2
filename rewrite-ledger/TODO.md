@@ -6,6 +6,86 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 
 ## Active
 
+### T-261: Clan Sigil schema, payload, assemble
+status: proposed
+source: rewrite-ledger/clan-sigil.md, 2026-12-16 (Design answers 1–3, 11)
+why: Sigil needs a Notes-shaped `sigil` text column and `ClanPage1.sigil` end-to-end before UI can persist.
+scope: `backend/common/interfaces/clan/clan.ts` (`ClanPage1`, `emptyPage1`); `backend/server/clan/clan.sql`; unindexed `backend/server/db/ensureSchema.ts` (`ensureClanTables`); `backend/server/clan/view/viewClan.ts` (`assemblePage1`); `backend/server/clan/add/addClan.ts` only if the insert lists columns. Owner: `clan-sigil.md`. Do not add a field-POST attribute. Do not edit Notes tables.
+steps:
+1. Add `sigil: string` to `ClanPage1`; `emptyPage1` sets `sigil: ''`.
+2. `clan.sql` and `ensureClanTables` create/table body include `sigil text not null default ''`. Also `alter table clanPage1 add column if not exists sigil text not null default ''` so existing DBs gain the column.
+3. `assemblePage1` selects and returns `sigil` (missing/non-string → `''`).
+4. Create path: new `clanPage1` rows get default `''` (explicit insert column only if the statement lists columns without defaults).
+done when: Grep of `clan.ts` finds `sigil` on `ClanPage1` and `emptyPage1`. Grep of `clan.sql` and `ensureSchema.ts` finds `sigil`. Grep of `viewClan.ts` finds `sigil` in the page-1 select/return. Backend tsc 0 or only pre-existing. `rg "clanSigil|sigilScene" backend app` is 0 (name is `sigil`).
+depends on: none
+open questions: none
+deviations from design: none
+result:
+
+### T-262: Clan full Save writes and caps Sigil
+status: proposed
+source: rewrite-ledger/clan-sigil.md, 2026-12-16 (answers 1–3)
+why: Modal edits stay local until sheet Save; Save must persist and refuse over-cap/unreadable scenes.
+scope: `backend/server/clan/edit/editClan.ts` (`readPage1`, `writeHeader`, pre-write cap gate). Owner: `clan-sigil.md`. Cap constant `NOTES_SCENE_MAX_BYTES` from `notesScene.ts`. Do not add `/field` handling for sigil. Do not change Notes stroke path.
+steps:
+1. `readPage1` requires `typeof page.sigil === 'string'`; include `sigil` on the posted page-1 shape.
+2. Before page writes, if any type-1 `sigil` is over `NOTES_SCENE_MAX_BYTES` UTF-8 or non-empty and not readable Notes-shaped JSON, respond `{ message: 'Sigil is limited to 100 MB' }` with no `pages` key and write nothing (mirror Notes full-Save gate / `clanNotesScenesWithinCap` pattern).
+3. `writeHeader` upsert includes `sigil` (insert + `on conflict` update).
+4. `''` and shrinks succeed.
+done when: Grep of `editClan.ts` finds `sigil` in read/write and the exact refusal message `Sigil is limited to 100 MB`. Grep finds `NOTES_SCENE_MAX_BYTES`. Grep of `editClanField.ts` for `sigil` is 0. Backend tsc 0 or only pre-existing.
+depends on: T-261
+open questions: none
+deviations from design: none
+result:
+
+### T-263: Sigil Edit teal, preview box, modal shell
+status: proposed
+source: rewrite-ledger/clan-sigil.md, 2026-12-16 (answers 4, 7–10)
+why: Edit-only clickable teal box and Cancel/Save modal host before wiring Excalidraw.
+scope: `app/src/pages/clan/PageTypeClan.tsx`; `PageTypeClan.css`; `clanHook.tsx` (`setSigil`); new modal component under `app/src/pages/clan/` (e.g. `ClanSigilModal.tsx`). Owner: `clan-sigil.md`. Do not field-POST. Do not open outside `.view-edit`. Blank stays inert.
+steps:
+1. Hook: `setSigil(pageID, value: string)` updates that page-1 `sigil` locally only.
+2. `.clan-sigil-box` under `.view-edit` (not blank): button/control, solid teal `rgba(173, 216, 230)`, pointer, click opens modal. Non-edit / blank: not a control; white empty box.
+3. When a preview `img` exists, keep a teal wash over it in Edit (gradient or overlay), not teal-only-when-empty.
+4. Modal: dialog with **Cancel** / **Save**, large board area (~min(90vw, 900px) × ~min(80vh, 700px) or equivalent). Cancel closes without calling `setSigil`. Save may no-op until T-264 wires the scene; shell must exist.
+5. Remove `aria-hidden` from the interactive sigil chrome; keep accessible name (e.g. Sigil).
+done when: Grep of `PageTypeClan.css` finds `.view-edit` teal on `.clan-sigil-box`. Grep of clan slice finds Cancel and Save on the modal and `setSigil` in the hook. Grep of `clanHook` / field POST helpers for a sigil attribute is 0. App tsc 0 or only missing `frontend-config`.
+depends on: T-261
+open questions: none
+deviations from design: none
+result:
+
+### T-264: Sigil Excalidraw modal — lockdown, frame, crop Save, preview
+status: proposed
+source: rewrite-ledger/clan-sigil.md, 2026-12-16 (answers 1, 5–6, 8); `page4-view.md`
+why: Modal must match Notes lockdown, seed a locked dashed frame, and commit a frame-cropped scene locally with a sheet preview.
+scope: `app/src/pages/clan/` Sigil modal + `PageTypeClan.tsx` preview; reuse `@excalidraw/excalidraw@0.18.1` and Notes UIOptions/zoom/pan/wheel patterns from `PageType4.tsx` (import helpers or mirror; do not fork Notes into a second full-page board; do not add `shared/`). Owner: `clan-sigil.md`. Cap `NOTES_SCENE_MAX_BYTES`.
+steps:
+1. Mount Excalidraw in the modal with Notes lockdown: zoom 1; pan lock; wheel rules; `UIOptions.canvasActions` load/export/save/image false; `aiEnabled` false; no WelcomeScreen/MainMenu; hover toolbar/undo/help; hide `.zoom-actions`. No `ui` / `setViewport`.
+2. On open: load `page.sigil` via the same read rules as Notes; ensure a stable-id dashed `frame` with `locked: true` and width/height = live `.clan-sigil-box` client size. Re-force lock/size if altered. Drawing outside allowed.
+3. Save: build persisted JSON like Notes (`elements` without `isDeleted`, referenced `files` only). If only the guide frame remains, set `sigil` to `''`. If UTF-8 length > `NOTES_SCENE_MAX_BYTES`, toast and keep modal open. Else `setSigil`, refresh preview, close.
+4. Preview: from stored `sigil`, export a frame crop to an `img` inside `.clan-sigil-box` (prefer 0.18.1 frame export API if present; else crop to frame bounds). Empty `sigil` → no img / white box (do not show the dashed frame on the sheet). Verify export API against installed 0.18.1; do not upgrade the package.
+5. Clear path is deleting drawable objects then Save (no separate Clear control).
+done when: Grep of the Sigil modal finds Notes-like `UIOptions` / zoom lock / `locked` frame / `NOTES_SCENE_MAX_BYTES`. Grep finds no field POST for sigil. In browser: Edit → open → draw inside frame → Save → box shows art with teal wash → sheet Save → reload retains; Cancel discards; content only outside the frame does not appear in the box. App tsc 0 or only missing `frontend-config`.
+depends on: T-262, T-263
+open questions: none
+deviations from design: none
+result:
+
+### T-265: Clan PDF paints Sigil preview
+status: proposed
+source: rewrite-ledger/clan-sigil.md, 2026-12-16
+why: Letter download must show the Sigil art, not an empty box.
+scope: `app/src/pages/clan/downloadClan.ts` only. Owner: `clan-sigil.md`. Do not edit `downloadCharacter.ts` / `downloadSafehouse.ts`.
+steps:
+1. Ensure the live `.clan-sigil-box` preview `img` (or canvas) survives into the html2pdf clone, or bake it the way Notes canvases are pinned if the cloner drops it.
+2. Empty sigil stays an empty box. Do not invent a dashed frame in the PDF.
+done when: Grep of `downloadClan.ts` finds handling for `.clan-sigil-box` or its preview `img`. App tsc 0 or only missing `frontend-config`. Browser: a clan with a saved Sigil downloads a PDF page where that art is visible in the Sigil square.
+depends on: T-264
+open questions: none
+deviations from design: none
+result:
+
 ### T-259: Raise clan list/treasury caps to blank line counts
 status: done
 source: rewrite-ledger/clan.md; Design 2026-12-16 blank PDF (answer: raise to blank; pitch/gap/borders stay vault)
