@@ -6,6 +6,51 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 
 ## Active
 
+### T-256: Clan header one band (Name + smaller Capability)
+status: proposed
+source: rewrite-ledger/clan.md; Design 2026-12-16 sheet chrome (answers: Capability label 10px; flex ~2:1)
+why: Execute stacked Clan Name and Capability; blank and clan.md require one band with Capability much smaller.
+scope: `app/src/pages/clan/PageTypeClan.tsx`; `PageTypeClan.css` (`.clan-header`, `.clan-header-line`). Owner: `clan.md`. Do not change play-time vs Save-only behavior or field POSTs.
+steps:
+1. Put **Clan Name** and **Capability** on one row (`safehouse-header-line` pattern: flex row of two labels). Flex ~**2:1** Name:Capability.
+2. Labels: oldClaude; Clan Name **13px**; Capability **10px**. Values stay underlined `character-value` (name: `p` view / `input` edit; Capability: always `input`).
+3. Remove the stacked two-line `.clan-header` column layout.
+done when: Grep of `PageTypeClan.tsx` finds Clan Name and Capability in one header row (not two sequential full-width `clan-header-line` blocks as the only structure). Grep of `PageTypeClan.css` finds Capability label ~10px and a ~2:1 flex (or equivalent grid) on the header band. App tsc only missing `frontend-config` or 0.
+depends on: none
+open questions: none
+deviations from design: none
+result:
+
+### T-257: Clan section h1 bars and Sigil→Kith gap
+status: proposed
+source: rewrite-ledger/clan.md; Design 2026-12-16 (answer: gap = one row pitch 17.38px)
+why: Custom bar divs drifted from `.v2 h1` size/justification; Sigil sat flush on Other Kith so both titles read as one black block.
+scope: `app/src/pages/clan/PageTypeClan.tsx`; `ClanGiftList.tsx`; `ClanNameList.tsx`; `PageTypeClan.css` (`.clan-sigil*`, `.clan-section-bar`, grid gaps). Owner: `clan.md`. Do not implement Sigil upload/store.
+steps:
+1. Replace `.clan-section-bar` / `.clan-sigil-bar` with real `<h1>` (HamletOrNot via global + `.v2 h1`). **SIGIL** centered. **GIFTS** / **…BECAUSE**: dual-`h1` row like Relationships. **OTHER KITH**, **TREASURY**, **OTHER KIN**: single `h1`.
+2. Keep empty sigil square flush above the SIGIL `h1`. Add **17.38px** white space below that bar before Other Kith (margin or grid gap). Do not merge the two bars.
+3. Delete unused custom bar skins that set `#000` / fixed 24px / `space-between` in place of `.v2 h1`.
+done when: Grep of clan page components finds `<h1>` for GIFTS, SIGIL, OTHER KITH, TREASURY, OTHER KIN and finds no `.clan-section-bar` / `.clan-sigil-bar` class usage. Grep of `PageTypeClan.css` finds `17.38px` gap/margin under Sigil before Other Kith. App tsc only missing `frontend-config` or 0.
+depends on: none
+open questions: none
+deviations from design: none
+result:
+
+### T-258: Clan input island and Quick Edit / Edit washes
+status: proposed
+source: rewrite-ledger/clan.md; Design 2026-12-16; `quick-view-inputs.md` / Relationships / Contacts zebra wash
+why: List inputs used transparent backgrounds and non-island padding, so Quick Edit teal failed; treasury zebra blocked wash.
+scope: `app/src/pages/clan/PageTypeClan.css` (and TS only if a class is required for wash). Owner: `clan.md`. Do not change persist attributes or caps.
+steps:
+1. Gift / kith / kin inputs: Relationships/Functions island — `padding: 2px 1px`, `border-box`, `background-clip: content-box`; remove overrides that force `background: transparent` without wash rules.
+2. Under `.view-quick-edit` and `.view-edit`, play-time Capability / gift / because / kith / kin inputs take app teal (global or explicit). Even zebra rows in Edit may use Relationships mid-teal `rgb(159, 199, 212)` if needed for parity.
+3. Treasury textarea: Contacts-style teal-over-zebra wash for `.view-quick-edit` and `.view-edit` (and hover). Blank `.blank` stays no wash.
+done when: Grep of `PageTypeClan.css` finds no bare `background: transparent` on gift/kith/kin inputs without a `.view-quick-edit` / `.view-edit` wash rule, and finds teal wash rules covering capability/lists/treasury (or relies on global `.view-quick-edit input` with no local kill). Grep finds `2px 1px` (or Relationships-equivalent island) on list inputs. App tsc only missing `frontend-config` or 0.
+depends on: none
+open questions: none
+deviations from design: none
+result:
+
 ### T-234: Clan page-type-1 contract and interfaces
 status: done
 source: rewrite-ledger/clan.md, Design 2026-12-16 (designer answers 1–14)
