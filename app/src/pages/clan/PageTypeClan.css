@@ -2,10 +2,11 @@
     --clan-gift-columns: minmax(0, 59fr) minmax(0, 41fr);
     display: grid;
     grid-template-columns: minmax(0, 1fr) 229px;
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto auto;
     column-gap: 15px;
     row-gap: 0;
-    overflow: hidden;
+    /* Letter overflow is recorded, not clipped away (v2-page-type / safehouse). */
+    overflow: visible;
 }
 
 .clan-header {
@@ -38,17 +39,18 @@
     column-gap: 8px;
 }
 
-.clan-header-name strong,
-.clan-header-capability strong {
+.v2 .clan-header-name strong,
+.v2 .clan-header-capability strong {
     font-family: 'oldClaude';
     text-transform: uppercase;
 }
 
-.clan-header-name strong {
+/* Beat .v2 strong { font-size: 14px } in View.css */
+.v2 .clan-header-name strong {
     font-size: 18px;
 }
 
-.clan-header-capability strong {
+.v2 .clan-header-capability strong {
     font-size: 10px;
 }
 
@@ -140,6 +142,15 @@
     column-gap: 0;
 }
 
+.clan-name-row {
+    display: block;
+}
+
+.clan-list-pad {
+    display: block;
+    width: 100%;
+}
+
 .clan-gift-row,
 .clan-name-row,
 .clan-list-pad {
@@ -148,9 +159,10 @@
     box-sizing: border-box;
 }
 
-.clan-gift-row:nth-child(even),
-.clan-name-row:nth-child(even),
-.clan-list-pad:nth-child(even) {
+.clan-gift-list > .clan-gift-row:nth-child(even),
+.clan-name-list > .clan-name-row:nth-child(even),
+.clan-gift-list > .clan-list-pad:nth-child(even),
+.clan-name-list > .clan-list-pad:nth-child(even) {
     background: #f3f3f3;
 }
 
@@ -163,6 +175,7 @@
     padding: 2px 1px;
     font-size: 15px;
     line-height: 1.2;
+    background-clip: content-box;
 }
 
 .clan-gift-row input.character-value,
@@ -172,6 +185,8 @@
     min-height: 0;
     font-size: 15px;
     line-height: 1.2;
+    background: transparent;
+    background-clip: content-box;
 }
 
 .clan-gift-row > *:first-child {
@@ -208,26 +223,35 @@
     background-attachment: local;
 }
 
+.v2 .view-quick-edit .clan-gift-list input,
+.v2 .view-quick-edit .clan-name-list input,
+.v2 .view-edit .clan-gift-list input,
+.v2 .view-edit .clan-name-list input {
+    background: rgba(173, 216, 230) !important;
+    background-clip: content-box !important;
+}
+
+.v2 .view-quick-edit .clan-gift-list input:hover,
+.v2 .view-quick-edit .clan-name-list input:hover,
+.v2 .view-edit .clan-gift-list input:hover,
+.v2 .view-edit .clan-name-list input:hover {
+    background: rgb(145, 181, 194) !important;
+    background-clip: content-box !important;
+}
+
 .v2 .view-edit .clan-gift-list > .clan-gift-row:nth-child(even) input,
-.v2 .view-edit .clan-name-list > .clan-name-row:nth-child(even) input {
+.v2 .view-edit .clan-name-list > .clan-name-row:nth-child(even) input,
+.v2 .view-quick-edit .clan-gift-list > .clan-gift-row:nth-child(even) input,
+.v2 .view-quick-edit .clan-name-list > .clan-name-row:nth-child(even) input {
     background: rgb(159, 199, 212) !important;
     background-clip: content-box !important;
 }
 
 .v2 .view-edit .clan-gift-list > .clan-gift-row:nth-child(even) input:hover,
-.v2 .view-edit .clan-name-list > .clan-name-row:nth-child(even) input:hover {
+.v2 .view-edit .clan-name-list > .clan-name-row:nth-child(even) input:hover,
+.v2 .view-quick-edit .clan-gift-list > .clan-gift-row:nth-child(even) input:hover,
+.v2 .view-quick-edit .clan-name-list > .clan-name-row:nth-child(even) input:hover {
     background: rgb(145, 181, 194) !important;
-    background-clip: content-box !important;
-}
-
-.v2 .view-edit .clan-gift-list input,
-.v2 .view-edit .clan-gift-list input:hover,
-.v2 .view-edit .clan-name-list input,
-.v2 .view-edit .clan-name-list input:hover,
-.v2 .view-quick-edit .clan-gift-list input,
-.v2 .view-quick-edit .clan-gift-list input:hover,
-.v2 .view-quick-edit .clan-name-list input,
-.v2 .view-quick-edit .clan-name-list input:hover {
     background-clip: content-box !important;
 }
 
