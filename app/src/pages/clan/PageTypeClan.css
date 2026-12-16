@@ -1,0 +1,171 @@
+.page-type-clan {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 220px;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    column-gap: 15px;
+    row-gap: 0;
+    overflow: hidden;
+}
+
+.clan-header {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.clan-header-line {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: end;
+    column-gap: 8px;
+}
+
+.clan-header-line strong {
+    font-family: 'oldClaude';
+    font-size: 13px;
+    text-transform: uppercase;
+}
+
+.clan-header-line .character-value {
+    display: block;
+    width: 100%;
+    border-bottom: 1px solid black;
+    min-height: 17.38px;
+    margin: 0;
+}
+
+.clan-sigil {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    display: flex;
+    flex-direction: column;
+    align-self: start;
+}
+
+.clan-sigil-box {
+    width: 100%;
+    aspect-ratio: 1;
+    border: 1px solid #323232;
+    background: #fff;
+}
+
+.clan-sigil-bar,
+.clan-section-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #000;
+    color: #fff;
+    height: 24px;
+    padding: 0 8px;
+    font-family: 'HamletOrNot', serif;
+    font-size: 16px;
+    text-transform: uppercase;
+}
+
+.clan-gifts {
+    grid-column: 1;
+    grid-row: 2 / span 2;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.clan-kith {
+    grid-column: 2;
+    grid-row: 3;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.clan-bottom {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 15px;
+    margin-top: 8px;
+}
+
+.clan-treasury,
+.clan-kin {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.clan-gift-headers,
+.clan-gift-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 0;
+}
+
+.clan-gift-headers > span,
+.clan-list-headers > span {
+    font-family: 'oldClaude';
+    font-size: 12px;
+    padding: 0 6px;
+}
+
+.clan-gift-row,
+.clan-name-row,
+.clan-list-pad {
+    height: 17.38px;
+    min-height: 17.38px;
+}
+
+.clan-gift-row:nth-child(even),
+.clan-name-row:nth-child(even),
+.clan-list-pad:nth-child(even) {
+    background: #f3f3f3;
+}
+
+.clan-gift-row input,
+.clan-name-row input {
+    width: 100%;
+    height: 17.38px;
+    border: none;
+    background: transparent;
+    padding: 0 6px;
+    font-size: 15px;
+    line-height: 1.2;
+}
+
+.clan-gift-row > *:first-child,
+.clan-gift-headers > *:first-child {
+    border-right: 1px solid #bdbdbd;
+}
+
+.clan-name-list,
+.clan-gift-list {
+    border: 1px solid #bdbdbd;
+    border-top: none;
+}
+
+.clan-treasury textarea.character-value {
+    width: 100%;
+    min-height: calc(10 * 17.38px);
+    max-height: calc(10 * 17.38px);
+    height: calc(10 * 17.38px);
+    resize: none;
+    overflow: hidden;
+    border: 1px solid #bdbdbd;
+    border-top: none;
+    margin: 0;
+    padding: 0 6px;
+    font-size: 15px;
+    line-height: 17.38px;
+    background-image: repeating-linear-gradient(
+        to bottom,
+        #fff 0,
+        #fff 17.38px,
+        #f3f3f3 17.38px,
+        #f3f3f3 34.76px
+    );
+    background-attachment: local;
+}
