@@ -2,12 +2,20 @@ import axios from 'axios'
 import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
+import { toast } from 'react-toastify'
 import { ClanHomeInfo } from '@vault/common/interfaces/clan/clan'
 import { clanApiURL } from '../frontend-config'
 import { isUserLoggedOn } from '../redux/slices/userSlice'
 import { cacheClans } from '../redux/slices/usersCharactersSlice'
 
 export type DeleteClanFunction = (clanID: number) => void
+
+function failureMessage(data: unknown, fallback: string) {
+    if (data && typeof data === 'object' && typeof (data as { message?: unknown }).message === 'string') {
+        return (data as { message: string }).message
+    }
+    return fallback
+}
 
 export default function UsersClansHook(pathname?: string) {
     const [clans, setClans] = useState<ClanHomeInfo[] | null>(null)
@@ -28,8 +36,12 @@ export default function UsersClansHook(pathname?: string) {
             const list = Array.isArray(data) ? data : []
             setClans(list)
             dispatch(cacheClans(list))
+        }).catch(() => {
+            setClans([])
+            dispatch(cacheClans([]))
+            toast.error('Could not load Clans. Is the server running the clan routes?')
         })
-    }, [pathname, loggedIn, cached, dispatch])
+    }, [pathname, loggedIn])
 
     function deleteClan(clanID: number) {
         const current = clans ?? cached ?? []
@@ -40,16 +52,24 @@ export default function UsersClansHook(pathname?: string) {
     }
 
     async function addClan() {
+        const previous = clans ?? cached ?? []
         setClans(null)
         dispatch(cacheClans(null))
         window.scrollTo(0, 0)
-        const { data } = await axios.post(clanApiURL)
-        if (typeof data === 'number' && data > 0) {
-            navigate(`/c/${data}`)
-            return
+        try {
+            const { data } = await axios.post(clanApiURL)
+            const id = typeof data === 'number' ? data : Number(data)
+            if (Number.isFinite(id) && id > 0) {
+                navigate(`/c/${id}`)
+                return
+            }
+            toast.error(failureMessage(data, 'Could not add a Clan'))
+        } catch (error) {
+            const fromBody = axios.isAxiosError(error) ? error.response?.data : undefined
+            toast.error(failureMessage(fromBody, 'Could not add a Clan'))
         }
-        setClans(cached)
-        dispatch(cacheClans(cached))
+        setClans(previous)
+        dispatch(cacheClans(previous))
     }
 
     return {
