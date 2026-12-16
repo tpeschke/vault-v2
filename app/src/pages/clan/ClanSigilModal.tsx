@@ -6,6 +6,7 @@ import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'react-toastify'
 import {
+    findSigilFrame,
     persistedSigilScene,
     readSigilScene,
     SIGIL_OVER_CAP_MESSAGE,
@@ -61,6 +62,8 @@ export default function ClanSigilModal({ scene, frameSize, onCancel, onSave }: P
     const frameSizeRef = useRef(frameSize)
     frameSizeRef.current = frameSize
     const enforcingRef = useRef(false)
+    const centeredRef = useRef(false)
+    const centeringRef = useRef(false)
 
     useEffect(() => {
         const board = boardRef.current
@@ -79,6 +82,34 @@ export default function ClanSigilModal({ scene, frameSize, onCancel, onSave }: P
 
     const onApi = useCallback((api: ExcalidrawImperativeAPI) => {
         apiRef.current = api
+        if (centeredRef.current) {
+            return
+        }
+        const frame = findSigilFrame(api.getSceneElements())
+        if (!frame) {
+            lockRef.current = { scrollX: 0, scrollY: 0, captured: true }
+            centeredRef.current = true
+            return
+        }
+        // Center the guide frame in the viewport; do not change zoom (no fit opts).
+        centeringRef.current = true
+        api.scrollToContent(frame)
+        const state = api.getAppState()
+        const scrollX = state.scrollX
+        const scrollY = state.scrollY
+        lockRef.current = { scrollX, scrollY, captured: true }
+        centeringRef.current = false
+        centeredRef.current = true
+        if (Math.abs(state.zoom.value - 1) > ZOOM_EPSILON) {
+            api.updateScene({
+                appState: {
+                    zoom: zoomOne(),
+                    scrollX,
+                    scrollY
+                },
+                captureUpdate: CaptureUpdateAction.NEVER
+            })
+        }
     }, [])
 
     const enforceGuide = useCallback((elements: readonly ExcalidrawElement[], files: BinaryFiles) => {
@@ -119,7 +150,7 @@ export default function ClanSigilModal({ scene, frameSize, onCancel, onSave }: P
 
     const onScrollChange = useCallback((scrollX: number, scrollY: number, zoom: { value: number }) => {
         const api = apiRef.current
-        if (!api) {
+        if (!api || centeringRef.current) {
             return
         }
         const lock = lockRef.current

@@ -7,7 +7,7 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 ## Active
 
 ### T-266: Center Sigil guide frame in the modal viewport
-status: proposed
+status: done
 source: rewrite-ledger/clan-sigil.md, 2026-12-16 (Design: viewport center; designer: viewpoint → viewport)
 why: The locked dashed frame sits at scene (0,0) with pan locked to scroll (0,0), so it appears top-left in the modal instead of centered.
 scope: `app/src/pages/clan/ClanSigilModal.tsx` only (pan lock / API ready). Owner: `clan-sigil.md`. Do not change `withGuideFrame` scene `x`/`y`. Do not change store, preview crop, or PDF. Do not upgrade Excalidraw.
@@ -19,7 +19,7 @@ done when: Grep of `ClanSigilModal.tsx` finds `scrollToContent` and does not add
 depends on: none
 open questions: none
 deviations from design: none
-result:
+result: On API ready, `scrollToContent(frame)` then pan-lock from `getAppState()`; zoom forced to 1 if needed. Frame scene origin unchanged.
 
 ### T-261: Clan Sigil schema, payload, assemble
 status: done
