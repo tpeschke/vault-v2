@@ -6,6 +6,20 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 
 ## Active
 
+### T-270: Disable Sigil modal frame clip; keep Frame label
+status: done
+source: rewrite-ledger/clan-sigil.md, 2026-12-16 (Design: always-visible strokes; Frame label OK)
+why: Excalidraw clips frame children; strokes drawn inside the guide disappear outside the square while non-children stay visible.
+scope: `app/src/pages/clan/ClanSigilModal.tsx` only. Owner: `clan-sigil.md`. Do not change sheet preview / `exportingFrame` crop. Do not force `frameId` membership. Do not hide the Frame name.
+steps:
+1. Set `appState.frameRendering` to `{ enabled: true, name: true, outline: true, clip: false }` in `initialData` and re-assert on the post-frame `updateScene` center path.
+2. Leave export / preview crop unchanged.
+done when: Grep of `ClanSigilModal.tsx` finds `frameRendering` with `clip: false` and `name: true`. Grep of `clanSigilScene.ts` / export still uses frame crop. App tsc 0 or only missing `frontend-config`. Browser: strokes that cross the guide edge stay fully visible in the modal.
+depends on: none
+open questions: none
+deviations from design: none
+result: `SIGIL_FRAME_RENDERING` with `clip: false`, `name: true` in initialData and center `updateScene`.
+
 ### T-269: Mount Sigil board-measured; wait for guide frame before center
 status: done
 source: rewrite-ledger/clan-sigil.md, 2026-12-16 (Design: still top-left after T-268; constructor API before initialData)

@@ -39,6 +39,14 @@ function zoomOne() {
     return { value: 1 as NormalizedZoomValue }
 }
 
+/** Guide frame visible with label; children not clipped in the modal (sheet still crops). */
+const SIGIL_FRAME_RENDERING = {
+    enabled: true,
+    name: true,
+    outline: true,
+    clip: false
+} as const
+
 /** Excalidraw `centerScrollOn` at zoom 1 with no canvas offsets (0.18.1 scene/scroll). */
 function scrollToCenterFrame(
     frame: { x: number; y: number; width: number; height: number },
@@ -95,7 +103,8 @@ export default function ClanSigilModal({ scene, frameSize, onCancel, onSave }: P
             appState: {
                 zoom: zoomOne(),
                 scrollX: centerScroll.scrollX,
-                scrollY: centerScroll.scrollY
+                scrollY: centerScroll.scrollY,
+                frameRendering: { ...SIGIL_FRAME_RENDERING }
             }
         }
     }, [boardSize, loaded, centerScroll])
@@ -176,7 +185,8 @@ export default function ClanSigilModal({ scene, frameSize, onCancel, onSave }: P
             appState: {
                 zoom: zoomOne(),
                 scrollX,
-                scrollY
+                scrollY,
+                frameRendering: { ...SIGIL_FRAME_RENDERING }
             },
             captureUpdate: CaptureUpdateAction.NEVER
         })
