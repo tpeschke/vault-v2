@@ -173,6 +173,17 @@ export default function clanHook(pathname: string, isEditing: boolean, blank: bo
         return !blank && !isEditing && !!current?.ownsThisClan && pageID > 0 && !!current
     }
 
+    function cacheLive() {
+        const current = clanRef.current
+        if (!current || !(current.id > 0)) {
+            return
+        }
+        dispatch(cacheClan({
+            id: current.id,
+            clanInfo: Promise.resolve(structuredClone(current))
+        }))
+    }
+
     async function postField(pageID: number, attribute: ClanFieldAttribute, value: unknown): Promise<{ success?: boolean, id?: number, message?: string } | null> {
         const current = clanRef.current
         if (!current || !canPersist(pageID)) {
@@ -185,6 +196,7 @@ export default function clanHook(pathname: string, isEditing: boolean, blank: bo
                 toast.error(typeof data?.message === 'string' ? data.message : 'Save failed')
                 return data
             }
+            cacheLive()
             return data
         } catch (error) {
             toast.error(failureMessage(error))
@@ -199,7 +211,17 @@ export default function clanHook(pathname: string, isEditing: boolean, blank: bo
     }
 
     function setCapability(pageID: number, value: string) {
-        write(current => mapPage1(current, pageID, page => ({ ...page, capability: value })))
+        if (isEditing) {
+            write(current => mapPage1(current, pageID, page => ({ ...page, capability: value })))
+            return
+        }
+        const current = clanRef.current
+        if (!current) {
+            return
+        }
+        const next = mapPage1(current, pageID, page => ({ ...page, capability: value }))
+        clanRef.current = next
+        setClan(next)
     }
 
     function setSigil(pageID: number, value: string) {
@@ -207,7 +229,25 @@ export default function clanHook(pathname: string, isEditing: boolean, blank: bo
     }
 
     function blurCapability(pageID: number, value: string) {
-        void postField(pageID, 'clanCapability', value)
+        if (!canPersist(pageID)) {
+            return
+        }
+        const snapPage = snapshotRef.current?.pages.find((page): page is ClanPage1 => page.type === 1 && page.pageID === pageID)
+        if (snapPage && snapPage.capability === value) {
+            return
+        }
+        void postField(pageID, 'clanCapability', value).then(data => {
+            if (!data?.success) {
+                return
+            }
+            const snap = snapshotRef.current
+            if (!snap) {
+                return
+            }
+            const patched = mapPage1(snap, pageID, page => ({ ...page, capability: value }))
+            snapshotRef.current = patched
+            setSnapshot(patched)
+        })
     }
 
     function commitGift(pageID: number, index: number, next: ClanGiftRow) {
@@ -428,6 +468,7 @@ export default function clanHook(pathname: string, isEditing: boolean, blank: bo
                             : page)
                     }))
                 }
+                cacheLive()
             })
             .catch(() => toast.error(NOTES_STROKE_NO_RESPONSE))
             .finally(() => setInFlight(count => count - 1))
@@ -459,6 +500,7 @@ export default function clanHook(pathname: string, isEditing: boolean, blank: bo
             setClan(next)
             setSnapshot(structuredClone(next))
             setNotesEpoch(value => value + 1)
+            cacheLive()
             return true
         } catch (error) {
             toast.error(failureMessage(error))

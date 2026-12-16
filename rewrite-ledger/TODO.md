@@ -6,6 +6,37 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 
 ## Active
 
+### T-273: Clan field-POST and Save cache write-through (safehouse-shaped)
+status: done
+source: rewrite-ledger/clan.md; Design 2026-12-16 Capability quick-edit (answers: safehouse-shaped cache for all field POSTs)
+why: Clan `postField` and full Save never `cacheClan`, so hover-preload / revisit can restore the first GET and play-time Capability (and every other field POST) looks like it did not stick.
+scope: `app/src/pages/clan/clanHook.tsx` (`postField`, `save`, new `cacheLive` helper). Owner: `clan.md`. Mirror `safehouseHook` `cacheLive` / Save `cacheSafehouse`. Do not change field attributes, allowlists, or UI. Do not add `features/`.
+steps:
+1. Add `cacheLive()` that, when live `clan.id > 0`, dispatches `cacheClan({ id, clanInfo: Promise.resolve(structuredClone(live)) })`.
+2. Call `cacheLive()` after a successful `postField` response (`data.success`), for every attribute (including notes mint paths that already succeed through this helper or an equivalent success branch).
+3. After a successful full `save` that replaces live + snapshot from the response, also `cacheLive()` (or the same `cacheClan` + `Promise.resolve` clone of that response).
+done when: Grep of `clanHook.tsx` finds `cacheLive` (or equivalent) called from successful `postField` and successful `save`. Grep finds no other clan field-POST success path that omits cache write-through. App tsc 0 or only missing `frontend-config`.
+depends on: none
+open questions: none
+deviations from design: none
+result: `cacheLive` on successful `postField`, `persistNotesScene`, and full `save`. App tsc only missing `frontend-config` / `server-config`.
+
+### T-274: Capability blur skip-if-matches snapshot
+status: done
+source: rewrite-ledger/clan.md; Design 2026-12-16 Capability quick-edit (answers: skip if matches; keep always-input play-time)
+why: `remember` advances the snapshot on every view `setCapability`, so a character-style skip would always no-op. Capability must stay play-time and only POST when the blurred value differs from the last-persisted snapshot.
+scope: `app/src/pages/clan/clanHook.tsx` (`setCapability`, `blurCapability`, snapshot patch on `clanCapability` success). Owner: `clan.md`. UI in `PageTypeClan.tsx` already always-input — verify only; do not flip Clan Name to play-time. Do not change gift/kith/kin/treasury skip rules in this TODO. Do not add `features/`.
+steps:
+1. While `!isEditing`, `setCapability` updates live clan only (do not copy Capability into `snapshotRef` / `setSnapshot`). While `isEditing`, keep the existing `write` / `remember` path (snapshot frozen until Save/Revert).
+2. `blurCapability`: if `canPersist` would fail, return as today. Else if the matching type-1 page on `snapshotRef` has `capability === value`, skip the POST. Otherwise `postField(..., 'clanCapability', value)`.
+3. On successful `clanCapability` POST, patch that page’s `capability` on the snapshot (live already holds the value) and rely on T-273 `cacheLive` for the cache (call patch before or with that success path; do not double-toast).
+4. Confirm `PageTypeClan` still renders Capability as always-visible `input` with `onChange`/`onBlur` wired; blank `readOnly` unchanged.
+done when: Grep of `blurCapability` / Capability persist path finds a snapshot equality skip. Grep of view `setCapability` path shows snapshot is not advanced on each Capability keystroke while not editing. Grep of `PageTypeClan.tsx` still finds always-`input` Capability (not view `p`). App tsc 0 or only missing `frontend-config`.
+depends on: T-273
+open questions: none
+deviations from design: none
+result: View `setCapability` live-only; `blurCapability` skips when snapshot matches; success patches snapshot capability. `PageTypeClan` still always-`input`. App tsc only missing config modules.
+
 ### T-271: Write linkedClanName into home catalog on successful character Save
 status: done
 source: Design 2026-12-16 (catalog after Save for + Clan; reverse = same as safehouse)
