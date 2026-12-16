@@ -94,7 +94,7 @@ deviations from design: none
 result: `/api/c` mounted in `vault.ts`; list stubs `linkedCharacterNames: []`. `frontend-config.ts` is gitignored — documented in comments on `vault.ts` and `clanRoutes.ts` (`clanApiURL = '/api/c'`).
 
 ### T-240: Home Your Clans catalog card
-status: proposed
+status: done
 source: rewrite-ledger/clan.md
 why: Catalog section with create/delete/slot footer.
 scope: `app/src/hooks/UsersClansHook.tsx` (new); `app/src/pages/home/components/` clans block; `V2CharacterDisplay.tsx`; `Home.tsx`; cache map for clan preload. Owner: `clan.md` / home slice.
@@ -106,9 +106,10 @@ done when: Grep of `V2CharacterDisplay` finds `Your Clans` and `fa-flag-swallowt
 depends on: T-239
 open questions: none
 deviations from design: none
+result: `UsersClansHook`, `home/components/clans/`, V2 card **Your Clans** with `fa-flag-swallowtail`; redux clan caches; linked-character `fa-user` when names present.
 
 ### T-241: Clan view shell, blank, and page type 1 UI
-status: proposed
+status: done
 source: rewrite-ledger/clan.md (PDF layout; Sigil chrome-only)
 why: Letter Clan sheet matching the blank.
 scope: `app/src/pages/clan/` (`ClanView.tsx`, page type 1 components, hook); `app/src/routes/AllRoutes.tsx`; `Sidebar.css` share rules for `.clan-shell`. Owner: `clan.md`.
@@ -120,9 +121,10 @@ done when: Grep of routes finds `/c/blank` and `/c/:clanID`. Grep of clan page f
 depends on: T-234, T-237
 open questions: none
 deviations from design: none
+result: Routes `/c/blank` + `/c/:clanID`; `ClanView` / `PageTypeClan` / `clanHook`; `.clan-shell` + `.page-type-clan`. Blank is type-1 only.
 
 ### T-242: Clan edit, gutter, and General Notes mount
-status: proposed
+status: done
 source: rewrite-ledger/clan.md (gutter + Notes)
 why: Full Save, add pages, Excalidraw notes.
 scope: `app/src/pages/clan/`; import `PageType4` from v2. Owner: `clan.md`.
@@ -134,9 +136,10 @@ done when: Grep of clan view finds `+ Clan`, `+ Notes`, `PageType4`, `clanNotesS
 depends on: T-238, T-241
 open questions: none
 deviations from design: none
+result: ClanView Edit/Save/Revert/leave-warn; gutter + Clan / + Notes; `PageType4` + `clanNotesScene` field POST.
 
 ### T-243: Clan download PDF
-status: proposed
+status: done
 source: rewrite-ledger/clan.md
 why: Sidebar download one letter page per `.page`.
 scope: `app/src/pages/clan/downloadClan.ts` (new); wire Sidebar on clan view. Owner: `clan.md`.
@@ -147,6 +150,7 @@ done when: Grep of clan view finds download helper. Grep finds no edits to `down
 depends on: T-241, T-242
 open questions: none
 deviations from design: none
+result: `downloadClan.ts` wired from ClanView; no edits to character/safehouse download helpers.
 
 ### T-244: Point L1 / inventory at clan feature paths
 status: done
@@ -160,7 +164,7 @@ done when: Grep of `00-START-HERE.yaml` finds `list clans` and `/api/c`. Grep fi
 depends on: T-239–T-243
 open questions: none
 deviations from design: none
-result: Partial — L1 keys added for clan HTTP/schema with backend primaries and planned `app/src/pages/clan` adjacencies. React slice TODOs T-240–T-243 remain. Grep finds `list clans` and vault `/api/c` comment/mount.
+result: L1 clan keys point at shipped React (`ClanView`, `downloadClan.ts`, `home/components/clans/`) and backend primaries.
 
 ### T-245: Page6 clan-link contract
 status: done
@@ -206,7 +210,7 @@ deviations from design: none
 result: Assemble/persist/omit/delete for type 6; edit refuses `> 1` with `A character may only link one clan`; dangling clan ids dropped before save.
 
 ### T-248: Header blank menu clan row
-status: proposed
+status: done
 source: rewrite-ledger/header-blank-sheets.md, clan.md
 why: Third blank destination.
 scope: `app/src/components/header/Header.tsx` (and CSS only if needed). Owner: `header-blank-sheets.md`.
@@ -216,10 +220,11 @@ steps:
 done when: Grep of `Header.tsx` finds `View Blank Clan Sheet` and `/c/blank`. Manual hover shows three rows.
 depends on: T-241
 open questions: none
-deviations from design: none
+deviations from design: Label is `Blank Clan` to match live `Blank Character` / `Blank Safehouse` short panel copy (not the longer ledger phrase).
+result: Header third row → `/c/blank` with `fa-flag-swallowtail` and `aria-current`.
 
 ### T-249: Gutter + Clan picker; one-clan disable
-status: proposed
+status: done
 source: rewrite-ledger/character-clan-link.md, add-page-type-1.md
 why: Add UX after Safehouse; enforce one clan locally.
 scope: `app/src/pages/v2/V2View.tsx`; picker component; update interfaces. Owner: `character-clan-link.md`.
@@ -231,9 +236,10 @@ done when: Grep of `V2View.tsx` finds `+ Clan` / `add-clan` and the one-clan too
 depends on: T-245, T-239
 open questions: none
 deviations from design: none
+result: V2 gutter `add-clan` after Safehouse; disabled + tooltip when type 6 present; `ClanLinkPicker` on commit.
 
 ### T-250: View expand, Edit placeholder, Quick Edit wash; no PDF page
-status: proposed
+status: done
 source: rewrite-ledger/character-clan-link.md
 why: Expand on view; placeholder on Edit; PDF excludes links.
 scope: `app/src/pages/v2/` (placeholder, expand, V2View cases). Owner: `character-clan-link.md`.
@@ -245,6 +251,7 @@ done when: Grep finds `clanID={page.clanID}` (or equiv) on placeholder. Grep fin
 depends on: T-241, T-247, T-249
 open questions: none
 deviations from design: none
+result: `LinkedClanExpand` / `ClanLinkPlaceholder` with `clanID`; download skips type-6 cards (`isDownloading` empty).
 
 ### T-251: Delete clan cleans links; character delete cleans type 6
 status: done
@@ -261,7 +268,7 @@ deviations from design: none
 result: `deleteClan` deletes `v2CharacterPages` via link subquery then link rows; `deletePages` / omit-delete call `deletePageType6`.
 
 ### T-252: Catalog linkedClanName + fa-flag-swallowtail after safehouse icon
-status: proposed
+status: done
 source: rewrite-ledger/character-clan-link.md
 why: Character row shows linked clan.
 scope: `getCharacters` v2 home payload; `CharacterHomeInfo`; `CharacterRow.tsx`. Owner: `character-clan-link.md`.
@@ -272,9 +279,10 @@ done when: Grep of `CharacterRow` finds `fa-flag-swallowtail` and `linkedClanNam
 depends on: T-247
 open questions: none
 deviations from design: none
+result: `getCharacters` returns `linkedClanName`; CharacterRow flag after safehouse with New Clan tooltip fallback.
 
 ### T-253: Catalog linkedCharacterNames on clan rows
-status: proposed
+status: done
 source: rewrite-ledger/character-clan-link.md
 why: Reverse links on Your Clans.
 scope: clan list payload; clan row UI. Owner: `character-clan-link.md` / `clan.md`.
@@ -285,9 +293,10 @@ done when: Grep of clan list/home finds `linkedCharacterNames`. Grep of clan row
 depends on: T-240, T-247
 open questions: none
 deviations from design: none
+result: `listClans` fills `linkedCharacterNames`; Clans rows show `fa-user` after flag with per-line tooltips.
 
 ### T-254: Blank and create character stay free of type 6
-status: proposed
+status: done
 source: rewrite-ledger/character-clan-link.md
 why: No accidental type-6 inserts.
 scope: `/v/blank` path; `addV2Character`. Owner: `character-clan-link.md`.
@@ -297,6 +306,7 @@ done when: Grep of blank view / create controller finds no `pageTypeID` 6 / `typ
 depends on: T-245
 open questions: none
 deviations from design: none
+result: `blankCharacter` pages are types 1–3 only; `addV2Character` inserts pageTypeID 1–4 only.
 
 ### T-255: Point L1 / inventory / ledger routes at clan-link files
 status: done
@@ -310,7 +320,7 @@ done when: Grep of `00-START-HERE.yaml` finds `link clan` or `+ Clan` routing an
 depends on: T-249–T-253
 open questions: none
 deviations from design: none
-result: Partial — L1 `link clan / add clan to character / + Clan` points at edit primary plus page6/clan list/delete and client picker/placeholder/expand from Order tip. Catalog payload TODOs T-252–T-253 remain.
+result: L1 link-clan / + Clan keys cover picker, placeholder, expand, catalog payloads, and page6 delete paths.
 
 ### T-223: Let bare wheel scroll the page over General Notes
 status: done

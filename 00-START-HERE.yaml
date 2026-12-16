@@ -271,6 +271,7 @@ routing:
     adjacent:
       - app/src/pages/home/Home.tsx
       - app/src/pages/home/components/V2CharacterDisplay/
+      - app/src/pages/home/components/clans/
       - app/src/pages/clan/
       - app/src/hooks/UsersClansHook.tsx
       - backend/common/interfaces/clan/
@@ -280,6 +281,7 @@ routing:
     adjacent:
       - app/src/hooks/UsersClansHook.tsx
       - app/src/pages/home/components/V2CharacterDisplay/
+      - app/src/pages/home/components/clans/
       - backend/server/clan/add/addClan.ts
   view clan sheet:
     primary: backend/server/clan/view/
@@ -287,13 +289,15 @@ routing:
       - app/src/pages/clan/
       - app/src/pages/v2/pageTypes/pageType4/
       - app/src/routes/AllRoutes.tsx
+      - app/src/pages/View.css
       - backend/common/interfaces/clan/
       - backend/common/interfaces/v2/page4/notesScene.ts
   view blank clan:
-    primary: app/src/pages/clan/
+    primary: app/src/pages/clan/ClanView.tsx
     adjacent:
       - app/src/routes/AllRoutes.tsx
       - app/src/components/header/Header.tsx
+      - app/src/pages/clan/
       - backend/server/clan/view/
   edit clan sheet:
     primary: backend/server/clan/edit/
@@ -304,20 +308,26 @@ routing:
       - backend/common/interfaces/v2/page4/notesScene.ts
       - backend/server/clan/edit/saveClanNotesScene.ts
   download clan as pdf:
-    primary: app/src/pages/clan/
+    primary: app/src/pages/clan/downloadClan.ts
     adjacent:
       - app/src/pages/v2/components/sidebar/Sidebar.tsx
-      - backend/server/clan/view/
+      - app/src/pages/clan/ClanView.tsx
+      - app/src/pages/v2/pageTypes/pageType4/
+      - app/src/pages/v2/V2View.css
+      - app/src/pages/View.css
   add clan sheet page:
     primary: backend/server/clan/edit/
     adjacent:
       - app/src/pages/clan/
+      - app/src/pages/clan/ClanView.tsx
+      - app/src/pages/v2/pageTypes/pageType4/
       - backend/common/interfaces/clan/
   delete clan:
     primary: backend/server/clan/delete/
     adjacent:
       - app/src/hooks/UsersClansHook.tsx
       - app/src/pages/home/components/V2CharacterDisplay/
+      - app/src/pages/home/components/clans/
       - backend/server/clan/delete/deleteClan.ts
       - backend/server/v2/delete/utilities/deletePagesUtilities/pageType6/
 unindexed:

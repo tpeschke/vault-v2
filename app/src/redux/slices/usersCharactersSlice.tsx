@@ -2,10 +2,12 @@ import { createSlice } from '@reduxjs/toolkit'
 import type { PayloadAction } from '@reduxjs/toolkit'
 import { CharacterHomeInfo } from '@vault/common/interfaces/characterInterfaces'
 import { SafehouseHomeInfo } from '@vault/common/interfaces/safehouse/safehouse'
+import { ClanHomeInfo } from '@vault/common/interfaces/clan/clan'
 
 interface State {
     usersCharactersCache: UsersCharacterCache,
     usersSafehousesCache: SafehouseHomeInfo[] | null
+    usersClansCache: ClanHomeInfo[] | null
 }
 
 export type UsersCharacterCache = [
@@ -15,7 +17,8 @@ export type UsersCharacterCache = [
 
 const initialState: State = {
     usersCharactersCache: null,
-    usersSafehousesCache: null
+    usersSafehousesCache: null,
+    usersClansCache: null
 }
 
 export const usersCharactersSlice = createSlice({
@@ -38,7 +41,10 @@ export const usersCharactersSlice = createSlice({
                                 : character.otherPageType1Names,
                             linkedSafehouseNames: info.linkedSafehouseNames !== undefined
                                 ? info.linkedSafehouseNames
-                                : character.linkedSafehouseNames
+                                : character.linkedSafehouseNames,
+                            linkedClanName: info.linkedClanName !== undefined
+                                ? info.linkedClanName
+                                : character.linkedClanName
                         }
                     }
                     return character
@@ -78,10 +84,53 @@ export const usersCharactersSlice = createSlice({
                         : safehouse.linkedCharacterNames
                 }
             })
+        },
+        cacheClans: (state: State, action: PayloadAction<ClanHomeInfo[] | null>) => {
+            state.usersClansCache = action.payload
+        },
+        updateClanCatalogName: (state: State, action: PayloadAction<{ id: number, name: string }>) => {
+            if (!state.usersClansCache) {
+                return
+            }
+            state.usersClansCache = state.usersClansCache.map(clan => {
+                if (clan.id !== action.payload.id) {
+                    return clan
+                }
+                return { ...clan, name: action.payload.name }
+            })
+        },
+        updateClanCatalogInfo: (state: State, action: PayloadAction<{ info: ClanHomeInfo }>) => {
+            if (!state.usersClansCache) {
+                return
+            }
+            const { info } = action.payload
+            state.usersClansCache = state.usersClansCache.map(clan => {
+                if (clan.id !== info.id) {
+                    return clan
+                }
+                return {
+                    ...info,
+                    otherPageType1Names: info.otherPageType1Names !== undefined
+                        ? info.otherPageType1Names
+                        : clan.otherPageType1Names,
+                    linkedCharacterNames: info.linkedCharacterNames !== undefined
+                        ? info.linkedCharacterNames
+                        : clan.linkedCharacterNames
+                }
+            })
         }
     }
 })
 
-export const { cacheCharacters, updateCatalogInfo, cacheSafehouses, updateSafehouseCatalogName, updateSafehouseCatalogInfo } = usersCharactersSlice.actions
+export const {
+    cacheCharacters,
+    updateCatalogInfo,
+    cacheSafehouses,
+    updateSafehouseCatalogName,
+    updateSafehouseCatalogInfo,
+    cacheClans,
+    updateClanCatalogName,
+    updateClanCatalogInfo
+} = usersCharactersSlice.actions
 
 export default usersCharactersSlice.reducer

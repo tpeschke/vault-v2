@@ -24,7 +24,25 @@ const allUsersCharacters = `select o.characterID as id, name, ancestry, class, s
     ) sh on true
     where p5.characterID = p.characterID
       and p5.pageTypeID = 5
-  ), '{}') as "linkedSafehouseNames"
+  ), '{}') as "linkedSafehouseNames",
+  (
+    select coalesce(cl.name, '')
+    from v2CharacterPages p6
+    join v2Page6ClanLink link6 on link6.pageID = p6.id
+    left join lateral (
+      select cp1.name
+      from clanPages cp
+      join clanPage1 cp1 on cp1.pageID = cp.id
+      where cp.clanID = link6.clanID
+        and cp.pageTypeID = 1
+      order by cp.index
+      limit 1
+    ) cl on true
+    where p6.characterID = p.characterID
+      and p6.pageTypeID = 6
+    order by p6.index
+    limit 1
+  ) as "linkedClanName"
 from v2GeneralInfo gi
 join v2CharacterPages p on p.id = gi.pageID
 join v2CharacterOwner o on o.characterID = p.characterID

@@ -89,7 +89,7 @@ export default function CharacterRow({ character, deleteCharacter, viewRoute }: 
             ) : (
                 <span></span>
             )}
-            {clanName !== null && clanName !== undefined ? (
+            {typeof clanName === 'string' ? (
                 <span
                     data-tooltip-id="my-tooltip"
                     data-tooltip-content={clanName.trim() ? clanName : 'New Clan'}

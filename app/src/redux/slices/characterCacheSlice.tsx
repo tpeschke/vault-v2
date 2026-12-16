@@ -1,6 +1,7 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit"
 import { CharacterVersion1, CharacterVersion2 } from "@vault/common/interfaces/characterInterfaces"
 import { Safehouse } from "@vault/common/interfaces/safehouse/safehouse"
+import { Clan } from "@vault/common/interfaces/clan/clan"
 
 interface State {
     characterCache: CharacterCache
@@ -15,6 +16,15 @@ export type SafehouseCacheMap = {
     [key: number]: SafehouseCacheInfo
 }
 
+export interface ClanCacheInfo {
+    id: number,
+    clanInfo: Promise<Clan>
+}
+
+export type ClanCacheMap = {
+    [key: number]: ClanCacheInfo
+}
+
 export interface CharacterCache {
     1: {
         [key: number]: V1CharacterCacheInfo
@@ -23,6 +33,7 @@ export interface CharacterCache {
         [key: number]: V2CharacterCacheInfo
     },
     safehouse: SafehouseCacheMap
+    clan: ClanCacheMap
 }
 
 export interface V1CharacterCacheInfo {
@@ -41,7 +52,8 @@ const initialState: State = {
     characterCache: {
         1: {},
         2: {},
-        safehouse: {}
+        safehouse: {},
+        clan: {}
     }
 }
 
@@ -66,10 +78,16 @@ export const charactersCacheSlice = createSlice({
             if (payload.id) {
                 state.characterCache.safehouse[payload.id] = payload
             }
+        },
+        cacheClan: (state: State, action: PayloadAction<ClanCacheInfo>) => {
+            const { payload } = action
+            if (payload.id) {
+                state.characterCache.clan[payload.id] = payload
+            }
         }
     }
 })
 
-export const { cacheCharacterV1, cacheCharacterV2, cacheSafehouse } = charactersCacheSlice.actions
+export const { cacheCharacterV1, cacheCharacterV2, cacheSafehouse, cacheClan } = charactersCacheSlice.actions
 
 export default charactersCacheSlice.reducer
