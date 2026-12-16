@@ -63,10 +63,10 @@ export default function PageTypeClan({ page, updates }: Props) {
             <div className="clan-right">
                 <div className="clan-sigil" aria-hidden="true">
                     <div className="clan-sigil-box" />
-                    <h1>SIGIL</h1>
+                    <h1>Sigil</h1>
                 </div>
                 <ClanNameList
-                    title="OTHER KITH"
+                    title="Other Kith"
                     cap={CLAN_KITH_CAP}
                     rows={page.kith}
                     onCommit={(index, next) => updates.commitKith(page.pageID, index, next)}
@@ -76,7 +76,7 @@ export default function PageTypeClan({ page, updates }: Props) {
             </div>
             <div className="clan-bottom">
                 <div className="clan-treasury">
-                    <h1>TREASURY</h1>
+                    <h1>Treasury</h1>
                     <textarea
                         className="character-value"
                         readOnly={isBlank}
@@ -90,7 +90,7 @@ export default function PageTypeClan({ page, updates }: Props) {
                     />
                 </div>
                 <ClanNameList
-                    title="OTHER KIN"
+                    title="Other Kin"
                     cap={CLAN_KIN_CAP}
                     rows={page.kin}
                     onCommit={(index, next) => updates.commitKin(page.pageID, index, next)}

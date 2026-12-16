@@ -34,8 +34,8 @@ export default function ClanGiftList({ rows, onCommit, onInsert, onBlurCell }: P
     return (
         <div className="clan-gifts">
             <div className="clan-gifts-headers">
-                <h1>GIFTS</h1>
-                <h1>…BECAUSE</h1>
+                <h1>Gifts</h1>
+                <h1>...because</h1>
             </div>
             <div className="clan-gift-list">
                 {rows.map((row, index) => (
