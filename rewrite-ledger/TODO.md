@@ -6,6 +6,33 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 
 ## Active
 
+### T-271: Write linkedClanName into home catalog on successful character Save
+status: done
+source: Design 2026-12-16 (catalog after Save for + Clan; reverse = same as safehouse)
+why: List GET and CharacterRow already show `linkedClanName`, but Save’s `updateCatalogInfo` omits it, so the flag stays stale until a list refetch.
+scope: `app/src/pages/v2/hooks/updates/pageType1Updates.ts` (`linkedClanName` helper next to `linkedSafehouseNames`); `app/src/pages/v2/hooks/characterHook.tsx` (`saveCharacterToBackend` success `updateCatalogInfo` only). Owner: `character-clan-link.md` / `edit-character.md`. Do not patch clan-row `linkedCharacterNames` (safehouse reverse also stays until next GET). Do not dispatch on add/delete click. Do not add a route or `features/`.
+steps:
+1. Export `linkedClanName(character): string | null` from the sole type-6 page’s `name`, or `null` when none.
+2. On successful full Save, pass `linkedClanName: linkedClanName(data)` in the existing `updateCatalogInfo` payload beside extras and safehouse names (explicit `null` clears the icon).
+done when: Grep of `pageType1Updates.ts` finds `export function linkedClanName`. Grep of `characterHook.tsx` Save dispatch finds `linkedClanName: linkedClanName(data)`. App tsc 0 or only missing `frontend-config`.
+depends on: none
+open questions: none
+deviations from design: Widened `spliceBlankAfter` blank union to include `Page6` so `addClanLinkAfter` typechecks (pre-existing miss on main; same file).
+result: `linkedClanName` helper; Save `updateCatalogInfo` includes `linkedClanName(data)`. App tsc only missing `frontend-config`.
+
+### T-272: Restore catalog extras, safehouse names, and clan name on leave-warn
+status: done
+source: Design 2026-12-16 (parity F; match extras/safehouse/clan on snapshot restore)
+why: `restoreCatalogFromSnapshot` only rewrites identity fields, so a leave after a local clan link (or other catalog-affecting draft) can leave a stale home-row icon when Save never ran — or drop extras that Save had written earlier if identity restore omits them.
+scope: `app/src/pages/v2/hooks/characterHook.tsx` (`restoreCatalogFromSnapshot` only). Owner: `edit-character.md` / `character-clan-link.md`. Reuse `otherPageType1Names`, `linkedSafehouseNames`, `linkedClanName` from T-271. Do not warn on Revert. Do not change dirty detection.
+steps:
+1. In `restoreCatalogFromSnapshot`, pass `otherPageType1Names`, `linkedSafehouseNames`, and `linkedClanName` derived from `revertedCharacter` (explicit `null` / arrays so the reducer does not preserve draft values).
+done when: Grep of `restoreCatalogFromSnapshot` finds all three of `otherPageType1Names`, `linkedSafehouseNames`, `linkedClanName`. App tsc 0 or only missing `frontend-config`.
+depends on: T-271
+open questions: none
+deviations from design: none
+result: Leave-warn restore passes extras, safehouse names, and `linkedClanName` from the snapshot.
+
 ### T-270: Disable Sigil modal frame clip; keep Frame label
 status: done
 source: rewrite-ledger/clan-sigil.md, 2026-12-16 (Design: always-visible strokes; Frame label OK)

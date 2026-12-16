@@ -13,7 +13,7 @@ import emptyPageType3 from "./emptyPageType3"
 import emptyPageType4 from "./emptyPageType4"
 import { emptyPageType5 } from "@vault/common/interfaces/v2/page5/page5"
 import { emptyPageType6 } from "@vault/common/interfaces/v2/page6/page6"
-import { Page5 } from "@vault/common/interfaces/v2/pageTypes"
+import { Page5, Page6 } from "@vault/common/interfaces/v2/pageTypes"
 
 function firstPage1(character: CharacterVersion2): Page1 | undefined {
     return character.pages.find((page): page is Page1 => page.type === 1)
@@ -30,6 +30,11 @@ export function linkedSafehouseNames(character: CharacterVersion2): string[] {
     return character.pages
         .filter((page): page is Page5 => page.type === 5)
         .map(page => page.name)
+}
+
+export function linkedClanName(character: CharacterVersion2): string | null {
+    const page = character.pages.find((entry): entry is Page6 => entry.type === 6)
+    return page ? page.name : null
 }
 
 export function mapPage1(character: CharacterVersion2, pageID: number, updater: (page: Page1) => Page1): CharacterVersion2 {
@@ -81,7 +86,7 @@ function nextTempPageID(character: CharacterVersion2): number {
     return Math.min(0, ...character.pages.map(page => 'pageID' in page ? page.pageID : 0)) - 1
 }
 
-function spliceBlankAfter(character: CharacterVersion2, afterIndex: number, blank: ReturnType<typeof emptyPageType1> | ReturnType<typeof emptyPageType2> | ReturnType<typeof emptyPageType3> | ReturnType<typeof emptyPageType4> | Page5): CharacterVersion2 {
+function spliceBlankAfter(character: CharacterVersion2, afterIndex: number, blank: ReturnType<typeof emptyPageType1> | ReturnType<typeof emptyPageType2> | ReturnType<typeof emptyPageType3> | ReturnType<typeof emptyPageType4> | Page5 | Page6): CharacterVersion2 {
     if (!character.pages[afterIndex]) {
         return character
     }

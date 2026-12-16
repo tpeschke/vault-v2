@@ -18,8 +18,8 @@ Abilities:
 - **Edit.** While character `isEditing`, do not mount clan sheets and do not run clan full-edit. Each type 6 is one placeholder box showing `name` only, leading `fa-flag-swallowtail`. If the placeholder links out to the clan (`/c/:id`), that id is **`page.clanID`**, never `page.pageID`. Unlink only via gutter delete; no re-pick on the box (after unlink, **+ Clan** is available again). Full character Save persists type-6 rows (index + `clanID`) only; it does not write clan body fields.
 - **Reorder / delete.** Type 6 uses the same resting gutter reorder and armed delete as types 2–5. Not protected like the first Main Info. Local until Save. Omitted type-6 ids are deleted on Save (`deleteOmittedPages` includes 6).
 - **Orphans.** Clan delete removes link child rows and their `v2CharacterPages` rows for every character. Assemble and Save also drop links whose `clanID` no longer exists.
-- **Catalog (character).** When a type-6 link is persisted, `fa-solid fa-flag-swallowtail` sits in its own slot **immediately after** the safehouse `fa-house-heart` slot on the character row (`CharacterRow`). Tooltip: that clan’s name (one line), empty → `New Clan`. Payload `linkedClanName: string | null` (or a one-element `linkedClanNames` — prefer single `linkedClanName` because cardinality is one). Unsaved local links do not appear. Icon click is row open. Reuse `my-tooltip`.
-- **Catalog (clan).** When one or more characters link this clan, `fa-solid fa-user` sits in its own slot **immediately after** the existing `fa-flag-swallowtail` extras slot on the clan row. Tooltip: character catalog names (first type-1), one per line, empty → `New Character`. Payload `linkedCharacterNames: string[]` on clan home info.
+- **Catalog (character).** When a type-6 link is persisted, `fa-solid fa-flag-swallowtail` sits in its own slot **immediately after** the safehouse `fa-house-heart` slot on the character row (`CharacterRow`). Tooltip: that clan’s name (one line), empty → `New Clan`. Payload `linkedClanName: string | null` (or a one-element `linkedClanNames` — prefer single `linkedClanName` because cardinality is one). Unsaved local links do not appear. Icon click is row open. Reuse `my-tooltip`. After a successful full character Save, `updateCatalogInfo` must rewrite `linkedClanName` from the saved type-6 (or `null` when unlinked) so the home cache shows the flag without a list refetch. Leave-warn catalog restore must set `linkedClanName` from the revert snapshot with the same parity as extras and safehouse names (`edit-character.md`). Do not write `linkedClanName` on add/delete click.
+- **Catalog (clan).** When one or more characters link this clan, `fa-solid fa-user` sits in its own slot **immediately after** the existing `fa-flag-swallowtail` extras slot on the clan row. Tooltip: character catalog names (first type-1), one per line, empty → `New Character`. Payload `linkedCharacterNames: string[]` on clan home info. Character Save does not patch that reverse list (same as safehouse `linkedCharacterNames` after a character Save); it refreshes on the next clans list GET.
 - **Blank / PDF.** No type 6 on `/v/blank`. Character PDF does not include linked clan pages (placeholder must not use a downloadable `.page` card; expanded view is off during download the same way Quick Edit is forced off).
 
 Rejected:
@@ -34,7 +34,13 @@ Rejected:
 - Reusing `fa-house-heart` for clan chrome.
 
 Touches: `backend/common/interfaces/v2/`; `backend/server/v2/view/`; `backend/server/v2/edit/`; `backend/server/v2/delete/`; `backend/server/controllers/home/v2/getCharacters.ts`; `backend/server/clan/` (list + delete cleanup); `backend/common/interfaces/characterInterfaces.ts`; `backend/common/interfaces/clan/`; `app/src/pages/v2/`; `app/src/pages/clan/` (reuse widgets only); `app/src/pages/home/`; unindexed `ensureSchema.ts` / `backupTables/page6.sql`; `00-START-HERE.yaml`; `rewrite-ledger/feature-inventory.md`; `add-page-type-1.md`
-TODOs: T-245–T-247, T-249–T-255
+TODOs: T-245–T-247, T-249–T-255 (done); catalog after Save / leave-warn restore: T-271, T-272
+
+Revised 2026-12-16 (Design: catalog after Save; reverse = safehouse):
+- Unsaved local links do not appear — **retained**.
+- Successful full Save rewrites character-row `linkedClanName` from the saved payload — **required** (was missing in the Save `updateCatalogInfo` path).
+- Leave-warn restore includes `linkedClanName` with extras/safehouse parity — **required**.
+- Character Save does not patch clan-row `linkedCharacterNames` — **retained** (matches safehouse reverse).
 
 Revised ledger pointers:
 - `clan.md`: character link FK lives on `v2Page6ClanLink`.
