@@ -1,6 +1,7 @@
 .page-type-clan {
+    --clan-gift-columns: minmax(0, 59fr) minmax(0, 41fr);
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 220px;
+    grid-template-columns: minmax(0, 1fr) 229px;
     grid-template-rows: auto auto minmax(0, 1fr) auto;
     column-gap: 15px;
     row-gap: 0;
@@ -44,7 +45,7 @@
 }
 
 .clan-header-name strong {
-    font-size: 13px;
+    font-size: 18px;
 }
 
 .clan-header-capability strong {
@@ -70,7 +71,7 @@
 
 .clan-sigil-box {
     width: 100%;
-    aspect-ratio: 1;
+    aspect-ratio: 229 / 164;
     border: 1px solid #323232;
     background: #fff;
 }
@@ -89,7 +90,8 @@
 }
 
 .clan-gifts-headers {
-    display: flex;
+    display: grid;
+    grid-template-columns: var(--clan-gift-columns);
 }
 
 .clan-gifts-headers > h1 {
@@ -97,12 +99,7 @@
     min-width: 0;
 }
 
-.clan-gifts-headers > h1:first-child {
-    flex: 1;
-}
-
 .clan-gifts-headers > h1:last-child {
-    flex: 1;
     text-align: right;
 }
 
@@ -139,7 +136,7 @@
 
 .clan-gift-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: var(--clan-gift-columns);
     column-gap: 0;
 }
 
@@ -189,9 +186,9 @@
 
 .clan-treasury textarea.character-value {
     width: 100%;
-    min-height: calc(10 * 17.38px);
-    max-height: calc(10 * 17.38px);
-    height: calc(10 * 17.38px);
+    min-height: calc(17 * 17.38px);
+    max-height: calc(17 * 17.38px);
+    height: calc(17 * 17.38px);
     resize: none;
     overflow: hidden;
     border: 1px solid #bdbdbd;

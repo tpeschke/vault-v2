@@ -7,7 +7,7 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 ## Active
 
 ### T-259: Raise clan list/treasury caps to blank line counts
-status: proposed
+status: done
 source: rewrite-ledger/clan.md; Design 2026-12-16 blank PDF (answer: raise to blank; pitch/gap/borders stay vault)
 why: Caps 16/8/10 and 10 treasury bands underfill the official blank (~28/20/17/17).
 scope: `backend/common/interfaces/clan/clan.ts` (`CLAN_GIFT_CAP`, `CLAN_KITH_CAP`, `CLAN_KIN_CAP`, add `CLAN_TREASURY_BANDS = 17`); `app/src/pages/clan/PageTypeClan.css` treasury height; UI already pads via those constants. Owner: `clan.md`. Server edit paths already import the constants — do not hardcode old numbers. Do not change `textareaCaps.clanTreasury` 1350. Do not change schema column types.
@@ -19,10 +19,10 @@ done when: Grep of `clan.ts` finds caps 28/20/17 and `CLAN_TREASURY_BANDS`. Grep
 depends on: none
 open questions: none
 deviations from design: none
-result:
+result: Caps 28/20/17 + `CLAN_TREASURY_BANDS`; treasury `calc(17 * 17.38px)`. Server still uses `CLAN_*_CAP`.
 
 ### T-260: Clan blank geometry (sigil ratio, columns, Name label)
-status: proposed
+status: done
 source: rewrite-ledger/clan.md; Design 2026-12-16 blank PDF (answers: vault pitch/gap/borders; raise caps in T-259)
 why: Square sigil, equal gift columns, 220px right col, and flat 13px Clan Name still disagree with the PDF.
 scope: `app/src/pages/clan/PageTypeClan.css`; `PageTypeClan.tsx` / `ClanGiftList.tsx` only if header grid classes need a shared track. Owner: `clan.md`. Keep list outer `#bdbdbd` borders. Keep Sigil→Kith `17.38px` gap. Keep QE washes.
@@ -34,7 +34,7 @@ done when: Grep of `PageTypeClan.css` finds no `aspect-ratio: 1` on the sigil bo
 depends on: none
 open questions: none
 deviations from design: none
-result:
+result: Right col 229px; sigil `aspect-ratio: 229 / 164`; gifts `--clan-gift-columns` 59fr/41fr; Name 18px / Capability 10px; Kith gap 17.38px kept.
 
 ### T-256: Clan header one band (Name + smaller Capability)
 status: done
