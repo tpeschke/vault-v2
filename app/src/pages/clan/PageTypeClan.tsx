@@ -24,33 +24,41 @@ export default function PageTypeClan({ page, updates }: Props) {
 
     return (
         <div className="page card page-type-clan">
-            <div className="clan-header">
-                <div className="clan-header-band">
-                    <label className="clan-header-name">
-                        <strong>Clan Name</strong>
-                        {isEditing && !isBlank ? (
+            <div className="clan-left">
+                <div className="clan-header">
+                    <div className="clan-header-band">
+                        <label className="clan-header-name">
+                            <strong>Clan Name</strong>
+                            {isEditing && !isBlank ? (
+                                <input
+                                    className="character-value"
+                                    maxLength={CLAN_HEADER_TEXT_MAX}
+                                    value={page.name}
+                                    onChange={event => updates.setName(page.pageID, event.target.value)}
+                                />
+                            ) : (
+                                <p className="character-value">{blankInk(isBlank, page.name)}</p>
+                            )}
+                        </label>
+                        <label className="clan-header-capability">
+                            <strong>Capability</strong>
                             <input
                                 className="character-value"
                                 maxLength={CLAN_HEADER_TEXT_MAX}
-                                value={page.name}
-                                onChange={event => updates.setName(page.pageID, event.target.value)}
+                                readOnly={isBlank}
+                                value={blankInk(isBlank, page.capability)}
+                                onChange={event => updates.setCapability(page.pageID, event.target.value)}
+                                onBlur={() => updates.blurCapability(page.pageID, page.capability)}
                             />
-                        ) : (
-                            <p className="character-value">{blankInk(isBlank, page.name)}</p>
-                        )}
-                    </label>
-                    <label className="clan-header-capability">
-                        <strong>Capability</strong>
-                        <input
-                            className="character-value"
-                            maxLength={CLAN_HEADER_TEXT_MAX}
-                            readOnly={isBlank}
-                            value={blankInk(isBlank, page.capability)}
-                            onChange={event => updates.setCapability(page.pageID, event.target.value)}
-                            onBlur={() => updates.blurCapability(page.pageID, page.capability)}
-                        />
-                    </label>
+                        </label>
+                    </div>
                 </div>
+                <ClanGiftList
+                    rows={page.gifts}
+                    onCommit={(index, next) => updates.commitGift(page.pageID, index, next)}
+                    onInsert={row => updates.insertGift(page.pageID, row)}
+                    onBlurCell={(row, field) => updates.blurGiftCell(page.pageID, row, field)}
+                />
             </div>
             <div className="clan-right">
                 <div className="clan-sigil" aria-hidden="true">
@@ -66,12 +74,6 @@ export default function PageTypeClan({ page, updates }: Props) {
                     onBlurCell={row => updates.blurKith(page.pageID, row)}
                 />
             </div>
-            <ClanGiftList
-                rows={page.gifts}
-                onCommit={(index, next) => updates.commitGift(page.pageID, index, next)}
-                onInsert={row => updates.insertGift(page.pageID, row)}
-                onBlurCell={(row, field) => updates.blurGiftCell(page.pageID, row, field)}
-            />
             <div className="clan-bottom">
                 <div className="clan-treasury">
                     <h1>TREASURY</h1>
