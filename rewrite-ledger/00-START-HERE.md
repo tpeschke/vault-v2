@@ -65,6 +65,8 @@ Do not park new meaning in `core`, `common`, `shared`, `types`, `utilities`, or 
 | Safehouse Damage Healing page, healing times, healing rows, Income Sources | `safehouse-damage-healing.md` |
 | Safehouse Stress Healing page, Item Treasury, page type 3 | `safehouse-stress-healing.md` |
 | Safehouse General Notes page / Excalidraw notes | `safehouse-notes.md` |
+| Clan | `clan.md` |
+| Link clan to character | `character-clan-link.md` |
 | Download a character | `download-character.md` |
 | Edit character sheet | `edit-character.md` |
 | Add sheet page (same type as the card) | `add-page-type-1.md` |
