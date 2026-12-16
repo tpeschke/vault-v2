@@ -87,13 +87,16 @@
 }
 
 .clan-sigil-box {
+    box-sizing: border-box;
     width: 100%;
-    aspect-ratio: 229 / 164;
+    aspect-ratio: 1;
     border: 1px solid #323232;
     background: #fff;
 }
 
 .clan-sigil > h1 {
+    box-sizing: border-box;
+    width: 100%;
     margin: 0;
     text-align: center;
 }
