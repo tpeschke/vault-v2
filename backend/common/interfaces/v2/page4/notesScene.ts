@@ -11,5 +11,6 @@ export const NOTES_STROKE_OVER_REQUEST = 'The notes sheet is larger than 10 MB, 
 export const NOTES_STROKE_UNREADABLE = 'The notes sheet could not be read, so this stroke was not saved.'
 export const NOTES_STROKE_MISSING_PAGE = 'This notes sheet is not on the character, so the stroke was not saved.'
 export const NOTES_STROKE_MISSING_SAFEHOUSE = 'This notes sheet is not on the safehouse, so the stroke was not saved.'
+export const NOTES_STROKE_MISSING_CLAN = 'This notes sheet is not on the clan, so the stroke was not saved.'
 export const NOTES_STROKE_MINT_FAILED = 'The notes sheet could not be created, so this stroke was not saved.'
 export const NOTES_STROKE_NO_RESPONSE = 'The notes sheet was not saved because the request did not reach the server.'

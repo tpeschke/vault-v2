@@ -7,6 +7,7 @@ import assemblePageType2 from './utilities/pageType2/assemblePageType2';
 import assemblePageType3 from './utilities/pageType3/assemblePageType3';
 import assemblePageType4 from './utilities/pageType4/assemblePageType4';
 import assemblePageType5 from './utilities/pageType5/assemblePageType5';
+import assemblePageType6 from './utilities/pageType6/assemblePageType6';
 import { Page404Error, PageV2 } from '@vault/common/interfaces/v2/pageTypes'
 import { getCharacterOwnerID } from './utilities/ownerInfo';
 import query from '../../../db/database';
@@ -38,6 +39,8 @@ export default async function assembleV2Character(request: Request, response: Re
                 return assemblePageType4(pageID)
             case 5:
                 return assemblePageType5(pageID)
+            case 6:
+                return assemblePageType6(pageID)
             default:
                 return getPage404Error()
         }

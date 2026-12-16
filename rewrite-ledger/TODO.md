@@ -7,7 +7,7 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 ## Active
 
 ### T-234: Clan page-type-1 contract and interfaces
-status: proposed
+status: done
 source: rewrite-ledger/clan.md, Design 2026-12-16 (designer answers 1–14)
 why: Shared constants and payload shapes before schema and HTTP.
 scope: new `backend/common/interfaces/clan/` (e.g. `clan.ts`). Owner: `clan.md`. Also `backend/common/textareaLimits.ts` key `clanTreasury` = 1350.
@@ -19,9 +19,10 @@ done when: `npx tsc --noEmit -p backend/common` exits 0 or only pre-existing err
 depends on: none
 open questions: none
 deviations from design: none
+result: Shipped on Order tip `627b789` (`clan.ts` + `textareaCaps.clanTreasury`). Backend worker rebased onto that commit; did not rewrite the interface.
 
 ### T-235: Schema for clan tables on boot
-status: proposed
+status: done
 source: rewrite-ledger/clan.md, schema-on-boot.md
 why: Persist clans without a migration package.
 scope: unindexed `backend/server/db/ensureSchema.ts`; new `backend/server/clan/clan.sql`. Owner: `clan.md` / `schema-on-boot.md`.
@@ -32,9 +33,10 @@ done when: Grep of `ensureSchema.ts` finds `clans` and `clanPage1Gifts`. Grep of
 depends on: T-234
 open questions: none
 deviations from design: none
+result: `clan.sql` snapshot; `createClanTables` in `ensureSchema` before page6 (FK). No backfill. Grep finds `clans`, `clanPage1Gifts`, `treasury`.
 
 ### T-236: Create clan (type 1 + type 2) and delete cleanup order
-status: proposed
+status: done
 source: rewrite-ledger/clan.md (create inserts type 1 + Notes)
 why: New clan starts with Clan sheet and General Notes.
 scope: `backend/server/clan/add/`; `backend/server/clan/delete/`; mount helpers. Owner: `clan.md`.
@@ -46,9 +48,10 @@ done when: Grep of add finds `pageTypeID` 1 and 2 inserts. Grep of delete finds 
 depends on: T-235
 open questions: none
 deviations from design: none
+result: `addClan` inserts type 1 then type 2; `deleteClan` clears type-6 links then `clanPage2` before pages. Partial-create cleanup order matches.
 
 ### T-237: Assemble and full-save clan pages
-status: proposed
+status: done
 source: rewrite-ledger/clan.md
 why: View and Edit round-trip type 1 and type 2.
 scope: `backend/server/clan/view/`; `backend/server/clan/edit/`. Owner: `clan.md`.
@@ -59,9 +62,10 @@ done when: Grep of view assemble finds `type: 1` gifts and `type: 2` scene. Grep
 depends on: T-236
 open questions: none
 deviations from design: none
+result: `viewClan`/`editClan` assemble and round-trip type 1 lists + treasury and type 2 scene; whitespace name → `CLAN_DEFAULT_NAME`; sheet cap 15.
 
 ### T-238: Play-time field POSTs for clan
-status: proposed
+status: done
 source: rewrite-ledger/clan.md (blur play-time)
 why: Capability, lists, treasury, and notes strokes persist without full Save.
 scope: `backend/server/clan/edit/` field handler. Owner: `clan.md`.
@@ -72,9 +76,10 @@ done when: Grep of field handler finds `clanTreasury`, `clanGiftInsert`, `clanNo
 depends on: T-237
 open questions: none
 deviations from design: none
+result: `editClanField` + `saveClanNotesScene`; attributes include `clanTreasury` / `clanGiftInsert` / `clanNotesScene`; mint uses `CLAN_SHEET_MAX`.
 
 ### T-239: Clan routes, list API, and frontend-config URL
-status: proposed
+status: done
 source: rewrite-ledger/clan.md
 why: Mount HTTP and list for catalog.
 scope: `backend/server/clan/clanRoutes.ts`; `backend/server/clan/list/`; unindexed `vault.ts`; gitignored `app/src/frontend-config.ts` (`clanApiURL = '/api/c'`). Owner: `clan.md`.
@@ -86,6 +91,7 @@ done when: Grep of `vault.ts` finds `/api/c` or clan routes. Grep of `frontend-c
 depends on: T-236, T-237
 open questions: none
 deviations from design: none
+result: `/api/c` mounted in `vault.ts`; list stubs `linkedCharacterNames: []`. `frontend-config.ts` is gitignored — documented in comments on `vault.ts` and `clanRoutes.ts` (`clanApiURL = '/api/c'`).
 
 ### T-240: Home Your Clans catalog card
 status: proposed
@@ -143,7 +149,7 @@ open questions: none
 deviations from design: none
 
 ### T-244: Point L1 / inventory at clan feature paths
-status: proposed
+status: done
 source: rewrite-ledger/clan.md
 why: Index the new files.
 scope: repository `00-START-HERE.yaml`; confirm ledger inventory already lists clan objectives. Owner: L1 / `clan.md`.
@@ -154,9 +160,10 @@ done when: Grep of `00-START-HERE.yaml` finds `list clans` and `/api/c`. Grep fi
 depends on: T-239–T-243
 open questions: none
 deviations from design: none
+result: Partial — L1 keys added for clan HTTP/schema with backend primaries and planned `app/src/pages/clan` adjacencies. React slice TODOs T-240–T-243 remain. Grep finds `list clans` and vault `/api/c` comment/mount.
 
 ### T-245: Page6 clan-link contract
-status: proposed
+status: done
 source: rewrite-ledger/character-clan-link.md
 why: Type 6 payload and sheet-cap ignore links.
 scope: `backend/common/interfaces/v2/pageTypes.ts`; `backend/common/interfaces/v2/page6/` if needed; `sheetPageCap.ts` already counts 1–4 only — confirm type 6 excluded. Owner: `character-clan-link.md`.
@@ -167,9 +174,10 @@ done when: common tsc clean or pre-existing only. Grep of `pageTypes.ts` finds `
 depends on: none
 open questions: none
 deviations from design: none
+result: Shipped on Order tip `e30df86` (`Page6` + `emptyPageType6`). `sheetPageCount` still types 1–4 only. Backend worker kept remote interface.
 
 ### T-246: Schema for v2Page6ClanLink
-status: proposed
+status: done
 source: rewrite-ledger/character-clan-link.md
 why: Persist character→clan links.
 scope: unindexed `ensureSchema.ts`; `backend/server/v2/backupTables/page6.sql`. Owner: `schema-on-boot.md` / `character-clan-link.md`.
@@ -180,9 +188,10 @@ done when: Grep of `ensureSchema.ts` finds `v2Page6ClanLink`. Grep of `page6.sql
 depends on: T-235, T-245
 open questions: none
 deviations from design: none
+result: `page6.sql` + `createPageType6Tables` after clans; `ON DELETE CASCADE` on `clanID`.
 
 ### T-247: Assemble, Save, omit-delete, and one-clan gate for type 6
-status: proposed
+status: done
 source: rewrite-ledger/character-clan-link.md
 why: Link slots round-trip; at most one clan per character.
 scope: assemble / savePages / persistPageType6 / deleteOmittedPages / editV2CharacterController / type-6 delete utility. Owner: `character-clan-link.md`.
@@ -194,6 +203,7 @@ done when: Grep finds `type: 6` in assemble and `pageTypeID === 6` (or equiv) in
 depends on: T-246
 open questions: none
 deviations from design: none
+result: Assemble/persist/omit/delete for type 6; edit refuses `> 1` with `A character may only link one clan`; dangling clan ids dropped before save.
 
 ### T-248: Header blank menu clan row
 status: proposed
@@ -237,7 +247,7 @@ open questions: none
 deviations from design: none
 
 ### T-251: Delete clan cleans links; character delete cleans type 6
-status: proposed
+status: done
 source: rewrite-ledger/character-clan-link.md
 why: Orphans do not linger.
 scope: clan delete; character delete page utilities. Owner: `character-clan-link.md`.
@@ -248,6 +258,7 @@ done when: Grep of clan delete and character page delete finds type 6 / `v2Page6
 depends on: T-246, T-236
 open questions: none
 deviations from design: none
+result: `deleteClan` deletes `v2CharacterPages` via link subquery then link rows; `deletePages` / omit-delete call `deletePageType6`.
 
 ### T-252: Catalog linkedClanName + fa-flag-swallowtail after safehouse icon
 status: proposed
@@ -288,7 +299,7 @@ open questions: none
 deviations from design: none
 
 ### T-255: Point L1 / inventory / ledger routes at clan-link files
-status: proposed
+status: done
 source: rewrite-ledger/character-clan-link.md
 why: Index link surfaces.
 scope: repository `00-START-HERE.yaml` (link clan / + Clan keys); `feature-inventory.md` already lists Link clan — confirm paths. Owner: L1 / `character-clan-link.md`.
@@ -299,6 +310,7 @@ done when: Grep of `00-START-HERE.yaml` finds `link clan` or `+ Clan` routing an
 depends on: T-249–T-253
 open questions: none
 deviations from design: none
+result: Partial — L1 `link clan / add clan to character / + Clan` points at edit primary plus page6/clan list/delete and client picker/placeholder/expand from Order tip. Catalog payload TODOs T-252–T-253 remain.
 
 ### T-223: Let bare wheel scroll the page over General Notes
 status: done
