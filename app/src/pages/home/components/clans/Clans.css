@@ -1,37 +1,33 @@
-.clan-rows > div {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 28px 28px auto;
+.clan-rows>div {
+    padding: 5px;
+    display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 8px 12px;
+    justify-content: space-between;
     cursor: pointer;
+    gap: 8px;
 }
 
-.clan-rows > div:nth-child(even) {
+.clan-rows>div:nth-child(even) {
     background: #f3f3f3;
 }
 
-.clan-rows > div:hover {
+.clan-rows>div:hover {
     background: rgba(173, 216, 230, 0.35);
 }
 
 .clan-rows .catalog-name {
     min-width: 0;
+    flex: 1
 }
 
 .clan-rows .catalog-name strong {
-    font-size: 1.1em;
+    color: #06465b;
+    font-family: 'oldClaude';
+    font-size: 15px;
 }
 
-.clan-rows > div > span {
-    display: inline-flex;
-    justify-content: center;
-}
-
-.clan-rows button {
-    margin-left: 4px;
-}
-
-.clan-rows button.primary {
-    margin-left: 4px;
+.clan-rows>div>span {
+    width: 24px;
+    color: gray;
+    text-align: center;
 }

@@ -34,7 +34,8 @@
 }
 
 .user-characters-shell>div>span {
-    width: 5%;
+    width: 24px;
+    text-align: center;
     font-size: 13px;
     color: gray;
 }

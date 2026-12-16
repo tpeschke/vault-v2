@@ -126,7 +126,6 @@ export default function Safehouses({ safehouses, onAdd, onDelete }: Props) {
     }
     return (
         <div className="safehouses-block">
-            <h2>Safehouses</h2>
             {safehouses.length > 0 ? (
                 <div className="safehouse-rows">
                     {safehouses.map(safehouse => (
