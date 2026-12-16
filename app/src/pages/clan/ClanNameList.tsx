@@ -48,20 +48,23 @@ export default function ClanNameList({ title, cap, rows, onCommit, onInsert, onB
                         />
                     </span>
                 ))}
-                {showInsert && !isBlank && (
+                {showInsert && (
                     <span className="clan-name-row">
                         <input
                             className="character-value"
                             placeholder=" "
                             maxLength={CLAN_LIST_TEXT_MAX}
+                            readOnly={isBlank}
                             value={draft}
                             onChange={event => setDraft(event.target.value)}
                             onBlur={blurDraft}
                         />
                     </span>
                 )}
-                {Array.from({ length: Math.max(0, leftover) }, (_, index) => (
-                    <span className="clan-list-pad" key={`pad-${index}`} />
+                {leftover > 0 && [...Array(leftover).keys()].map(index => (
+                    <span className="clan-name-row" key={`leftover-${index}`}>
+                        <p className="character-value"></p>
+                    </span>
                 ))}
             </div>
         </div>

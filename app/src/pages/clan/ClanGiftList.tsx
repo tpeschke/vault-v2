@@ -60,12 +60,13 @@ export default function ClanGiftList({ rows, onCommit, onInsert, onBlurCell }: P
                         />
                     </span>
                 ))}
-                {showInsert && !isBlank && (
+                {showInsert && (
                     <span className="clan-gift-row">
                         <input
                             className="character-value"
                             placeholder=" "
                             maxLength={CLAN_LIST_TEXT_MAX}
+                            readOnly={isBlank}
                             value={draft.gift}
                             onChange={event => setDraft({ ...draft, gift: event.target.value })}
                             onBlur={event => blurDraft('gift', event)}
@@ -74,14 +75,18 @@ export default function ClanGiftList({ rows, onCommit, onInsert, onBlurCell }: P
                             className="character-value"
                             placeholder=" "
                             maxLength={CLAN_LIST_TEXT_MAX}
+                            readOnly={isBlank}
                             value={draft.because}
                             onChange={event => setDraft({ ...draft, because: event.target.value })}
                             onBlur={event => blurDraft('because', event)}
                         />
                     </span>
                 )}
-                {Array.from({ length: Math.max(0, leftover) }, (_, index) => (
-                    <span className="clan-list-pad" key={`pad-${index}`} />
+                {leftover > 0 && [...Array(leftover).keys()].map(index => (
+                    <span className="clan-gift-row" key={`leftover-${index}`}>
+                        <p className="character-value"></p>
+                        <p className="character-value"></p>
+                    </span>
                 ))}
             </div>
         </div>

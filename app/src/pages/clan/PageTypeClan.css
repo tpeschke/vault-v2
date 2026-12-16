@@ -146,23 +146,16 @@
     display: block;
 }
 
-.clan-list-pad {
-    display: block;
-    width: 100%;
-}
-
 .clan-gift-row,
-.clan-name-row,
-.clan-list-pad {
+.clan-name-row {
     height: 17.38px;
     min-height: 17.38px;
     box-sizing: border-box;
 }
 
-.clan-gift-list > .clan-gift-row:nth-child(even),
-.clan-name-list > .clan-name-row:nth-child(even),
-.clan-gift-list > .clan-list-pad:nth-child(even),
-.clan-name-list > .clan-list-pad:nth-child(even) {
+/* Same as Relationships / Functions: every even direct child paints #f3f3f3. */
+.clan-gift-list > span:nth-child(even),
+.clan-name-list > span:nth-child(even) {
     background: #f3f3f3;
 }
 
