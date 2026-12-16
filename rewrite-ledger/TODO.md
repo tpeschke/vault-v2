@@ -7,7 +7,7 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 ## Active
 
 ### T-273: Clan field-POST and Save cache write-through (safehouse-shaped)
-status: proposed
+status: done
 source: rewrite-ledger/clan.md; Design 2026-12-16 Capability quick-edit (answers: safehouse-shaped cache for all field POSTs)
 why: Clan `postField` and full Save never `cacheClan`, so hover-preload / revisit can restore the first GET and play-time Capability (and every other field POST) looks like it did not stick.
 scope: `app/src/pages/clan/clanHook.tsx` (`postField`, `save`, new `cacheLive` helper). Owner: `clan.md`. Mirror `safehouseHook` `cacheLive` / Save `cacheSafehouse`. Do not change field attributes, allowlists, or UI. Do not add `features/`.
@@ -19,10 +19,10 @@ done when: Grep of `clanHook.tsx` finds `cacheLive` (or equivalent) called from 
 depends on: none
 open questions: none
 deviations from design: none
-result:
+result: `cacheLive` on successful `postField`, `persistNotesScene`, and full `save`. App tsc only missing `frontend-config` / `server-config`.
 
 ### T-274: Capability blur skip-if-matches snapshot
-status: proposed
+status: done
 source: rewrite-ledger/clan.md; Design 2026-12-16 Capability quick-edit (answers: skip if matches; keep always-input play-time)
 why: `remember` advances the snapshot on every view `setCapability`, so a character-style skip would always no-op. Capability must stay play-time and only POST when the blurred value differs from the last-persisted snapshot.
 scope: `app/src/pages/clan/clanHook.tsx` (`setCapability`, `blurCapability`, snapshot patch on `clanCapability` success). Owner: `clan.md`. UI in `PageTypeClan.tsx` already always-input — verify only; do not flip Clan Name to play-time. Do not change gift/kith/kin/treasury skip rules in this TODO. Do not add `features/`.
@@ -35,7 +35,7 @@ done when: Grep of `blurCapability` / Capability persist path finds a snapshot e
 depends on: T-273
 open questions: none
 deviations from design: none
-result:
+result: View `setCapability` live-only; `blurCapability` skips when snapshot matches; success patches snapshot capability. `PageTypeClan` still always-`input`. App tsc only missing config modules.
 
 ### T-271: Write linkedClanName into home catalog on successful character Save
 status: done
