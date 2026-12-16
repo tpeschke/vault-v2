@@ -3,7 +3,7 @@ import './ClanSigilModal.css'
 import { CaptureUpdateAction, Excalidraw } from '@excalidraw/excalidraw'
 import type { AppState, BinaryFiles, ExcalidrawImperativeAPI, NormalizedZoomValue } from '@excalidraw/excalidraw/types'
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'react-toastify'
 import {
     findSigilFrame,
@@ -32,8 +32,8 @@ const SIGIL_UI_OPTIONS = {
 
 const ZOOM_EPSILON = 0.0001
 const SCROLL_EPSILON = 0.5
-/** ~1s at 60fps; Excalidraw can report width/height 0 until layout settles (#7365). */
-const SIZE_WAIT_ATTEMPTS = 60
+/** Wait for async initialData / guide frame (excalidrawAPI fires in constructor before scene load). */
+const FRAME_WAIT_ATTEMPTS = 120
 
 function zoomOne() {
     return { value: 1 as NormalizedZoomValue }
@@ -61,16 +61,6 @@ export default function ClanSigilModal({ scene, frameSize, onCancel, onSave }: P
         }
     }, [scene, frameSize])
 
-    const [initialData] = useState(() => ({
-        elements: loaded.elements,
-        files: loaded.files,
-        appState: {
-            zoom: zoomOne(),
-            scrollX: 0,
-            scrollY: 0
-        }
-    }))
-
     const boardRef = useRef<HTMLDivElement | null>(null)
     const apiRef = useRef<ExcalidrawImperativeAPI | null>(null)
     const lockRef = useRef({ scrollX: 0, scrollY: 0, captured: false })
@@ -79,7 +69,69 @@ export default function ClanSigilModal({ scene, frameSize, onCancel, onSave }: P
     const enforcingRef = useRef(false)
     const centeredRef = useRef(false)
     const centeringRef = useRef(false)
-    const sizeWaitRafRef = useRef<number | null>(null)
+    const waitRafRef = useRef<number | null>(null)
+    const boardSizeRef = useRef<{ width: number; height: number } | null>(null)
+
+    const [boardSize, setBoardSize] = useState<{ width: number; height: number } | null>(null)
+
+    const frameSide = Math.max(1, Math.round(frameSize))
+    const centerScroll = useMemo(() => {
+        if (!boardSize) {
+            return { scrollX: 0, scrollY: 0 }
+        }
+        return scrollToCenterFrame(
+            { x: 0, y: 0, width: frameSide, height: frameSide },
+            boardSize
+        )
+    }, [boardSize, frameSide])
+
+    const initialData = useMemo(() => {
+        if (!boardSize) {
+            return null
+        }
+        return {
+            elements: loaded.elements,
+            files: loaded.files,
+            appState: {
+                zoom: zoomOne(),
+                scrollX: centerScroll.scrollX,
+                scrollY: centerScroll.scrollY
+            }
+        }
+    }, [boardSize, loaded, centerScroll])
+
+    useLayoutEffect(() => {
+        const board = boardRef.current
+        if (!board) {
+            return
+        }
+        let cancelled = false
+        let raf = 0
+        const measure = () => {
+            if (cancelled || boardSizeRef.current) {
+                return
+            }
+            const rect = board.getBoundingClientRect()
+            if (rect.width > 0 && rect.height > 0) {
+                const size = { width: rect.width, height: rect.height }
+                boardSizeRef.current = size
+                lockRef.current = {
+                    scrollX: size.width / 2 - frameSide / 2,
+                    scrollY: size.height / 2 - frameSide / 2,
+                    captured: true
+                }
+                centeredRef.current = true
+                setBoardSize(size)
+                return
+            }
+            raf = requestAnimationFrame(measure)
+        }
+        measure()
+        return () => {
+            cancelled = true
+            cancelAnimationFrame(raf)
+        }
+    }, [frameSide])
 
     useEffect(() => {
         const board = boardRef.current
@@ -98,9 +150,9 @@ export default function ClanSigilModal({ scene, frameSize, onCancel, onSave }: P
 
     useEffect(() => {
         return () => {
-            if (sizeWaitRafRef.current != null) {
-                cancelAnimationFrame(sizeWaitRafRef.current)
-                sizeWaitRafRef.current = null
+            if (waitRafRef.current != null) {
+                cancelAnimationFrame(waitRafRef.current)
+                waitRafRef.current = null
             }
         }
     }, [])
@@ -108,19 +160,18 @@ export default function ClanSigilModal({ scene, frameSize, onCancel, onSave }: P
     const applyCenteredLock = useCallback((api: ExcalidrawImperativeAPI) => {
         const frame = findSigilFrame(api.getSceneElements())
         if (!frame) {
-            lockRef.current = { scrollX: 0, scrollY: 0, captured: true }
-            centeringRef.current = false
-            centeredRef.current = true
-            return
+            // Do not treat missing frame as done — initialData may not be loaded yet.
+            return false
         }
-        // Compute center scroll and updateScene — do not scrollToContent then read
-        // getAppState (React setState is async; that re-locks (0,0)).
+        const board = boardRef.current?.getBoundingClientRect()
+        const viewport = board && board.width > 0 && board.height > 0
+            ? { width: board.width, height: board.height }
+            : boardSizeRef.current
+        if (!viewport || viewport.width <= 0 || viewport.height <= 0) {
+            return false
+        }
         centeringRef.current = true
-        const state = api.getAppState()
-        const { scrollX, scrollY } = scrollToCenterFrame(frame, {
-            width: state.width,
-            height: state.height
-        })
+        const { scrollX, scrollY } = scrollToCenterFrame(frame, viewport)
         api.updateScene({
             appState: {
                 zoom: zoomOne(),
@@ -132,43 +183,30 @@ export default function ClanSigilModal({ scene, frameSize, onCancel, onSave }: P
         lockRef.current = { scrollX, scrollY, captured: true }
         centeringRef.current = false
         centeredRef.current = true
+        return true
     }, [])
 
-    const waitThenCenter = useCallback((api: ExcalidrawImperativeAPI, attempt: number) => {
-        if (centeredRef.current) {
+    const waitForFrameThenCenter = useCallback((api: ExcalidrawImperativeAPI, attempt: number) => {
+        if (applyCenteredLock(api)) {
             return
         }
-        const { width, height } = api.getAppState()
-        if (width > 0 && height > 0) {
-            if (typeof api.refresh === 'function') {
-                api.refresh()
-            }
-            applyCenteredLock(api)
+        if (attempt >= FRAME_WAIT_ATTEMPTS) {
             return
         }
-        if (attempt >= SIZE_WAIT_ATTEMPTS) {
-            applyCenteredLock(api)
-            return
-        }
-        sizeWaitRafRef.current = requestAnimationFrame(() => {
-            waitThenCenter(api, attempt + 1)
+        waitRafRef.current = requestAnimationFrame(() => {
+            waitForFrameThenCenter(api, attempt + 1)
         })
     }, [applyCenteredLock])
 
     const onApi = useCallback((api: ExcalidrawImperativeAPI) => {
         apiRef.current = api
-        if (centeredRef.current) {
-            return
+        // API is handed out in the constructor before async initialData; wait for the guide frame.
+        if (waitRafRef.current != null) {
+            cancelAnimationFrame(waitRafRef.current)
+            waitRafRef.current = null
         }
-        // Defer pan-lock until layout-ready computed center (do not lock (0,0)).
-        centeringRef.current = true
-        lockRef.current = { scrollX: 0, scrollY: 0, captured: false }
-        if (sizeWaitRafRef.current != null) {
-            cancelAnimationFrame(sizeWaitRafRef.current)
-            sizeWaitRafRef.current = null
-        }
-        waitThenCenter(api, 0)
-    }, [waitThenCenter])
+        waitForFrameThenCenter(api, 0)
+    }, [waitForFrameThenCenter])
 
     const enforceGuide = useCallback((elements: readonly ExcalidrawElement[], files: BinaryFiles) => {
         const api = apiRef.current
@@ -208,14 +246,10 @@ export default function ClanSigilModal({ scene, frameSize, onCancel, onSave }: P
 
     const onScrollChange = useCallback((scrollX: number, scrollY: number, zoom: { value: number }) => {
         const api = apiRef.current
-        // Ignore while waiting for size or applying center scroll so (0,0) is not locked final.
-        if (!api || centeringRef.current || !centeredRef.current) {
+        if (!api || centeringRef.current || !lockRef.current.captured) {
             return
         }
         const lock = lockRef.current
-        if (!lock.captured) {
-            return
-        }
         const zoomOff = Math.abs(zoom.value - 1) > ZOOM_EPSILON
         const scrollOff = Math.abs(scrollX - lock.scrollX) > SCROLL_EPSILON || Math.abs(scrollY - lock.scrollY) > SCROLL_EPSILON
         if (!zoomOff && !scrollOff) {
@@ -271,16 +305,18 @@ export default function ClanSigilModal({ scene, frameSize, onCancel, onSave }: P
                 </div>
                 <div className="clan-sigil-modal-board notes-editable" ref={boardRef}>
                     <div className="notes-editor">
-                        <Excalidraw
-                            excalidrawAPI={onApi}
-                            initialData={initialData}
-                            theme="light"
-                            aiEnabled={false}
-                            viewModeEnabled={false}
-                            UIOptions={SIGIL_UI_OPTIONS}
-                            onChange={onChange}
-                            onScrollChange={onScrollChange}
-                        />
+                        {initialData ? (
+                            <Excalidraw
+                                excalidrawAPI={onApi}
+                                initialData={initialData}
+                                theme="light"
+                                aiEnabled={false}
+                                viewModeEnabled={false}
+                                UIOptions={SIGIL_UI_OPTIONS}
+                                onChange={onChange}
+                                onScrollChange={onScrollChange}
+                            />
+                        ) : null}
                     </div>
                 </div>
             </div>

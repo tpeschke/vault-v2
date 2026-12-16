@@ -6,6 +6,22 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 
 ## Active
 
+### T-269: Mount Sigil board-measured; wait for guide frame before center
+status: done
+source: rewrite-ledger/clan-sigil.md, 2026-12-16 (Design: still top-left after T-268; constructor API before initialData)
+why: `excalidrawAPI` runs in the constructor before async `initialData`; `getSceneElements()` is empty, missing-frame path locked `(0,0)`, and constructor `width`/`height` are `window.inner*`.
+scope: `app/src/pages/clan/ClanSigilModal.tsx` only. Owner: `clan-sigil.md`. Do not change `withGuideFrame` scene `x`/`y`. Do not change store, preview crop, or PDF. Do not use `fitToContent` / `fitToViewport`. Do not upgrade Excalidraw.
+steps:
+1. Measure `.clan-sigil-modal-board` (`getBoundingClientRect`); mount `<Excalidraw>` only after width/height > 0.
+2. Put computed `centerScrollOn` scroll (board size, frame at scene 0,0 / `frameSize`) in `initialData.appState`; start pan-lock at those values.
+3. On API: wait until `findSigilFrame` succeeds (rAF; do **not** mark centered if missing); re-assert scroll via `updateScene` using the **board** rect.
+4. Leave `clanSigilScene.ts` frame origin alone.
+done when: Grep of `ClanSigilModal.tsx` finds board measure / deferred mount (`initialData` null until sized), wait-for-frame (no missing-frame → lock `(0,0)` done path), and board-based `scrollToCenterFrame` / `updateScene`. Grep of `clanSigilScene.ts` still has guide frame at `x: 0` / `y: 0`. App tsc 0 or only missing `frontend-config`. Browser: dashed frame visually centered in the modal board.
+depends on: none
+open questions: none
+deviations from design: none
+result: Board measure → mount with centered `initialData`; API waits for guide frame then re-asserts board-based scroll; never locks `(0,0)` for missing frame.
+
 ### T-268: Center Sigil frame via computed scroll + updateScene
 status: done
 source: rewrite-ledger/clan-sigil.md, 2026-12-16 (Design: still top-left after T-267; React setState race)
@@ -20,7 +36,7 @@ done when: Grep of `ClanSigilModal.tsx` finds the computed center formula (or `w
 depends on: none
 open questions: none
 deviations from design: none
-result: `scrollToCenterFrame` + `updateScene`; pan-lock uses computed scroll; no `scrollToContent`. Size wait retained.
+result: `scrollToCenterFrame` + `updateScene`; pan-lock uses computed scroll; no `scrollToContent`. Superseded by T-269 (empty scene at API constructor).
 
 ### T-267: Defer Sigil viewport center until editor has size
 status: done
