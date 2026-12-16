@@ -1,11 +1,19 @@
 import { ClanHomeInfo, CLAN_DEFAULT_NAME } from '@vault/common/interfaces/clan/clan'
 import { checkForContentTypeBeforeSending } from '../../controllers/common/sendingFunctions'
 import query from '../../db/database'
+import { ensureClanTables } from '../../db/ensureSchema'
 import { Response, Request } from '../../interfaces/apiInterfaces'
 
 export default async function listClans(request: Request, response: Response) {
     const userID = request.user?.id
     if (!userID) {
+        checkForContentTypeBeforeSending(response, [])
+        return
+    }
+
+    try {
+        await ensureClanTables()
+    } catch {
         checkForContentTypeBeforeSending(response, [])
         return
     }

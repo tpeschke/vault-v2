@@ -84,7 +84,7 @@ export default async function ensureSchema() {
     await createPageType4Tables()
     await createSafehouseTables()
     await createPageType5Tables()
-    await createClanTables()
+    await ensureClanTables()
     await createPageType6Tables()
 }
 
@@ -282,7 +282,8 @@ async function createPageType6Tables() {
     }
 }
 
-async function createClanTables() {
+/** Idempotent clan DDL. Safe to call from handlers if boot schema was skipped. */
+export async function ensureClanTables() {
     await query(`create table if not exists clans (
         id serial primary key,
         userID integer not null

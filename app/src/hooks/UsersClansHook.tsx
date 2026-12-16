@@ -11,6 +11,9 @@ import { cacheClans } from '../redux/slices/usersCharactersSlice'
 export type DeleteClanFunction = (clanID: number) => void
 
 function failureMessage(data: unknown, fallback: string) {
+    if (typeof data === 'string' && /<!DOCTYPE|<html/i.test(data)) {
+        return 'Clan API is not mounted — restart the backend on this branch so /api/c is live.'
+    }
     if (data && typeof data === 'object' && typeof (data as { message?: unknown }).message === 'string') {
         return (data as { message: string }).message
     }
