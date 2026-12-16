@@ -6,6 +6,397 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 
 ## Active
 
+### T-259: Raise clan list/treasury caps to blank line counts
+status: done
+source: rewrite-ledger/clan.md; Design 2026-12-16 blank PDF (answer: raise to blank; pitch/gap/borders stay vault)
+why: Caps 16/8/10 and 10 treasury bands underfill the official blank (~28/20/17/17).
+scope: `backend/common/interfaces/clan/clan.ts` (`CLAN_GIFT_CAP`, `CLAN_KITH_CAP`, `CLAN_KIN_CAP`, add `CLAN_TREASURY_BANDS = 17`); `app/src/pages/clan/PageTypeClan.css` treasury height; UI already pads via those constants. Owner: `clan.md`. Server edit paths already import the constants — do not hardcode old numbers. Do not change `textareaCaps.clanTreasury` 1350. Do not change schema column types.
+steps:
+1. Set `CLAN_GIFT_CAP = 28`, `CLAN_KITH_CAP = 20`, `CLAN_KIN_CAP = 17`. Export `CLAN_TREASURY_BANDS = 17`.
+2. Treasury textarea min/max/height `calc(17 * 17.38px)` (or `CLAN_TREASURY_BANDS` if referenced from CSS via a custom property set in TS — CSS literal `17` is fine if the constant is documented in clan.md).
+3. Grep app+backend for leftover hardcoded `16`/`8`/`10` clan list caps and `calc(10 * 17.38px)` on clan treasury; expect zero.
+done when: Grep of `clan.ts` finds caps 28/20/17 and `CLAN_TREASURY_BANDS`. Grep of `PageTypeClan.css` finds `calc(17 * 17.38px)` (or equivalent). Grep of `editClan.ts` / `editClanField.ts` still uses `CLAN_*_CAP` (no literal 16/8/10 for those lists). App/backend tsc 0 or only pre-existing errors.
+depends on: none
+open questions: none
+deviations from design: none
+result: Caps 28/20/17 + `CLAN_TREASURY_BANDS`; treasury `calc(17 * 17.38px)`. Server still uses `CLAN_*_CAP`.
+
+### T-260: Clan blank geometry (sigil ratio, columns, Name label)
+status: done
+source: rewrite-ledger/clan.md; Design 2026-12-16 blank PDF (answers: vault pitch/gap/borders; raise caps in T-259)
+why: Square sigil, equal gift columns, 220px right col, and flat 13px Clan Name still disagree with the PDF.
+scope: `app/src/pages/clan/PageTypeClan.css`; `PageTypeClan.tsx` / `ClanGiftList.tsx` only if header grid classes need a shared track. Owner: `clan.md`. Keep list outer `#bdbdbd` borders. Keep Sigil→Kith `17.38px` gap. Keep QE washes.
+steps:
+1. Right column ≈ **229px** (not 220). Sigil box: drop `aspect-ratio: 1`; height from blank ratio **164/229** of column width (e.g. `aspect-ratio: 229 / 164` width/height, or explicit height).
+2. Gift rows + GIFTS/…BECAUSE headers: shared **~59fr / ~41fr** (or 59%/41%) tracks so …BECAUSE sits over the because column.
+3. Clan Name label **18px** oldClaude; Capability stays **10px**. Flex ~2:1 band **retained**.
+done when: Grep of `PageTypeClan.css` finds no `aspect-ratio: 1` on the sigil box, finds right column ~229px, finds gift column tracks ≠ equal `1fr 1fr`, finds Clan Name `18px` and Capability `10px`, finds `margin-top: 17.38px` (or equivalent) on Other Kith. App tsc 0 or only pre-existing.
+depends on: none
+open questions: none
+deviations from design: none
+result: Right col 229px; sigil `aspect-ratio: 229 / 164`; gifts `--clan-gift-columns` 59fr/41fr; Name 18px / Capability 10px; Kith gap 17.38px kept.
+
+### T-256: Clan header one band (Name + smaller Capability)
+status: done
+source: rewrite-ledger/clan.md; Design 2026-12-16 sheet chrome (answers: Capability label 10px; flex ~2:1)
+why: Execute stacked Clan Name and Capability; blank and clan.md require one band with Capability much smaller.
+scope: `app/src/pages/clan/PageTypeClan.tsx`; `PageTypeClan.css` (`.clan-header`, `.clan-header-line`). Owner: `clan.md`. Do not change play-time vs Save-only behavior or field POSTs.
+steps:
+1. Put **Clan Name** and **Capability** on one row (`safehouse-header-line` pattern: flex row of two labels). Flex ~**2:1** Name:Capability.
+2. Labels: oldClaude; Clan Name **13px**; Capability **10px**. Values stay underlined `character-value` (name: `p` view / `input` edit; Capability: always `input`).
+3. Remove the stacked two-line `.clan-header` column layout.
+done when: Grep of `PageTypeClan.tsx` finds Clan Name and Capability in one header row (not two sequential full-width `clan-header-line` blocks as the only structure). Grep of `PageTypeClan.css` finds Capability label ~10px and a ~2:1 flex (or equivalent grid) on the header band. App tsc only missing `frontend-config` or 0.
+depends on: none
+open questions: none
+deviations from design: none
+result: `.clan-header-band` flex 2:1; Clan Name 13px / Capability 10px oldClaude; Save-only vs play-time unchanged.
+
+### T-257: Clan section h1 bars and Sigil→Kith gap
+status: done
+source: rewrite-ledger/clan.md; Design 2026-12-16 (answer: gap = one row pitch 17.38px)
+why: Custom bar divs drifted from `.v2 h1` size/justification; Sigil sat flush on Other Kith so both titles read as one black block.
+scope: `app/src/pages/clan/PageTypeClan.tsx`; `ClanGiftList.tsx`; `ClanNameList.tsx`; `PageTypeClan.css` (`.clan-sigil*`, `.clan-section-bar`, grid gaps). Owner: `clan.md`. Do not implement Sigil upload/store.
+steps:
+1. Replace `.clan-section-bar` / `.clan-sigil-bar` with real `<h1>` (HamletOrNot via global + `.v2 h1`). **SIGIL** centered. **GIFTS** / **…BECAUSE**: dual-`h1` row like Relationships. **OTHER KITH**, **TREASURY**, **OTHER KIN**: single `h1`.
+2. Keep empty sigil square flush above the SIGIL `h1`. Add **17.38px** white space below that bar before Other Kith (margin or grid gap). Do not merge the two bars.
+3. Delete unused custom bar skins that set `#000` / fixed 24px / `space-between` in place of `.v2 h1`.
+done when: Grep of clan page components finds `<h1>` for GIFTS, SIGIL, OTHER KITH, TREASURY, OTHER KIN and finds no `.clan-section-bar` / `.clan-sigil-bar` class usage. Grep of `PageTypeClan.css` finds `17.38px` gap/margin under Sigil before Other Kith. App tsc only missing `frontend-config` or 0.
+depends on: none
+open questions: none
+deviations from design: none
+result: Section titles are `<h1>`; GIFTS/…BECAUSE dual heading; SIGIL centered; `.clan-kith { margin-top: 17.38px }`. Custom bar classes removed.
+
+### T-258: Clan input island and Quick Edit / Edit washes
+status: done
+source: rewrite-ledger/clan.md; Design 2026-12-16; `quick-view-inputs.md` / Relationships / Contacts zebra wash
+why: List inputs used transparent backgrounds and non-island padding, so Quick Edit teal failed; treasury zebra blocked wash.
+scope: `app/src/pages/clan/PageTypeClan.css` (and TS only if a class is required for wash). Owner: `clan.md`. Do not change persist attributes or caps.
+steps:
+1. Gift / kith / kin inputs: Relationships/Functions island — `padding: 2px 1px`, `border-box`, `background-clip: content-box`; remove overrides that force `background: transparent` without wash rules.
+2. Under `.view-quick-edit` and `.view-edit`, play-time Capability / gift / because / kith / kin inputs take app teal (global or explicit). Even zebra rows in Edit may use Relationships mid-teal `rgb(159, 199, 212)` if needed for parity.
+3. Treasury textarea: Contacts-style teal-over-zebra wash for `.view-quick-edit` and `.view-edit` (and hover). Blank `.blank` stays no wash.
+done when: Grep of `PageTypeClan.css` finds no bare `background: transparent` on gift/kith/kin inputs without a `.view-quick-edit` / `.view-edit` wash rule, and finds teal wash rules covering capability/lists/treasury (or relies on global `.view-quick-edit input` with no local kill). Grep finds `2px 1px` (or Relationships-equivalent island) on list inputs. App tsc only missing `frontend-config` or 0.
+depends on: none
+open questions: none
+deviations from design: none
+result: List island `2px 1px`; no transparent kill on list inputs; Edit even-row mid-teal; treasury Contacts-style QE/Edit wash; blank keeps zebra on hover.
+
+### T-234: Clan page-type-1 contract and interfaces
+status: done
+source: rewrite-ledger/clan.md, Design 2026-12-16 (designer answers 1–14)
+why: Shared constants and payload shapes before schema and HTTP.
+scope: new `backend/common/interfaces/clan/` (e.g. `clan.ts`). Owner: `clan.md`. Also `backend/common/textareaLimits.ts` key `clanTreasury` = 1350.
+steps:
+1. Export caps: gifts 16, kith 8, kin 10; `CLAN_SHEET_MAX` 15; `CLAN_SHEET_CAP_MESSAGE`; gift/kith/kin text max 500; header name/capability max 250; default empty name `'New Clan'`.
+2. Types: `ClanPage1` `{ type: 1, pageID, name, capability, gifts, kith, kin, treasury }`; gift row `{ id, key?, gift, because }`; kith/kin `{ id, key?, name }`; `ClanPage2` `{ type: 2, pageID, key?, scene }`; list/home info; empty helpers.
+3. Add `textareaCaps.clanTreasury` (or equivalent named cap) = 1350 in `textareaLimits.ts`.
+done when: `npx tsc --noEmit -p backend/common` exits 0 or only pre-existing errors. Grep of clan interfaces finds `CLAN_SHEET_MAX` and `clanTreasury`.
+depends on: none
+open questions: none
+deviations from design: none
+result: Shipped on Order tip `627b789` (`clan.ts` + `textareaCaps.clanTreasury`). Backend worker rebased onto that commit; did not rewrite the interface.
+
+### T-235: Schema for clan tables on boot
+status: done
+source: rewrite-ledger/clan.md, schema-on-boot.md
+why: Persist clans without a migration package.
+scope: unindexed `backend/server/db/ensureSchema.ts`; new `backend/server/clan/clan.sql`. Owner: `clan.md` / `schema-on-boot.md`.
+steps:
+1. `CREATE TABLE IF NOT EXISTS` for `clans`, `clanPages`, `clanPage1` (name, capability, treasury text), `clanPage1Gifts`, `clanPage1Kith`, `clanPage1Kin`, `clanPage2` (scene text). Snapshot `clan.sql`.
+2. Call create from `ensureSchema`. Do not insert clan rows for existing users. No character FK on `clans`. No Sigil column.
+done when: Grep of `ensureSchema.ts` finds `clans` and `clanPage1Gifts`. Grep of `clan.sql` finds `treasury`. Server boot against empty/local db does not fail on those creates.
+depends on: T-234
+open questions: none
+deviations from design: none
+result: `clan.sql` snapshot; `createClanTables` in `ensureSchema` before page6 (FK). No backfill. Grep finds `clans`, `clanPage1Gifts`, `treasury`.
+
+### T-236: Create clan (type 1 + type 2) and delete cleanup order
+status: done
+source: rewrite-ledger/clan.md (create inserts type 1 + Notes)
+why: New clan starts with Clan sheet and General Notes.
+scope: `backend/server/clan/add/`; `backend/server/clan/delete/`; mount helpers. Owner: `clan.md`.
+steps:
+1. `POST /api/c`: insert `clans` row for session user; page type 1 at index 0 with empty gifts/kith/kin and empty treasury; page type 2 at index 1 with empty scene. Return id. Refuse logged-out.
+2. Partial-create cleanup deletes children then pages then clan (notes child before gifts/kith/kin as needed).
+3. `DELETE /api/c/:id`: owner-only; delete link rows for this clan (`v2Page6ClanLink` + character pages) when that table exists (coordinate with T-250); delete page children then pages then clan. Else `{ message: "You Don't Own This Clan" }`.
+done when: Grep of add finds `pageTypeID` 1 and 2 inserts. Grep of delete finds `clanPage2` before `clanPages`. Server tsc 0 or pre-existing only.
+depends on: T-235
+open questions: none
+deviations from design: none
+result: `addClan` inserts type 1 then type 2; `deleteClan` clears type-6 links then `clanPage2` before pages. Partial-create cleanup order matches.
+
+### T-237: Assemble and full-save clan pages
+status: done
+source: rewrite-ledger/clan.md
+why: View and Edit round-trip type 1 and type 2.
+scope: `backend/server/clan/view/`; `backend/server/clan/edit/`. Owner: `clan.md`.
+steps:
+1. `GET /api/c/:id`: assemble pages ordered by index; type 1 with gifts/kith/kin arrays and treasury; type 2 with scene; missing bodies → empty defaults not 404; unknown pageTypeID → `{ type: 404, pageID }`. Bad/blank id → `{ message: 'Bad ID' }`. No pages → `{ message: 'No Pages' }`. Include `ownsThisClan`.
+2. `POST /api/c/:id`: owner-only whole-clan save. Whitespace name → store `'New Clan'`. Cap checks for treasury 1350 and list strings 500. Upsert type 1 and type 2; omit-delete; refuse list with no type 1; short stored counts → `{ message: 'Could not save all sheets' }`. Success reassemble.
+done when: Grep of view assemble finds `type: 1` gifts and `type: 2` scene. Grep of edit finds `New Clan` and `CLAN_SHEET_MAX` or 15. Server tsc 0 or pre-existing only.
+depends on: T-236
+open questions: none
+deviations from design: none
+result: `viewClan`/`editClan` assemble and round-trip type 1 lists + treasury and type 2 scene; whitespace name → `CLAN_DEFAULT_NAME`; sheet cap 15.
+
+### T-238: Play-time field POSTs for clan
+status: done
+source: rewrite-ledger/clan.md (blur play-time)
+why: Capability, lists, treasury, and notes strokes persist without full Save.
+scope: `backend/server/clan/edit/` field handler. Owner: `clan.md`.
+steps:
+1. `POST /api/c/:id/field` with attributes from `clan.md` (capability, gift/because insert/delete, kith, kin, treasury, `clanNotesScene`). Owner-only. Refuse over-cap strings. Notes mint for `pageID <= 0` type 2 with 15-sheet cap; stroke allowed during Edit.
+2. Other attributes refuse while editing only on the client; server may still accept owner field writes (match safehouse pattern for non-notes).
+done when: Grep of field handler finds `clanTreasury`, `clanGiftInsert`, `clanNotesScene`. Server tsc 0 or pre-existing only.
+depends on: T-237
+open questions: none
+deviations from design: none
+result: `editClanField` + `saveClanNotesScene`; attributes include `clanTreasury` / `clanGiftInsert` / `clanNotesScene`; mint uses `CLAN_SHEET_MAX`.
+
+### T-239: Clan routes, list API, and frontend-config URL
+status: done
+source: rewrite-ledger/clan.md
+why: Mount HTTP and list for catalog.
+scope: `backend/server/clan/clanRoutes.ts`; `backend/server/clan/list/`; unindexed `vault.ts`; gitignored `app/src/frontend-config.ts` (`clanApiURL = '/api/c'`). Owner: `clan.md`.
+steps:
+1. Mount `/api/c` routes: GET list, POST create, GET `:id`, POST `:id`, POST `:id/field`, DELETE `:id`. Register blank path behavior so `blank` is Bad ID on GET.
+2. List returns home rows: id, name (first type-1), `otherPageType1Names`, later `linkedCharacterNames` (stub `[]` until T-255).
+3. Add `clanApiURL` beside `safehouseApiURL`.
+done when: Grep of `vault.ts` finds `/api/c` or clan routes. Grep of `frontend-config` (or its example if config is gitignored — note in result) documents `clanApiURL`. List handler finds first type-1 name.
+depends on: T-236, T-237
+open questions: none
+deviations from design: none
+result: `/api/c` mounted in `vault.ts`; list stubs `linkedCharacterNames: []`. `frontend-config.ts` is gitignored — documented in comments on `vault.ts` and `clanRoutes.ts` (`clanApiURL = '/api/c'`).
+
+### T-240: Home Your Clans catalog card
+status: done
+source: rewrite-ledger/clan.md
+why: Catalog section with create/delete/slot footer.
+scope: `app/src/hooks/UsersClansHook.tsx` (new); `app/src/pages/home/components/` clans block; `V2CharacterDisplay.tsx`; `Home.tsx`; cache map for clan preload. Owner: `clan.md` / home slice.
+steps:
+1. Hook: list, add (POST then navigate `/c/:id`), delete two-step confirm.
+2. Card below Safehouses: heading `fa-flag-swallowtail` + **Your Clans**; rows; footer with slot formula matching safehouse; tooltips from `clan.md`.
+3. Row click → `/c/:id`; hover preload into clan cache map; extras tooltip `fa-flag-swallowtail`; linked-characters `fa-user` when payload present.
+done when: Grep of `V2CharacterDisplay` finds `Your Clans` and `fa-flag-swallowtail`. Grep finds `UsersClansHook`. App tsc only missing `frontend-config` or 0.
+depends on: T-239
+open questions: none
+deviations from design: none
+result: `UsersClansHook`, `home/components/clans/`, V2 card **Your Clans** with `fa-flag-swallowtail`; redux clan caches; linked-character `fa-user` when names present.
+
+### T-241: Clan view shell, blank, and page type 1 UI
+status: done
+source: rewrite-ledger/clan.md (PDF layout; Sigil chrome-only)
+why: Letter Clan sheet matching the blank.
+scope: `app/src/pages/clan/` (`ClanView.tsx`, page type 1 components, hook); `app/src/routes/AllRoutes.tsx`; `Sidebar.css` share rules for `.clan-shell`. Owner: `clan.md`.
+steps:
+1. Routes: `/c/blank` before `/c/:clanID`. Blank: one empty type 1; no type 2; no Save/Edit/field; Download stays.
+2. Shell `clan-shell v2`; reuse Sidebar / EditingContext / BlankContext. Draw header (Clan Name Save-only; Capability play-time), Sigil empty chrome, Gifts two-column list cap 16, Other Kith cap 8, Treasury textarea 1350 zebra, Other Kin cap 10. List insert/clear pattern like Functions/adv skills.
+3. Document title and ownership gating for Edit.
+done when: Grep of routes finds `/c/blank` and `/c/:clanID`. Grep of clan page finds `page-type-clan`, `GIFTS`, `clan-shell`. App tsc only missing `frontend-config` or 0.
+depends on: T-234, T-237
+open questions: none
+deviations from design: none
+result: Routes `/c/blank` + `/c/:clanID`; `ClanView` / `PageTypeClan` / `clanHook`; `.clan-shell` + `.page-type-clan`. Blank is type-1 only.
+
+### T-242: Clan edit, gutter, and General Notes mount
+status: done
+source: rewrite-ledger/clan.md (gutter + Notes)
+why: Full Save, add pages, Excalidraw notes.
+scope: `app/src/pages/clan/`; import `PageType4` from v2. Owner: `clan.md`.
+steps:
+1. Edit/Save/Revert/leave-warn matching safehouse. Full Save posts pages; notesEpoch on load/Save/Revert.
+2. Gutter: disclosed **+ Clan** | **+ Notes** | rotate-left; cap 15; first type-1 protected.
+3. Mount `PageType4` for type 2 with `ownsThisClan` as `ownsThisCharacter`; stroke POSTs `clanNotesScene`.
+done when: Grep of clan view finds `+ Clan`, `+ Notes`, `PageType4`, `clanNotesScene`. App tsc only missing `frontend-config` or 0.
+depends on: T-238, T-241
+open questions: none
+deviations from design: none
+result: ClanView Edit/Save/Revert/leave-warn; gutter + Clan / + Notes; `PageType4` + `clanNotesScene` field POST.
+
+### T-243: Clan download PDF
+status: done
+source: rewrite-ledger/clan.md
+why: Sidebar download one letter page per `.page`.
+scope: `app/src/pages/clan/downloadClan.ts` (new); wire Sidebar on clan view. Owner: `clan.md`.
+steps:
+1. Implement download on clan shell (copy safehouse pattern). Include notes scene paint like safehouse. Do not edit `downloadCharacter.ts` or `downloadSafehouse.ts`.
+2. Filename from catalog name or `Blank`. Lock other sidebar buttons while building; force Quick Edit off.
+done when: Grep of clan view finds download helper. Grep finds no edits to `downloadSafehouse.ts` / `downloadCharacter.ts` in this change (or only shared import if unavoidable — prefer zero). Manual blank download produces a letter PDF.
+depends on: T-241, T-242
+open questions: none
+deviations from design: none
+result: `downloadClan.ts` wired from ClanView; no edits to character/safehouse download helpers.
+
+### T-244: Point L1 / inventory at clan feature paths
+status: done
+source: rewrite-ledger/clan.md
+why: Index the new files.
+scope: repository `00-START-HERE.yaml`; confirm ledger inventory already lists clan objectives. Owner: L1 / `clan.md`.
+steps:
+1. Add L1 routing keys: list clans, create clan, view clan sheet, view blank clan, edit clan sheet, download clan as pdf, add clan sheet page, delete clan — primary/adjacent paths matching shipped files.
+2. Confirm `feature-inventory.md` Clan section matches. Grep old placeholders if any.
+done when: Grep of `00-START-HERE.yaml` finds `list clans` and `/api/c`. Grep finds `app/src/pages/clan` in adjacencies.
+depends on: T-239–T-243
+open questions: none
+deviations from design: none
+result: L1 clan keys point at shipped React (`ClanView`, `downloadClan.ts`, `home/components/clans/`) and backend primaries.
+
+### T-245: Page6 clan-link contract
+status: done
+source: rewrite-ledger/character-clan-link.md
+why: Type 6 payload and sheet-cap ignore links.
+scope: `backend/common/interfaces/v2/pageTypes.ts`; `backend/common/interfaces/v2/page6/` if needed; `sheetPageCap.ts` already counts 1–4 only — confirm type 6 excluded. Owner: `character-clan-link.md`.
+steps:
+1. Add `Page6` `{ type: 6, pageID, clanID, name }` to `PageV2`. Add `emptyPageType6`.
+2. Confirm `sheetPageCount` ignores type 6 (types 1–4 only). Do not add clan body fields to `Page6`.
+done when: common tsc clean or pre-existing only. Grep of `pageTypes.ts` finds `type: 6` and `clanID`.
+depends on: none
+open questions: none
+deviations from design: none
+result: Shipped on Order tip `e30df86` (`Page6` + `emptyPageType6`). `sheetPageCount` still types 1–4 only. Backend worker kept remote interface.
+
+### T-246: Schema for v2Page6ClanLink
+status: done
+source: rewrite-ledger/character-clan-link.md
+why: Persist character→clan links.
+scope: unindexed `ensureSchema.ts`; `backend/server/v2/backupTables/page6.sql`. Owner: `schema-on-boot.md` / `character-clan-link.md`.
+steps:
+1. `CREATE TABLE IF NOT EXISTS v2Page6ClanLink` unique `pageID`, `clanID` not null references `clans(id)` (ON DELETE CASCADE preferred). Snapshot `page6.sql`.
+2. Call from `ensureSchema`. No type-6 backfill.
+done when: Grep of `ensureSchema.ts` finds `v2Page6ClanLink`. Grep of `page6.sql` finds `clanID`.
+depends on: T-235, T-245
+open questions: none
+deviations from design: none
+result: `page6.sql` + `createPageType6Tables` after clans; `ON DELETE CASCADE` on `clanID`.
+
+### T-247: Assemble, Save, omit-delete, and one-clan gate for type 6
+status: done
+source: rewrite-ledger/character-clan-link.md
+why: Link slots round-trip; at most one clan per character.
+scope: assemble / savePages / persistPageType6 / deleteOmittedPages / editV2CharacterController / type-6 delete utility. Owner: `character-clan-link.md`.
+steps:
+1. Assemble: `pageTypeID` 6 → `{ type: 6, pageID, clanID, name }`; missing clan → skip.
+2. Save: upsert type 6; refuse posted type-6 count `> 1` with a clear message before writes; drop dangling clan ids; success gate includes type-6 count; omit-delete includes 6.
+3. Notes mint still counts only types 1–4 toward 15.
+done when: Grep finds `type: 6` in assemble and `pageTypeID === 6` (or equiv) in omit-delete. Grep of edit controller finds one-clan refusal message. Server tsc 0 or pre-existing only.
+depends on: T-246
+open questions: none
+deviations from design: none
+result: Assemble/persist/omit/delete for type 6; edit refuses `> 1` with `A character may only link one clan`; dangling clan ids dropped before save.
+
+### T-248: Header blank menu clan row
+status: done
+source: rewrite-ledger/header-blank-sheets.md, clan.md
+why: Third blank destination.
+scope: `app/src/components/header/Header.tsx` (and CSS only if needed). Owner: `header-blank-sheets.md`.
+steps:
+1. Add third panel row: `fa-flag-swallowtail` + `View Blank Clan Sheet` → `/c/blank`. `aria-current` for `/c/blank`.
+2. Do not retune resting trigger size for the extra row.
+done when: Grep of `Header.tsx` finds `View Blank Clan Sheet` and `/c/blank`. Manual hover shows three rows.
+depends on: T-241
+open questions: none
+deviations from design: Label is `Blank Clan` to match live `Blank Character` / `Blank Safehouse` short panel copy (not the longer ledger phrase).
+result: Header third row → `/c/blank` with `fa-flag-swallowtail` and `aria-current`.
+
+### T-249: Gutter + Clan picker; one-clan disable
+status: done
+source: rewrite-ledger/character-clan-link.md, add-page-type-1.md
+why: Add UX after Safehouse; enforce one clan locally.
+scope: `app/src/pages/v2/V2View.tsx`; picker component; update interfaces. Owner: `character-clan-link.md`.
+steps:
+1. Disclosed gutter: **+ Clan** after **+ Safehouse**, key `add-clan`. Opens autocomplete of `GET /api/c`. Insert on commit only. Cancel → no insert, rest.
+2. When a type-6 already exists on `character.pages`, disable or omit **+ Clan** with tooltip `This character already has a clan.`
+3. Sheet-cap logic unchanged (types 1–4); **+ Clan** available at sheet cap when no type-6.
+done when: Grep of `V2View.tsx` finds `+ Clan` / `add-clan` and the one-clan tooltip string. App tsc only missing `frontend-config` or 0.
+depends on: T-245, T-239
+open questions: none
+deviations from design: none
+result: V2 gutter `add-clan` after Safehouse; disabled + tooltip when type 6 present; `ClanLinkPicker` on commit.
+
+### T-250: View expand, Edit placeholder, Quick Edit wash; no PDF page
+status: done
+source: rewrite-ledger/character-clan-link.md
+why: Expand on view; placeholder on Edit; PDF excludes links.
+scope: `app/src/pages/v2/` (placeholder, expand, V2View cases). Owner: `character-clan-link.md`.
+steps:
+1. Not editing: expand clan pages via clan widgets / `GET /api/c/:id`; field POSTs to `/api/c`. Quick Edit wash includes clan play-time cells.
+2. Editing: placeholder with name + `fa-flag-swallowtail`; Link uses `page.clanID` not `page.pageID`.
+3. Download path does not render type-6 as a `.page` card.
+done when: Grep finds `clanID={page.clanID}` (or equiv) on placeholder. Grep finds expand path for type 6. App tsc only missing `frontend-config` or 0.
+depends on: T-241, T-247, T-249
+open questions: none
+deviations from design: none
+result: `LinkedClanExpand` / `ClanLinkPlaceholder` with `clanID`; download skips type-6 cards (`isDownloading` empty).
+
+### T-251: Delete clan cleans links; character delete cleans type 6
+status: done
+source: rewrite-ledger/character-clan-link.md
+why: Orphans do not linger.
+scope: clan delete; character delete page utilities. Owner: `character-clan-link.md`.
+steps:
+1. Clan delete removes `v2Page6ClanLink` rows and their `v2CharacterPages` for every character (if not CASCADE-covered).
+2. Character delete removes type-6 link children.
+done when: Grep of clan delete and character page delete finds type 6 / `v2Page6ClanLink`. Server tsc 0 or pre-existing only.
+depends on: T-246, T-236
+open questions: none
+deviations from design: none
+result: `deleteClan` deletes `v2CharacterPages` via link subquery then link rows; `deletePages` / omit-delete call `deletePageType6`.
+
+### T-252: Catalog linkedClanName + fa-flag-swallowtail after safehouse icon
+status: done
+source: rewrite-ledger/character-clan-link.md
+why: Character row shows linked clan.
+scope: `getCharacters` v2 home payload; `CharacterHomeInfo`; `CharacterRow.tsx`. Owner: `character-clan-link.md`.
+steps:
+1. Payload `linkedClanName: string | null` from the single type-6 (index order if any; at most one).
+2. Icon `fa-flag-swallowtail` immediately after safehouse `fa-house-heart` slot; tooltip that name or `New Clan`.
+done when: Grep of `CharacterRow` finds `fa-flag-swallowtail` and `linkedClanName`. Grep of home controller finds `linkedClanName`.
+depends on: T-247
+open questions: none
+deviations from design: none
+result: `getCharacters` returns `linkedClanName`; CharacterRow flag after safehouse with New Clan tooltip fallback.
+
+### T-253: Catalog linkedCharacterNames on clan rows
+status: done
+source: rewrite-ledger/character-clan-link.md
+why: Reverse links on Your Clans.
+scope: clan list payload; clan row UI. Owner: `character-clan-link.md` / `clan.md`.
+steps:
+1. List includes `linkedCharacterNames: string[]` for characters with type-6 → this clan.
+2. `fa-user` after clan extras `fa-flag-swallowtail`; tooltip one name per line, empty → `New Character`.
+done when: Grep of clan list/home finds `linkedCharacterNames`. Grep of clan rows finds `fa-user` after flag icon.
+depends on: T-240, T-247
+open questions: none
+deviations from design: none
+result: `listClans` fills `linkedCharacterNames`; Clans rows show `fa-user` after flag with per-line tooltips.
+
+### T-254: Blank and create character stay free of type 6
+status: done
+source: rewrite-ledger/character-clan-link.md
+why: No accidental type-6 inserts.
+scope: `/v/blank` path; `addV2Character`. Owner: `character-clan-link.md`.
+steps:
+1. Confirm blank and create do not insert `pageTypeID` 6.
+done when: Grep of blank view / create controller finds no `pageTypeID` 6 / `type: 6` insert. Manual `/v/blank` has no clan link slot.
+depends on: T-245
+open questions: none
+deviations from design: none
+result: `blankCharacter` pages are types 1–3 only; `addV2Character` inserts pageTypeID 1–4 only.
+
+### T-255: Point L1 / inventory / ledger routes at clan-link files
+status: done
+source: rewrite-ledger/character-clan-link.md
+why: Index link surfaces.
+scope: repository `00-START-HERE.yaml` (link clan / + Clan keys); `feature-inventory.md` already lists Link clan — confirm paths. Owner: L1 / `character-clan-link.md`.
+steps:
+1. Add/adjust L1 key for link clan / + Clan with primary edit owner and adjacent picker/placeholder/expand/home paths.
+2. Confirm inventory and ledger YAML routing already point at `character-clan-link.md`.
+done when: Grep of `00-START-HERE.yaml` finds `link clan` or `+ Clan` routing and `pageTypeID` 6 adjacencies.
+depends on: T-249–T-253
+open questions: none
+deviations from design: none
+result: L1 link-clan / + Clan keys cover picker, placeholder, expand, catalog payloads, and page6 delete paths.
+
 ### T-223: Let bare wheel scroll the page over General Notes
 status: done
 source: Design notes 2026-12-14 (General Notes hover traps page scroll); designer answers 1–3

@@ -84,6 +84,8 @@ export default async function ensureSchema() {
     await createPageType4Tables()
     await createSafehouseTables()
     await createPageType5Tables()
+    await ensureClanTables()
+    await createPageType6Tables()
 }
 
 async function createPageType2Tables() {
@@ -266,6 +268,81 @@ async function createPageType5Tables() {
     )`)
     if (!await tableExists('v2page5safehouselink')) {
         throw new Error('ensureSchema: v2Page5SafehouseLink missing')
+    }
+}
+
+async function createPageType6Tables() {
+    await query(`create table if not exists v2Page6ClanLink (
+        id serial primary key,
+        pageID integer unique,
+        clanID integer not null references clans (id) on delete cascade
+    )`)
+    if (!await tableExists('v2page6clanlink')) {
+        throw new Error('ensureSchema: v2Page6ClanLink missing')
+    }
+}
+
+/** Idempotent clan DDL. Safe to call from handlers if boot schema was skipped. */
+export async function ensureClanTables() {
+    await query(`create table if not exists clans (
+        id serial primary key,
+        userID integer not null
+    )`)
+    await query(`create table if not exists clanPages (
+        id serial primary key,
+        clanID integer not null,
+        index integer not null,
+        pageTypeID integer not null
+    )`)
+    await query(`create table if not exists clanPage1 (
+        pageID integer primary key,
+        name varchar(250) not null default 'New Clan',
+        capability varchar(250) not null default '',
+        treasury text not null default ''
+    )`)
+    await query(`create table if not exists clanPage1Gifts (
+        id serial primary key,
+        pageID integer not null,
+        gift varchar(500) not null default '',
+        because varchar(500) not null default '',
+        index integer not null
+    )`)
+    await query(`create table if not exists clanPage1Kith (
+        id serial primary key,
+        pageID integer not null,
+        name varchar(500) not null default '',
+        index integer not null
+    )`)
+    await query(`create table if not exists clanPage1Kin (
+        id serial primary key,
+        pageID integer not null,
+        name varchar(500) not null default '',
+        index integer not null
+    )`)
+    await query(`create table if not exists clanPage2 (
+        pageID integer primary key,
+        scene text not null default ''
+    )`)
+    if (!await tableExists('clans')) {
+        throw new Error('ensureSchema: clans missing')
+    }
+    if (!await tableExists('clanpages')) {
+        throw new Error('ensureSchema: clanPages missing')
+    }
+    if (!await tableExists('clanpage1')) {
+        throw new Error('ensureSchema: clanPage1 missing')
+    }
+    if (!await tableExists('clanpage1gifts')) {
+        throw new Error('ensureSchema: clanPage1Gifts missing')
+    }
+    if (!await tableExists('clanpage1kith')) {
+        throw new Error('ensureSchema: clanPage1Kith missing')
+    }
+    if (!await tableExists('clanpage1kin')) {
+        throw new Error('ensureSchema: clanPage1Kin missing')
+    }
+    if (!await tableExists('clanpage2')) {
+        throw new Error('ensureSchema: clanPage2 missing')
     }
 }
 

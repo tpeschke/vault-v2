@@ -16,6 +16,7 @@ const countType2PagesSQL = `select id from v2CharacterPages where characterID = 
 const countType3PagesSQL = `select id from v2CharacterPages where characterID = $1 and pageTypeID = 3`
 const countType4PagesSQL = `select id from v2CharacterPages where characterID = $1 and pageTypeID = 4`
 const countType5PagesSQL = `select id from v2CharacterPages where characterID = $1 and pageTypeID = 5`
+const countType6PagesSQL = `select id from v2CharacterPages where characterID = $1 and pageTypeID = 6`
 
 interface EditRequest extends Request {
     params: {
@@ -65,6 +66,11 @@ export async function editV2Character(request: EditRequest, response: Response) 
             checkForContentTypeBeforeSending(response, { message: 'That safehouse is already linked' })
             return
         }
+        const linkedClanPages = pages.filter(page => page.type === 6)
+        if (linkedClanPages.length > 1) {
+            checkForContentTypeBeforeSending(response, { message: 'A character may only link one clan' })
+            return
+        }
         if (!notesScenesWithinCap(pages)) {
             checkForContentTypeBeforeSending(response, { message: 'Notes sheet is limited to 100 MB' })
             return
@@ -74,7 +80,20 @@ export async function editV2Character(request: EditRequest, response: Response) 
             ? await query(`select id from safehouses where id = any($1::int[])`, [postedLinkIDs])
             : []
         const existingHouseIDs = new Set(existingHouses.map((row: { id: number }) => Number(row.id)))
-        const pagesForSave = pages.filter(page => page.type !== 5 || existingHouseIDs.has(page.safehouseID))
+        const linkedClanIDs = linkedClanPages.map(page => page.type === 6 ? page.clanID : 0).filter(id => id > 0)
+        const existingClans = linkedClanIDs.length
+            ? await query(`select id from clans where id = any($1::int[])`, [linkedClanIDs])
+            : []
+        const existingClanIDs = new Set(existingClans.map((row: { id: number }) => Number(row.id)))
+        const pagesForSave = pages.filter(page => {
+            if (page.type === 5) {
+                return existingHouseIDs.has(page.safehouseID)
+            }
+            if (page.type === 6) {
+                return existingClanIDs.has(page.clanID)
+            }
+            return true
+        })
         const omittedIDs = await omittedPageIDs(characterID, pagesForSave)
         if (postedTextareaTooLong(pagesForSave)) {
             checkForContentTypeBeforeSending(response, { message: 'Text is too long' })
@@ -99,12 +118,14 @@ export async function editV2Character(request: EditRequest, response: Response) 
         const storedType3 = await query(countType3PagesSQL, characterID)
         const storedType4 = await query(countType4PagesSQL, characterID)
         const storedType5 = await query(countType5PagesSQL, characterID)
+        const storedType6 = await query(countType6PagesSQL, characterID)
         const postedType1 = pagesForSave.filter(page => page.type === 1).length
         const postedType2 = pagesForSave.filter(page => page.type === 2).length
         const postedType3 = pagesForSave.filter(page => page.type === 3).length
         const postedType4 = pagesForSave.filter(page => page.type === 4).length
         const postedType5 = pagesForSave.filter(page => page.type === 5).length
-        if (storedType1.length < postedType1 || storedType2.length < postedType2 || storedType3.length < postedType3 || storedType4.length < postedType4 || storedType5.length < postedType5) {
+        const postedType6 = pagesForSave.filter(page => page.type === 6).length
+        if (storedType1.length < postedType1 || storedType2.length < postedType2 || storedType3.length < postedType3 || storedType4.length < postedType4 || storedType5.length < postedType5 || storedType6.length < postedType6) {
             checkForContentTypeBeforeSending(response, { message: 'Could not save all sheets' })
             return
         }

@@ -30,6 +30,7 @@ import homeRoutes from './controllers/home/HomeRoutes'
 import deleteV2Routes from './v2/delete/deleteV2CharacterRoutes'
 import editV2Routes from './v2/edit/editV2CharacterRoutes'
 import safehouseRoutes from './safehouse/safehouseRoutes'
+import clanRoutes from './clan/clanRoutes'
 
 import { NOTES_STROKE_OVER_REQUEST } from '@vault/common/interfaces/v2/page4/notesScene'
 import { secret, domain, clientID, clientSecret, callbackURL, fakeAuth, server } from './server-config'
@@ -88,6 +89,8 @@ app.use('/v2', addV2Routes)
 app.use('/v2/remove', deleteV2Routes)
 app.use('/v2/edit', editV2Routes)
 app.use('/api/s', safehouseRoutes)
+// Frontend: gitignored app/src/frontend-config.ts needs clanApiURL = '/api/c' beside safehouseApiURL.
+app.use('/api/c', clanRoutes)
 
 app.use(express.static(__dirname + `/../../app/dist`));
 app.all('/{*any}', (_: Request, response: Response) => {
@@ -102,7 +105,9 @@ app.use((
 ) => {
     const pathOnly = (request.originalUrl ?? '').split('?')[0]
     if (err?.type === 'entity.too.large'
-        && (/^\/v2\/edit\/[^/]+\/field\/?$/.test(pathOnly) || /^\/api\/s\/[^/]+\/field\/?$/.test(pathOnly))) {
+        && (/^\/v2\/edit\/[^/]+\/field\/?$/.test(pathOnly)
+            || /^\/api\/s\/[^/]+\/field\/?$/.test(pathOnly)
+            || /^\/api\/c\/[^/]+\/field\/?$/.test(pathOnly))) {
         response.status(413).json({ success: false, message: NOTES_STROKE_OVER_REQUEST })
         return
     }

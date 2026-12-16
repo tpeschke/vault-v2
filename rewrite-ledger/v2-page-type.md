@@ -60,6 +60,8 @@ This file existing is not Order or Execute for a new page type.
 
 A safehouse sheet is not a character page-type body. Its catalog, `/s` view, and `/api/s` HTTP are `safehouse.md`. Character `pageTypeID` 5 is a **link slot** to a safehouse (`character-safehouse-link.md`), not Functions/Damage/Stress/Notes copied onto the character. `V2View` mounts that slot (expand on view; placeholder in Edit).
 
+A clan sheet is not a character page-type body. Its catalog, `/c` view, and `/api/c` HTTP are `clan.md`. Character `pageTypeID` 6 is a **link slot** to a clan (`character-clan-link.md`), not Clan sheet / Notes copied onto the character. `V2View` mounts that slot (expand on view; placeholder in Edit). At most one type-6 per character.
+
 Another **instance** of an existing type on the same character is the labeled gutter adds (`add-page-type-1.md`). That is not a new page type.
 
 Code verified after Execute 2026-10-04 (T-076–T-087, T-100–T-112):

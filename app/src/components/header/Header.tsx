@@ -37,6 +37,13 @@ export default function Header({ }: Props) {
                             <i className="fa-solid fa-house-heart"></i>
                             Blank Safehouse
                         </Link>
+                        <Link
+                            to={'/c/blank'}
+                            aria-current={location.pathname === '/c/blank' ? 'page' : undefined}
+                        >
+                            <i className="fa-solid fa-flag-swallowtail"></i>
+                            Blank Clan
+                        </Link>
                     </div>
                 </div>
                 <Link to={'/'}>

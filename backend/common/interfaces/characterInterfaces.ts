@@ -31,6 +31,7 @@ export interface CharacterHomeInfo {
     subclass: string,
     otherPageType1Names?: string[]
     linkedSafehouseNames?: string[]
+    linkedClanName?: string | null
 }
 
 export interface CharacterVersion2 extends CharacterBase {

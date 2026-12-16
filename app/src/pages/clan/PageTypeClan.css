@@ -1,0 +1,286 @@
+.page-type-clan {
+    --clan-gift-columns: minmax(0, 59fr) minmax(0, 41fr);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 229px;
+    grid-template-rows: auto auto;
+    column-gap: 15px;
+    row-gap: 0;
+    /* Letter overflow is recorded, not clipped away (v2-page-type / safehouse). */
+    overflow: visible;
+}
+
+/* Header + Gifts stack: one-row gap under Clan Name/Capability, independent of Sigil height. */
+.clan-left {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-self: start;
+}
+
+.clan-header {
+    min-width: 0;
+}
+
+.clan-header-band {
+    display: flex;
+    gap: 16px;
+    align-items: end;
+}
+
+.clan-header-name {
+    flex: 2;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: end;
+    column-gap: 8px;
+}
+
+.clan-header-capability {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: end;
+    column-gap: 8px;
+}
+
+.v2 .clan-header-name strong,
+.v2 .clan-header-capability strong {
+    font-family: 'oldClaude';
+}
+
+.clan-header-name .character-value,
+.clan-header-capability .character-value {
+    display: block;
+    width: 100%;
+    border-bottom: 1px solid black;
+    min-height: 17.38px;
+    margin: 0;
+}
+
+/* Sigil + Other Kith stack so gift row growth does not open a gap under SIGIL. */
+.clan-right {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-self: start;
+}
+
+.clan-sigil {
+    display: flex;
+    flex-direction: column;
+}
+
+.clan-sigil-box {
+    box-sizing: border-box;
+    width: 100%;
+    aspect-ratio: 1;
+    border: 1px solid #323232;
+    background: #fff;
+}
+
+.clan-sigil>h1 {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    text-align: center;
+}
+
+.clan-gifts {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    margin-top: 17.38px;
+}
+
+.clan-gifts-headers {
+    display: grid;
+    grid-template-columns: var(--clan-gift-columns);
+}
+
+.clan-gifts-headers>h1 {
+    margin: 0;
+    min-width: 0;
+}
+
+.clan-gifts-headers>h1:last-child {
+    font-size: 14px
+}
+
+.clan-kith {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    margin-top: 17.38px;
+}
+
+.clan-kith>h1,
+.clan-kin>h1,
+.clan-treasury>h1 {
+    margin: 0;
+}
+
+.clan-bottom {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 15px;
+    margin-top: 17.38px;
+}
+
+.clan-treasury,
+.clan-kin {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.clan-gift-row {
+    display: grid;
+    grid-template-columns: var(--clan-gift-columns);
+    column-gap: 0;
+}
+
+.clan-name-row {
+    display: block;
+}
+
+.clan-gift-row,
+.clan-name-row {
+    height: 17.38px;
+    min-height: 17.38px;
+    box-sizing: border-box;
+}
+
+/* Same as Relationships / Functions: every even direct child paints #f3f3f3. */
+.clan-gift-list>span:nth-child(even),
+.clan-name-list>span:nth-child(even) {
+    background: #f3f3f3;
+}
+
+.clan-gift-row>*,
+.clan-name-row>* {
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    box-sizing: border-box;
+    padding: 2px 1px;
+    font-size: 15px;
+    line-height: 1.2;
+    background-clip: content-box;
+}
+
+.clan-gift-row input.character-value,
+.clan-name-row input.character-value {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    font-size: 15px;
+    line-height: 1.2;
+    background: transparent;
+    background-clip: content-box;
+}
+
+.clan-gift-row>*:first-child {
+    border-right: 1px solid #bdbdbd;
+}
+
+.clan-name-list,
+.clan-gift-list {
+    border: none;
+}
+
+.clan-treasury textarea.character-value {
+    width: 100%;
+    min-height: calc(17 * 17.38px);
+    max-height: calc(17 * 17.38px);
+    height: calc(17 * 17.38px);
+    resize: none;
+    overflow: hidden;
+    border: none;
+    margin: 0;
+    padding: 0 6px;
+    font-size: 15px;
+    line-height: 17.38px;
+    background-color: transparent;
+    background-image: repeating-linear-gradient(to bottom,
+            #fff 0,
+            #fff 17.38px,
+            #f3f3f3 17.38px,
+            #f3f3f3 34.76px);
+    background-attachment: local;
+}
+
+.v2 .view-quick-edit .clan-gift-list input,
+.v2 .view-quick-edit .clan-name-list input,
+.v2 .view-edit .clan-gift-list input,
+.v2 .view-edit .clan-name-list input {
+    background: rgba(173, 216, 230) !important;
+    background-clip: content-box !important;
+}
+
+.v2 .view-quick-edit .clan-gift-list input:hover,
+.v2 .view-quick-edit .clan-name-list input:hover,
+.v2 .view-edit .clan-gift-list input:hover,
+.v2 .view-edit .clan-name-list input:hover {
+    background: rgb(145, 181, 194) !important;
+    background-clip: content-box !important;
+}
+
+.v2 .view-edit .clan-gift-list>.clan-gift-row:nth-child(even) input,
+.v2 .view-edit .clan-name-list>.clan-name-row:nth-child(even) input,
+.v2 .view-quick-edit .clan-gift-list>.clan-gift-row:nth-child(even) input,
+.v2 .view-quick-edit .clan-name-list>.clan-name-row:nth-child(even) input {
+    background: rgb(159, 199, 212) !important;
+    background-clip: content-box !important;
+}
+
+.v2 .view-edit .clan-gift-list>.clan-gift-row:nth-child(even) input:hover,
+.v2 .view-edit .clan-name-list>.clan-name-row:nth-child(even) input:hover,
+.v2 .view-quick-edit .clan-gift-list>.clan-gift-row:nth-child(even) input:hover,
+.v2 .view-quick-edit .clan-name-list>.clan-name-row:nth-child(even) input:hover {
+    background: rgb(145, 181, 194) !important;
+    background-clip: content-box !important;
+}
+
+.v2 .view-edit .clan-treasury textarea.character-value,
+.v2 .view-quick-edit .clan-treasury textarea.character-value {
+    background-color: transparent !important;
+    background-image:
+        linear-gradient(rgba(173, 216, 230, 0.35), rgba(173, 216, 230, 0.35)),
+        repeating-linear-gradient(to bottom,
+            #fff 0,
+            #fff 17.38px,
+            #f3f3f3 17.38px,
+            #f3f3f3 34.76px) !important;
+    background-attachment: local !important;
+}
+
+.v2 .view-edit .clan-treasury textarea.character-value:hover,
+.v2 .view-quick-edit .clan-treasury textarea.character-value:hover {
+    background-color: transparent !important;
+    background-image:
+        linear-gradient(rgba(145, 181, 194, 0.35), rgba(145, 181, 194, 0.35)),
+        repeating-linear-gradient(to bottom,
+            #fff 0,
+            #fff 17.38px,
+            #f3f3f3 17.38px,
+            #f3f3f3 34.76px) !important;
+    background-attachment: local !important;
+}
+
+.v2 .page-shell.blank .clan-treasury textarea.character-value:hover {
+    background-color: transparent !important;
+    background-image: repeating-linear-gradient(to bottom,
+            #fff 0,
+            #fff 17.38px,
+            #f3f3f3 17.38px,
+            #f3f3f3 34.76px) !important;
+    background-attachment: local !important;
+}

@@ -20,6 +20,22 @@ export default async function query(text: string, params?: Params[] | Params): P
     return result?.rows ? result.rows : []
 }
 
+/** Like `query`, but rethrows after logging so callers can surface the Postgres message. */
+export async function queryStrict(text: string, params?: Params[] | Params): Promise<any[]> {
+    try {
+        if (Array.isArray(params)) {
+            return (await pool.query(text, params)).rows
+        }
+        if (!params) {
+            return (await pool.query(text)).rows
+        }
+        return (await pool.query(text, [params])).rows
+    } catch (error) {
+        console.log(text, '\n', params, '\n', error)
+        throw error
+    }
+}
+
 function logError(text: string, params?: Params[] | Params) {
     return (error: Error) => {
         console.log(text, '\n', params, '\n', error)

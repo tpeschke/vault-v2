@@ -35,6 +35,8 @@ routing:
   safehouse damage healing / healing times / healing rows / income sources / safehouse page type 2 / + Damage Healing: safehouse-damage-healing.md
   safehouse stress healing / item treasury / safehouse page type 3 / + Stress Healing: safehouse-stress-healing.md
   safehouse notes / safehouse general notes / safehouse page type 4 / + Notes / safehouse excalidraw: safehouse-notes.md
+  clan / clans / /c /api/c / Your Clans: clan.md
+  link clan / character clan link / + Clan / page type 6 link: character-clan-link.md
   edit-character: edit-character.md
   add-page-type-1 / add another page-type-1 / add sheet page / add page type 2 sheet / add page type 3 sheet: add-page-type-1.md
   page reorder / swap sheets / move sheet to top / move sheet to bottom: page-reorder.md
@@ -49,4 +51,5 @@ routing:
     backend: ../backend
     replaceScripts: ../replaceScripts
   gaps:
-    - Remaining FSD layers not created (`app/src/app`, `widgets/`, `features/`, `entities/`, `shared/`); character view slices are `app/src/pages/v1` and `app/src/pages/v2`; safehouse slice is `app/src/pages/safehouse` when T-163 runs (`fsd-colocation.md`)
+    - Remaining FSD layers not created (`app/src/app`, `widgets/`, `features/`, `entities/`, `shared/`); character view slices are `app/src/pages/v1` and `app/src/pages/v2`; safehouse slice is `app/src/pages/safehouse`; clan slice is `app/src/pages/clan` (`fsd-colocation.md`)
+    - Clan Sigil media (upload / board / text) deferred; chrome-only empty box (`clan.md`)
