@@ -68,12 +68,8 @@ export default function UsersClansHook(pathname?: string) {
             }
             toast.error(failureMessage(data, 'Could not add a Clan'))
         } catch (error) {
-            if (axios.isAxiosError(error) && error.response?.status === 404) {
-                toast.error('POST /api/c returned 404 — is the API running, and did you restart Vite so it proxies /api/c?')
-            } else {
-                const fromBody = axios.isAxiosError(error) ? error.response?.data : undefined
-                toast.error(failureMessage(fromBody, 'Could not add a Clan'))
-            }
+            const fromBody = axios.isAxiosError(error) ? error.response?.data : undefined
+            toast.error(failureMessage(fromBody, 'Could not add a Clan'))
         }
         setClans(previous)
         dispatch(cacheClans(previous))
