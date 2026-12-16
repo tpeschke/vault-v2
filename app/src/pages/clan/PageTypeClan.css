@@ -188,8 +188,7 @@
 
 .clan-name-list,
 .clan-gift-list {
-    border: 1px solid #bdbdbd;
-    border-top: none;
+    border: none;
 }
 
 .clan-treasury textarea.character-value {
@@ -199,8 +198,7 @@
     height: calc(17 * 17.38px);
     resize: none;
     overflow: hidden;
-    border: 1px solid #bdbdbd;
-    border-top: none;
+    border: none;
     margin: 0;
     padding: 0 6px;
     font-size: 15px;

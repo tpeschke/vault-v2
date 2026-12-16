@@ -1,4 +1,4 @@
-export const CLAN_GIFT_CAP = 28
+export const CLAN_GIFT_CAP = 32
 export const CLAN_KITH_CAP = 20
 export const CLAN_KIN_CAP = 17
 
