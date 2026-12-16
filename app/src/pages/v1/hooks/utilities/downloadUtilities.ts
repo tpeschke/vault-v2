@@ -1,7 +1,6 @@
 import { CharacterVersion1 } from "@vault/common/interfaces/characterInterfaces";
 import { PairObject } from "@vault/common/interfaces/v1/pageOne/leftColumnInterfaces";
-import html2canvas from "html2canvas";
-import jsPDF from "jspdf";
+import type jsPDF from "jspdf";
 
 export function getWidthAndHeight(pdf: jsPDF): number[] {
     const width = pdf.internal.pageSize.getWidth();
@@ -11,6 +10,7 @@ export function getWidthAndHeight(pdf: jsPDF): number[] {
 }
 
 export async function getPageImage(page: string): Promise<string> {
+    const html2canvas = (await import("html2canvas")).default
     const pageHTML: any = document.getElementById(page);
     const canvasOne = await html2canvas(pageHTML, { scale: 2 })
     return canvasOne.toDataURL('image/jpeg');

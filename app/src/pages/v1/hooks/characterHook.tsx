@@ -10,7 +10,6 @@ import { useDispatch, useSelector } from "react-redux";
 import { updateCatalogInfo } from "../../../redux/slices/usersCharactersSlice";
 import { useNavigate } from "react-router-dom";
 import { cacheCharacterV1, V1CharacterCacheInfo } from "../../../redux/slices/characterCacheSlice";
-import jsPDF from "jspdf";
 import { getWidthAndHeight, getPageImage, getFileName, getPregen } from "./utilities/downloadUtilities";
 import getV1Updates from "./v1Updates/getV1Updates";
 import { Wound } from "@vault/common/interfaces/v1/pageOne/rightColumnInterfaces";
@@ -58,6 +57,7 @@ export default function CharacterHook(pathname: string, isEditing: boolean): Cha
     }, [isDownloading])
 
     async function processDownload() {
+        const { default: jsPDF } = await import("jspdf");
         const pdf = new jsPDF("p", "mm", "letter");
         const widthAndHeight = getWidthAndHeight(pdf)
 
