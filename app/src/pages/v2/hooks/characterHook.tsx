@@ -14,7 +14,7 @@ import { V2CharacterCacheInfo, cacheCharacterV2 } from "../../../redux/slices/ch
 import { updateCatalogInfo } from "../../../redux/slices/usersCharactersSlice"
 import { V2UpdateFunctions } from "./interfaces/UpdateInterfaces"
 import getV2Updates from "./updates/getV2Updates"
-import { applyCurrentEmotionIds, linkedSafehouseNames, otherPageType1Names, updateCrP, updateDamage, updateFavor, updateSelfDoubt, updateStress } from "./updates/pageType1Updates"
+import { applyCurrentEmotionIds, linkedClanName, linkedSafehouseNames, otherPageType1Names, updateCrP, updateDamage, updateFavor, updateSelfDoubt, updateStress } from "./updates/pageType1Updates"
 import { updateCombatSkillNotes, updateGeneralSkillNotes } from "./updates/pageType2Updates"
 import { dropPage3RelationshipId, mapPage3, putPage3RelationshipSnapshot, setPage3RelationshipId, updateCoinage, updateContacts, updateGearCell, updateNotes } from "./updates/pageType3Updates"
 import { findNotesPage, replaceNotesPageID, updateNotesScene } from "./updates/pageType4Updates"
@@ -189,7 +189,17 @@ export default function characterHook(pathname: string, isEditing: boolean, blan
         if (!page) { return }
         const { name, ancestry, class: primaryClass, subclass, level } = page.generalInfo
         dispatch(updateCatalogInfo({
-            info: { id: revertedCharacter.id, name, ancestry, class: primaryClass, subclass, level },
+            info: {
+                id: revertedCharacter.id,
+                name,
+                ancestry,
+                class: primaryClass,
+                subclass,
+                level,
+                otherPageType1Names: otherPageType1Names(revertedCharacter),
+                linkedSafehouseNames: linkedSafehouseNames(revertedCharacter),
+                linkedClanName: linkedClanName(revertedCharacter)
+            },
             index: 1
         }))
     }, [dispatch, revertedCharacter])
@@ -229,7 +239,8 @@ export default function characterHook(pathname: string, isEditing: boolean, blan
                     subclass: page?.generalInfo.subclass ?? '',
                     level: page?.generalInfo.level ?? 0,
                     otherPageType1Names: otherPageType1Names(data),
-                    linkedSafehouseNames: linkedSafehouseNames(data)
+                    linkedSafehouseNames: linkedSafehouseNames(data),
+                    linkedClanName: linkedClanName(data)
                 },
                 index: 1
             }))
