@@ -20,7 +20,7 @@ import {
 
 export type PageV2 = {
     type: number
-} & (Page404Error | Page1 | Page2 | Page3 | Page4 | Page5)
+} & (Page404Error | Page1 | Page2 | Page3 | Page4 | Page5 | Page6)
 
 export interface Page404Error {
     type: 404
@@ -76,5 +76,12 @@ export interface Page5 {
     type: 5
     pageID: number
     safehouseID: number
+    name: string
+}
+
+export interface Page6 {
+    type: 6
+    pageID: number
+    clanID: number
     name: string
 }

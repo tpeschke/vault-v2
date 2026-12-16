@@ -12,6 +12,7 @@ import emptyPageType2 from "./emptyPageType2"
 import emptyPageType3 from "./emptyPageType3"
 import emptyPageType4 from "./emptyPageType4"
 import { emptyPageType5 } from "@vault/common/interfaces/v2/page5/page5"
+import { emptyPageType6 } from "@vault/common/interfaces/v2/page6/page6"
 import { Page5 } from "@vault/common/interfaces/v2/pageTypes"
 
 function firstPage1(character: CharacterVersion2): Page1 | undefined {
@@ -110,6 +111,13 @@ export function addSafehouseLinkAfter(character: CharacterVersion2, afterIndex: 
         return character
     }
     return spliceBlankAfter(character, afterIndex, emptyPageType5(nextTempPageID(character), safehouseID, name))
+}
+
+export function addClanLinkAfter(character: CharacterVersion2, afterIndex: number, clanID: number, name: string): CharacterVersion2 {
+    if (character.pages.some(page => page.type === 6)) {
+        return character
+    }
+    return spliceBlankAfter(character, afterIndex, emptyPageType6(nextTempPageID(character), clanID, name))
 }
 
 function withFirstPage1Name(character: CharacterVersion2): CharacterVersion2 {

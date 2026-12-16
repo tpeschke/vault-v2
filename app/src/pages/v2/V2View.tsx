@@ -16,6 +16,9 @@ import Sidebar from './components/sidebar/Sidebar'
 import SafehouseLinkPlaceholder from './SafehouseLinkPlaceholder'
 import SafehouseLinkPicker from './SafehouseLinkPicker'
 import LinkedSafehouseExpand from './LinkedSafehouseExpand'
+import ClanLinkPlaceholder from './ClanLinkPlaceholder'
+import ClanLinkPicker from './ClanLinkPicker'
+import LinkedClanExpand from './LinkedClanExpand'
 import { downloadPages, pdfFileName } from './hooks/utilities/downloadCharacter'
 import { SHEET_PAGE_CAP_MESSAGE, SHEET_PAGE_MAX, sheetPageCount } from '@vault/common/interfaces/v2/sheetPageCap'
 
@@ -104,22 +107,31 @@ export default function V2View({ setLoading, pathname, blank = false }: Props) {
     const [disclosedPageIDs, setDisclosedPageIDs] = useState<number[]>([])
     const [armedDeletePageIDs, setArmedDeletePageIDs] = useState<number[]>([])
     const [pickingPageID, setPickingPageID] = useState<number | null>(null)
+    const [pickingKind, setPickingKind] = useState<'safehouse' | 'clan' | null>(null)
 
     useEffect(() => {
         if (!isEditing) {
             setDisclosedPageIDs(ids => ids.length === 0 ? ids : [])
             setArmedDeletePageIDs(ids => ids.length === 0 ? ids : [])
             setPickingPageID(null)
+            setPickingKind(null)
         }
     }, [isEditing])
 
     const disclosePage = (pageID: number) => {
         setPickingPageID(null)
+        setPickingKind(null)
         setDisclosedPageIDs(ids => ids.includes(pageID) ? ids : [...ids, pageID])
     }
 
     const restPage = (pageID: number) => {
-        setPickingPageID(current => current === pageID ? null : current)
+        setPickingPageID(current => {
+            if (current === pageID) {
+                setPickingKind(null)
+                return null
+            }
+            return current
+        })
         setDisclosedPageIDs(ids => ids.includes(pageID) ? ids.filter(id => id !== pageID) : ids)
     }
 
@@ -203,6 +215,15 @@ export default function V2View({ setLoading, pathname, blank = false }: Props) {
                                         card = <></>
                                     }
                                     break
+                                case 6:
+                                    if (isEditing) {
+                                        card = <ClanLinkPlaceholder clanID={page.clanID} name={page.name} />
+                                    } else if (!isDownloading) {
+                                        card = <LinkedClanExpand clanID={page.clanID} />
+                                    } else {
+                                        card = <></>
+                                    }
+                                    break
                                 default:
                                     return <Fragment key={`${page.type}-${index}`}></Fragment>
                             }
@@ -232,11 +253,20 @@ export default function V2View({ setLoading, pathname, blank = false }: Props) {
                                                         onClick={() => disarmDelete(page.pageID)}
                                                     ><i className="fa-solid fa-rotate-left"></i></button>
                                                 </>
-                                            ) : pickingPageID === page.pageID ? (
+                                            ) : pickingPageID === page.pageID && pickingKind === 'safehouse' ? (
                                                 <SafehouseLinkPicker
                                                     excludeIDs={character.pages.filter(candidate => candidate.type === 5).map(candidate => candidate.safehouseID)}
                                                     onPick={(safehouseID, name) => {
                                                         pageGutterUpdates.addSafehouseLinkAfter(index, safehouseID, name)
+                                                        restPage(page.pageID)
+                                                    }}
+                                                    onCancel={() => restPage(page.pageID)}
+                                                />
+                                            ) : pickingPageID === page.pageID && pickingKind === 'clan' ? (
+                                                <ClanLinkPicker
+                                                    disabled={character.pages.some(candidate => candidate.type === 6)}
+                                                    onPick={(clanID, name) => {
+                                                        pageGutterUpdates.addClanLinkAfter(index, clanID, name)
                                                         restPage(page.pageID)
                                                     }}
                                                     onCancel={() => restPage(page.pageID)}
@@ -313,10 +343,33 @@ export default function V2View({ setLoading, pathname, blank = false }: Props) {
                                                             type="button"
                                                             className="bottom-buttons add-page"
                                                             onClick={() => {
+                                                                setPickingKind('safehouse')
                                                                 setPickingPageID(page.pageID)
                                                             }}
                                                         ><i className="fa-solid fa-plus"></i> Safehouse</button>
                                                     }
+                                                    {!blank && (
+                                                        character.pages.some(candidate => candidate.type === 6) ? (
+                                                            <button
+                                                                key="add-clan"
+                                                                type="button"
+                                                                className="bottom-buttons add-page"
+                                                                disabled
+                                                                data-tooltip-id="my-tooltip"
+                                                                data-tooltip-content="This character already has a clan."
+                                                            ><i className="fa-solid fa-plus"></i> Clan</button>
+                                                        ) : (
+                                                            <button
+                                                                key="add-clan"
+                                                                type="button"
+                                                                className="bottom-buttons add-page"
+                                                                onClick={() => {
+                                                                    setPickingKind('clan')
+                                                                    setPickingPageID(page.pageID)
+                                                                }}
+                                                            ><i className="fa-solid fa-plus"></i> Clan</button>
+                                                        )
+                                                    )}
                                                     <button
                                                         key="rest"
                                                         type="button"

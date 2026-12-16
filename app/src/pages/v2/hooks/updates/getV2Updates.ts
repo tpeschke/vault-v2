@@ -17,6 +17,7 @@ import {
     addPageType3After as insertPageType3After,
     addPageType4After as insertPageType4After,
     addSafehouseLinkAfter as insertSafehouseLinkAfter,
+    addClanLinkAfter as insertClanLinkAfter,
     movePageToBottom as moveToBottom,
     movePageToTop as moveToTop,
     removePageAt,
@@ -341,6 +342,10 @@ export default function getV2Updates(
         addSafehouseLinkAfter: (afterIndex, safehouseID, name) => {
             if (!character) { return }
             apply(insertSafehouseLinkAfter(character, afterIndex, safehouseID, name))
+        },
+        addClanLinkAfter: (afterIndex, clanID, name) => {
+            if (!character) { return }
+            apply(insertClanLinkAfter(character, afterIndex, clanID, name))
         },
         swapPageWithNext: (index) => {
             if (!character) { return }
