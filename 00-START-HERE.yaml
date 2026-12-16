@@ -334,6 +334,8 @@ routing:
 unindexed:
   # Remaining machinery and chrome. Not features.
   - replaceScripts/
+  - app/vite-stubs/
+  - app/vite.config.ts
   - app/src/assets/
   - app/src/redux/
   - app/src/utilities/

@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "scripts": {
         "start": "vite",
-        "build": "tsc && vite build"
+        "build": "NODE_OPTIONS=--max-old-space-size=4096 tsc && NODE_OPTIONS=--max-old-space-size=4096 vite build"
     },
     "type": "module"
 }
