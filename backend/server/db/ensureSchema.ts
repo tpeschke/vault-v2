@@ -298,8 +298,10 @@ export async function ensureClanTables() {
         pageID integer primary key,
         name varchar(250) not null default 'New Clan',
         capability varchar(250) not null default '',
-        treasury text not null default ''
+        treasury text not null default '',
+        sigil text not null default ''
     )`)
+    await query(`alter table clanPage1 add column if not exists sigil text not null default ''`)
     await query(`create table if not exists clanPage1Gifts (
         id serial primary key,
         pageID integer not null,

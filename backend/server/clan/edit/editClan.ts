@@ -8,6 +8,7 @@ import {
     CLAN_SHEET_CAP_MESSAGE,
     CLAN_SHEET_MAX
 } from '@vault/common/interfaces/clan/clan'
+import { NOTES_SCENE_MAX_BYTES } from '@vault/common/interfaces/v2/page4/notesScene'
 import { textareaCaps, textareaCharCount } from '@vault/common/textareaLimits'
 import { checkForContentTypeBeforeSending } from '../../controllers/common/sendingFunctions'
 import query from '../../db/database'
@@ -37,7 +38,8 @@ interface PostedPage1 {
     gifts: PostedGift[],
     kith: PostedNameRow[],
     kin: PostedNameRow[],
-    treasury: string
+    treasury: string,
+    sigil: string
 }
 
 interface PostedPage2 {
@@ -96,7 +98,7 @@ function readPage1(value: unknown): PostedPage1 | null {
     if (page.type !== 1 || typeof page.pageID !== 'number' || !Number.isFinite(page.pageID)) {
         return null
     }
-    if (typeof page.name !== 'string' || typeof page.capability !== 'string' || typeof page.treasury !== 'string') {
+    if (typeof page.name !== 'string' || typeof page.capability !== 'string' || typeof page.treasury !== 'string' || typeof page.sigil !== 'string') {
         return null
     }
     if (page.name.length > CLAN_HEADER_TEXT_MAX || page.capability.length > CLAN_HEADER_TEXT_MAX) {
@@ -118,8 +120,40 @@ function readPage1(value: unknown): PostedPage1 | null {
         gifts,
         kith,
         kin,
-        treasury: page.treasury
+        treasury: page.treasury,
+        sigil: page.sigil
     }
+}
+
+function clanSigilsWithinCap(pages: unknown[]): boolean {
+    for (const page of pages) {
+        if (!page || typeof page !== 'object' || (page as { type?: unknown }).type !== 1) {
+            continue
+        }
+        const sigil = (page as { sigil?: unknown }).sigil
+        if (typeof sigil !== 'string') {
+            return false
+        }
+        if (Buffer.byteLength(sigil, 'utf8') > NOTES_SCENE_MAX_BYTES) {
+            return false
+        }
+        if (sigil === '') {
+            continue
+        }
+        let parsed: unknown
+        try {
+            parsed = JSON.parse(sigil)
+        } catch {
+            return false
+        }
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+            return false
+        }
+        if (!Array.isArray((parsed as { elements?: unknown }).elements)) {
+            return false
+        }
+    }
+    return true
 }
 
 function readPage2(value: unknown): PostedPage2 | null {
@@ -192,14 +226,15 @@ function textTooLong(pages: unknown[]): boolean {
 
 async function writeHeader(pageID: number, page: PostedPage1): Promise<boolean> {
     const rows = await query(
-        `insert into clanPage1 (pageID, name, capability, treasury)
-        values ($1, $2, $3, $4)
+        `insert into clanPage1 (pageID, name, capability, treasury, sigil)
+        values ($1, $2, $3, $4, $5)
         on conflict (pageID) do update set
             name = excluded.name,
             capability = excluded.capability,
-            treasury = excluded.treasury
+            treasury = excluded.treasury,
+            sigil = excluded.sigil
         returning pageID`,
-        [pageID, page.name, page.capability, page.treasury]
+        [pageID, page.name, page.capability, page.treasury, page.sigil]
     )
     return Number(rows[0]?.pageid) > 0
 }
@@ -344,6 +379,10 @@ export async function editClan(request: EditRequest, response: Response) {
     }
     if (!clanNotesScenesWithinCap(pages)) {
         checkForContentTypeBeforeSending(response, { message: 'Notes sheet is limited to 100 MB' })
+        return
+    }
+    if (!clanSigilsWithinCap(pages)) {
+        checkForContentTypeBeforeSending(response, { message: 'Sigil is limited to 100 MB' })
         return
     }
 

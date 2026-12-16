@@ -7,7 +7,7 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 ## Active
 
 ### T-261: Clan Sigil schema, payload, assemble
-status: proposed
+status: done
 source: rewrite-ledger/clan-sigil.md, 2026-12-16 (Design answers 1–3, 11)
 why: Sigil needs a Notes-shaped `sigil` text column and `ClanPage1.sigil` end-to-end before UI can persist.
 scope: `backend/common/interfaces/clan/clan.ts` (`ClanPage1`, `emptyPage1`); `backend/server/clan/clan.sql`; unindexed `backend/server/db/ensureSchema.ts` (`ensureClanTables`); `backend/server/clan/view/viewClan.ts` (`assemblePage1`); `backend/server/clan/add/addClan.ts` only if the insert lists columns. Owner: `clan-sigil.md`. Do not add a field-POST attribute. Do not edit Notes tables.
@@ -20,10 +20,10 @@ done when: Grep of `clan.ts` finds `sigil` on `ClanPage1` and `emptyPage1`. Grep
 depends on: none
 open questions: none
 deviations from design: none
-result:
+result: `sigil` on `ClanPage1` / `emptyPage1`; DDL + `add column if not exists`; assemble returns it. Create still inserts `(pageID)` only (default `''`).
 
 ### T-262: Clan full Save writes and caps Sigil
-status: proposed
+status: done
 source: rewrite-ledger/clan-sigil.md, 2026-12-16 (answers 1–3)
 why: Modal edits stay local until sheet Save; Save must persist and refuse over-cap/unreadable scenes.
 scope: `backend/server/clan/edit/editClan.ts` (`readPage1`, `writeHeader`, pre-write cap gate). Owner: `clan-sigil.md`. Cap constant `NOTES_SCENE_MAX_BYTES` from `notesScene.ts`. Do not add `/field` handling for sigil. Do not change Notes stroke path.
@@ -36,10 +36,10 @@ done when: Grep of `editClan.ts` finds `sigil` in read/write and the exact refus
 depends on: T-261
 open questions: none
 deviations from design: none
-result:
+result: `clanSigilsWithinCap` + `writeHeader` upsert `sigil`; refuse message exact. No field POST.
 
 ### T-263: Sigil Edit teal, preview box, modal shell
-status: proposed
+status: done
 source: rewrite-ledger/clan-sigil.md, 2026-12-16 (answers 4, 7–10)
 why: Edit-only clickable teal box and Cancel/Save modal host before wiring Excalidraw.
 scope: `app/src/pages/clan/PageTypeClan.tsx`; `PageTypeClan.css`; `clanHook.tsx` (`setSigil`); new modal component under `app/src/pages/clan/` (e.g. `ClanSigilModal.tsx`). Owner: `clan-sigil.md`. Do not field-POST. Do not open outside `.view-edit`. Blank stays inert.
@@ -53,10 +53,10 @@ done when: Grep of `PageTypeClan.css` finds `.view-edit` teal on `.clan-sigil-bo
 depends on: T-261
 open questions: none
 deviations from design: none
-result:
+result: Edit-only teal button + `::after` wash; `ClanSigilModal` Cancel/Save shell; `setSigil` local only.
 
 ### T-264: Sigil Excalidraw modal — lockdown, frame, crop Save, preview
-status: proposed
+status: done
 source: rewrite-ledger/clan-sigil.md, 2026-12-16 (answers 1, 5–6, 8); `page4-view.md`
 why: Modal must match Notes lockdown, seed a locked dashed frame, and commit a frame-cropped scene locally with a sheet preview.
 scope: `app/src/pages/clan/` Sigil modal + `PageTypeClan.tsx` preview; reuse `@excalidraw/excalidraw@0.18.1` and Notes UIOptions/zoom/pan/wheel patterns from `PageType4.tsx` (import helpers or mirror; do not fork Notes into a second full-page board; do not add `shared/`). Owner: `clan-sigil.md`. Cap `NOTES_SCENE_MAX_BYTES`.
@@ -70,10 +70,10 @@ done when: Grep of the Sigil modal finds Notes-like `UIOptions` / zoom lock / `l
 depends on: T-262, T-263
 open questions: none
 deviations from design: none
-result:
+result: Modal mirrors Notes lockdown; `exportToBlob({ exportingFrame })` on 0.18.1 for preview; guide frame id `clan-sigil-frame` re-forced; frame-only → `''`. Browser path not run in this environment (no `frontend-config` / live DB).
 
 ### T-265: Clan PDF paints Sigil preview
-status: proposed
+status: done
 source: rewrite-ledger/clan-sigil.md, 2026-12-16
 why: Letter download must show the Sigil art, not an empty box.
 scope: `app/src/pages/clan/downloadClan.ts` only. Owner: `clan-sigil.md`. Do not edit `downloadCharacter.ts` / `downloadSafehouse.ts`.
@@ -84,7 +84,7 @@ done when: Grep of `downloadClan.ts` finds handling for `.clan-sigil-box` or its
 depends on: T-264
 open questions: none
 deviations from design: none
-result:
+result: `bakeSigilPreviews` rasters live `.clan-sigil-preview` into the clone; empty clears the box.
 
 ### T-259: Raise clan list/treasury caps to blank line counts
 status: done

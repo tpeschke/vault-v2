@@ -1,5 +1,5 @@
 import './PageTypeClan.css'
-import { useContext } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import {
     CLAN_HEADER_TEXT_MAX,
     CLAN_KIN_CAP,
@@ -11,6 +11,8 @@ import BlankContext, { blankInk } from '../v2/contexts/BlankContext'
 import EditingContext from '../v2/contexts/EditingContext'
 import ClanGiftList from './ClanGiftList'
 import ClanNameList from './ClanNameList'
+import ClanSigilModal from './ClanSigilModal'
+import { exportSigilPreview } from './clanSigilScene'
 import { ClanUpdates } from './clanHook'
 
 interface Props {
@@ -21,6 +23,48 @@ interface Props {
 export default function PageTypeClan({ page, updates }: Props) {
     const isBlank = useContext(BlankContext)
     const isEditing = useContext(EditingContext)
+    const boxRef = useRef<HTMLElement | null>(null)
+    const [modalOpen, setModalOpen] = useState(false)
+    const [frameSize, setFrameSize] = useState(229)
+    const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+    const previewUrlRef = useRef<string | null>(null)
+
+    useEffect(() => {
+        let cancelled = false
+        void exportSigilPreview(page.sigil ?? '').then(url => {
+            if (cancelled) {
+                if (url) {
+                    URL.revokeObjectURL(url)
+                }
+                return
+            }
+            if (previewUrlRef.current) {
+                URL.revokeObjectURL(previewUrlRef.current)
+            }
+            previewUrlRef.current = url
+            setPreviewUrl(url)
+        })
+        return () => {
+            cancelled = true
+        }
+    }, [page.sigil])
+
+    useEffect(() => () => {
+        if (previewUrlRef.current) {
+            URL.revokeObjectURL(previewUrlRef.current)
+        }
+    }, [])
+
+    function openModal() {
+        const box = boxRef.current
+        const size = box ? Math.round(box.getBoundingClientRect().width) : 229
+        setFrameSize(Math.max(1, size))
+        setModalOpen(true)
+    }
+
+    const sigilInner = previewUrl
+        ? <img className="clan-sigil-preview" src={previewUrl} alt="" draggable={false} />
+        : null
 
     return (
         <div className="page card page-type-clan">
@@ -61,8 +105,25 @@ export default function PageTypeClan({ page, updates }: Props) {
                 />
             </div>
             <div className="clan-right">
-                <div className="clan-sigil" aria-hidden="true">
-                    <div className="clan-sigil-box" />
+                <div className="clan-sigil">
+                    {isEditing && !isBlank ? (
+                        <button
+                            type="button"
+                            className="clan-sigil-box"
+                            aria-label="Edit Sigil"
+                            ref={node => { boxRef.current = node }}
+                            onClick={openModal}
+                        >
+                            {sigilInner}
+                        </button>
+                    ) : (
+                        <div
+                            className="clan-sigil-box"
+                            ref={node => { boxRef.current = node }}
+                        >
+                            {sigilInner}
+                        </div>
+                    )}
                     <h1>Sigil</h1>
                 </div>
                 <ClanNameList
@@ -98,6 +159,17 @@ export default function PageTypeClan({ page, updates }: Props) {
                     onBlurCell={row => updates.blurKin(page.pageID, row)}
                 />
             </div>
+            {modalOpen && (
+                <ClanSigilModal
+                    scene={page.sigil ?? ''}
+                    frameSize={frameSize}
+                    onCancel={() => setModalOpen(false)}
+                    onSave={next => {
+                        updates.setSigil(page.pageID, next)
+                        setModalOpen(false)
+                    }}
+                />
+            )}
         </div>
     )
 }

@@ -14,7 +14,8 @@ create table if not exists clanPage1 (
     pageID integer primary key,
     name varchar(250) not null default 'New Clan',
     capability varchar(250) not null default '',
-    treasury text not null default ''
+    treasury text not null default '',
+    sigil text not null default ''
 );
 
 create table if not exists clanPage1Gifts (

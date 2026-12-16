@@ -37,7 +37,9 @@ export interface ClanPage1 {
     gifts: ClanGiftRow[],
     kith: ClanNameRow[],
     kin: ClanNameRow[],
-    treasury: string
+    treasury: string,
+    /** Notes-shaped Excalidraw scene JSON, or '' when empty. Canonical: clan-sigil.md */
+    sigil: string
 }
 
 export interface ClanPage2 {
@@ -78,7 +80,8 @@ export function emptyPage1(pageID: number, key?: string): ClanPage1 {
         gifts: [],
         kith: [],
         kin: [],
-        treasury: ''
+        treasury: '',
+        sigil: ''
     }
 }
 

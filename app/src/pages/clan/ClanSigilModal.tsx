@@ -1,0 +1,212 @@
+import '@excalidraw/excalidraw/index.css'
+import './ClanSigilModal.css'
+import { CaptureUpdateAction, Excalidraw } from '@excalidraw/excalidraw'
+import type { AppState, BinaryFiles, ExcalidrawImperativeAPI, NormalizedZoomValue } from '@excalidraw/excalidraw/types'
+import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { toast } from 'react-toastify'
+import {
+    persistedSigilScene,
+    readSigilScene,
+    SIGIL_OVER_CAP_MESSAGE,
+    sigilOverCap,
+    withGuideFrame
+} from './clanSigilScene'
+
+interface Props {
+    scene: string
+    frameSize: number
+    onCancel: () => void
+    onSave: (scene: string) => void
+}
+
+const SIGIL_UI_OPTIONS = {
+    canvasActions: {
+        loadScene: false,
+        export: false as const,
+        saveToActiveFile: false,
+        saveAsImage: false
+    }
+}
+
+const ZOOM_EPSILON = 0.0001
+const SCROLL_EPSILON = 0.5
+
+function zoomOne() {
+    return { value: 1 as NormalizedZoomValue }
+}
+
+export default function ClanSigilModal({ scene, frameSize, onCancel, onSave }: Props) {
+    const loaded = useMemo(() => {
+        const parsed = readSigilScene(scene)
+        return {
+            elements: withGuideFrame(parsed.elements, frameSize),
+            files: parsed.files
+        }
+    }, [scene, frameSize])
+
+    const [initialData] = useState(() => ({
+        elements: loaded.elements,
+        files: loaded.files,
+        appState: {
+            zoom: zoomOne(),
+            scrollX: 0,
+            scrollY: 0
+        }
+    }))
+
+    const boardRef = useRef<HTMLDivElement | null>(null)
+    const apiRef = useRef<ExcalidrawImperativeAPI | null>(null)
+    const lockRef = useRef({ scrollX: 0, scrollY: 0, captured: true })
+    const frameSizeRef = useRef(frameSize)
+    frameSizeRef.current = frameSize
+    const enforcingRef = useRef(false)
+
+    useEffect(() => {
+        const board = boardRef.current
+        if (!board) {
+            return
+        }
+        const onWheel = (event: WheelEvent) => {
+            event.stopPropagation()
+            if (event.ctrlKey || event.metaKey) {
+                event.preventDefault()
+            }
+        }
+        board.addEventListener('wheel', onWheel, { capture: true, passive: false })
+        return () => board.removeEventListener('wheel', onWheel, true)
+    }, [])
+
+    const onApi = useCallback((api: ExcalidrawImperativeAPI) => {
+        apiRef.current = api
+    }, [])
+
+    const enforceGuide = useCallback((elements: readonly ExcalidrawElement[], files: BinaryFiles) => {
+        const api = apiRef.current
+        if (!api || enforcingRef.current) {
+            return
+        }
+        const next = withGuideFrame(elements, frameSizeRef.current)
+        const same =
+            next.length === elements.length
+            && next.every((element, index) => {
+                const prior = elements[index]
+                return prior
+                    && element.id === prior.id
+                    && element.locked === prior.locked
+                    && element.width === prior.width
+                    && element.height === prior.height
+                    && element.x === prior.x
+                    && element.y === prior.y
+                    && ('strokeStyle' in element ? element.strokeStyle === (prior as ExcalidrawElement & { strokeStyle?: string }).strokeStyle : true)
+            })
+        if (same) {
+            return
+        }
+        enforcingRef.current = true
+        api.updateScene({
+            elements: next,
+            captureUpdate: CaptureUpdateAction.NEVER
+        })
+        const fileList = Object.values(files)
+        if (fileList.length) {
+            api.addFiles(fileList)
+        }
+        window.setTimeout(() => {
+            enforcingRef.current = false
+        }, 0)
+    }, [])
+
+    const onScrollChange = useCallback((scrollX: number, scrollY: number, zoom: { value: number }) => {
+        const api = apiRef.current
+        if (!api) {
+            return
+        }
+        const lock = lockRef.current
+        if (!lock.captured) {
+            lock.scrollX = scrollX
+            lock.scrollY = scrollY
+            lock.captured = true
+            if (Math.abs(zoom.value - 1) > ZOOM_EPSILON) {
+                api.updateScene({
+                    appState: {
+                        zoom: zoomOne(),
+                        scrollX: lock.scrollX,
+                        scrollY: lock.scrollY
+                    },
+                    captureUpdate: CaptureUpdateAction.NEVER
+                })
+            }
+            return
+        }
+        const zoomOff = Math.abs(zoom.value - 1) > ZOOM_EPSILON
+        const scrollOff = Math.abs(scrollX - lock.scrollX) > SCROLL_EPSILON || Math.abs(scrollY - lock.scrollY) > SCROLL_EPSILON
+        if (!zoomOff && !scrollOff) {
+            return
+        }
+        api.updateScene({
+            appState: {
+                zoom: zoomOne(),
+                scrollX: lock.scrollX,
+                scrollY: lock.scrollY
+            },
+            captureUpdate: CaptureUpdateAction.NEVER
+        })
+    }, [])
+
+    const onChange = useCallback((elements: readonly ExcalidrawElement[], appState: AppState, files: BinaryFiles) => {
+        if (appState.newElement || appState.resizingElement || appState.multiElement || appState.selectedElementsAreBeingDragged || appState.editingTextElement) {
+            return
+        }
+        if (enforcingRef.current) {
+            return
+        }
+        enforceGuide(elements, files)
+    }, [enforceGuide])
+
+    function handleSave() {
+        const api = apiRef.current
+        if (!api) {
+            return
+        }
+        const elements = withGuideFrame(api.getSceneElements(), frameSizeRef.current)
+        const next = persistedSigilScene(elements, api.getFiles())
+        if (sigilOverCap(next.scene)) {
+            toast.error(SIGIL_OVER_CAP_MESSAGE, { autoClose: false })
+            return
+        }
+        onSave(next.scene)
+    }
+
+    return (
+        <div className="clan-sigil-modal-backdrop" role="presentation" onMouseDown={event => {
+            if (event.target === event.currentTarget) {
+                onCancel()
+            }
+        }}>
+            <div className="clan-sigil-modal" role="dialog" aria-label="Edit Sigil">
+                <div className="clan-sigil-modal-header">
+                    <strong>Sigil</strong>
+                    <div className="clan-sigil-modal-actions">
+                        <button type="button" onClick={onCancel}>Cancel</button>
+                        <button type="button" onClick={handleSave}>Save</button>
+                    </div>
+                </div>
+                <div className="clan-sigil-modal-board notes-editable" ref={boardRef}>
+                    <div className="notes-editor">
+                        <Excalidraw
+                            excalidrawAPI={onApi}
+                            initialData={initialData}
+                            theme="light"
+                            aiEnabled={false}
+                            viewModeEnabled={false}
+                            UIOptions={SIGIL_UI_OPTIONS}
+                            onChange={onChange}
+                            onScrollChange={onScrollChange}
+                        />
+                    </div>
+                </div>
+            </div>
+        </div>
+    )
+}
