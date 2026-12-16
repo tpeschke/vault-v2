@@ -1,14 +1,13 @@
-import '@excalidraw/excalidraw/index.css'
 import './PageType4.css'
 import { NOTES_SCENE_MAX_BYTES, NOTES_STROKE_OVER_CAP } from '@vault/common/interfaces/v2/page4/notesScene'
 import { Page4 } from '@vault/common/interfaces/v2/pageTypes'
-import { CaptureUpdateAction, Excalidraw } from '@excalidraw/excalidraw'
 import type { AppState, BinaryFiles, ExcalidrawImperativeAPI, NormalizedZoomValue } from '@excalidraw/excalidraw/types'
 import type { ClipboardData } from '@excalidraw/excalidraw/clipboard'
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'react-toastify'
 import { PageType4Updates } from '../../hooks/interfaces/UpdateInterfaces'
+import { captureUpdateNever, LazyExcalidraw } from './excalidrawLazy'
 
 interface Props {
     pageInfo: Page4
@@ -151,7 +150,7 @@ export default function PageType4({ pageInfo, updates, notesEpoch, ownsThisChara
         restoringRef.current = true
         api.updateScene({
             elements: accepted.elements,
-            captureUpdate: CaptureUpdateAction.NEVER
+            captureUpdate: captureUpdateNever()
         })
         const files = Object.values(accepted.files)
         if (files.length) {
@@ -192,7 +191,7 @@ export default function PageType4({ pageInfo, updates, notesEpoch, ownsThisChara
                         scrollX: lock.scrollX,
                         scrollY: lock.scrollY
                     },
-                    captureUpdate: CaptureUpdateAction.NEVER
+                    captureUpdate: captureUpdateNever()
                 })
             }
             return
@@ -208,7 +207,7 @@ export default function PageType4({ pageInfo, updates, notesEpoch, ownsThisChara
                 scrollX: lock.scrollX,
                 scrollY: lock.scrollY
             },
-            captureUpdate: CaptureUpdateAction.NEVER
+            captureUpdate: captureUpdateNever()
         })
     }, [])
 
@@ -275,19 +274,21 @@ export default function PageType4({ pageInfo, updates, notesEpoch, ownsThisChara
             ref={cardRef}
         >
             <div className="notes-editor">
-                <Excalidraw
-                    key={`${pageInfo.key ?? pageInfo.pageID}:${notesEpoch}`}
-                    excalidrawAPI={onApi}
-                    initialData={initialData}
-                    theme="light"
-                    aiEnabled={false}
-                    viewModeEnabled={!ownsThisCharacter}
-                    UIOptions={NOTES_UI_OPTIONS}
-                    onChange={onChange}
-                    onScrollChange={onScrollChange}
-                    onPaste={onPaste}
-                    onDuplicate={onDuplicate}
-                />
+                <Suspense fallback={null}>
+                    <LazyExcalidraw
+                        key={`${pageInfo.key ?? pageInfo.pageID}:${notesEpoch}`}
+                        excalidrawAPI={onApi}
+                        initialData={initialData}
+                        theme="light"
+                        aiEnabled={false}
+                        viewModeEnabled={!ownsThisCharacter}
+                        UIOptions={NOTES_UI_OPTIONS}
+                        onChange={onChange}
+                        onScrollChange={onScrollChange}
+                        onPaste={onPaste}
+                        onDuplicate={onDuplicate}
+                    />
+                </Suspense>
             </div>
         </div>
     )

@@ -1,11 +1,24 @@
-import { convertToExcalidrawElements, exportToBlob } from '@excalidraw/excalidraw'
 import type { BinaryFiles } from '@excalidraw/excalidraw/types'
 import type { ExcalidrawElement, ExcalidrawFrameLikeElement } from '@excalidraw/excalidraw/element/types'
 import { NOTES_SCENE_MAX_BYTES } from '@vault/common/interfaces/v2/page4/notesScene'
+import { loadExcalidraw } from '../v2/pageTypes/pageType4/excalidrawLazy'
 
 export const CLAN_SIGIL_FRAME_ID = 'clan-sigil-frame'
 
 export const SIGIL_OVER_CAP_MESSAGE = 'Sigil is limited to 100 MB'
+
+type ConvertToExcalidrawElements = Awaited<ReturnType<typeof loadExcalidraw>>['convertToExcalidrawElements']
+type ExportToBlob = Awaited<ReturnType<typeof loadExcalidraw>>['exportToBlob']
+
+let convertToExcalidrawElements: ConvertToExcalidrawElements | null = null
+let exportToBlob: ExportToBlob | null = null
+
+/** Load Excalidraw helpers before sync guide-frame construction. */
+export async function ensureSigilExcalidraw(): Promise<void> {
+    const mod = await loadExcalidraw()
+    convertToExcalidrawElements = mod.convertToExcalidrawElements
+    exportToBlob = mod.exportToBlob
+}
 
 interface AcceptedScene {
     elements: readonly ExcalidrawElement[]
@@ -75,6 +88,9 @@ export function findSigilFrame(elements: readonly ExcalidrawElement[]): Excalidr
 }
 
 function buildGuideFrame(size: number): ExcalidrawFrameLikeElement {
+    if (!convertToExcalidrawElements) {
+        throw new Error('Excalidraw is not loaded yet')
+    }
     const [frame] = convertToExcalidrawElements(
         [{
             type: 'frame',
@@ -119,6 +135,10 @@ export function withGuideFrame(
 export async function exportSigilPreview(
     scene: string
 ): Promise<string | null> {
+    await ensureSigilExcalidraw()
+    if (!exportToBlob) {
+        throw new Error('Excalidraw is not loaded yet')
+    }
     const { elements, files } = readSigilScene(scene)
     if (scene === '') {
         return null

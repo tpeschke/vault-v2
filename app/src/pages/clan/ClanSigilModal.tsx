@@ -1,11 +1,11 @@
-import '@excalidraw/excalidraw/index.css'
 import './ClanSigilModal.css'
-import { CaptureUpdateAction, Excalidraw } from '@excalidraw/excalidraw'
 import type { AppState, BinaryFiles, ExcalidrawImperativeAPI, NormalizedZoomValue } from '@excalidraw/excalidraw/types'
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'react-toastify'
+import { captureUpdateNever, LazyExcalidraw } from '../v2/pageTypes/pageType4/excalidrawLazy'
 import {
+    ensureSigilExcalidraw,
     findSigilFrame,
     persistedSigilScene,
     readSigilScene,
@@ -61,13 +61,30 @@ function scrollToCenterFrame(
 }
 
 export default function ClanSigilModal({ scene, frameSize, onCancel, onSave }: Props) {
+    const [excalidrawReady, setExcalidrawReady] = useState(false)
+
+    useEffect(() => {
+        let cancelled = false
+        void ensureSigilExcalidraw().then(() => {
+            if (!cancelled) {
+                setExcalidrawReady(true)
+            }
+        })
+        return () => {
+            cancelled = true
+        }
+    }, [])
+
     const loaded = useMemo(() => {
+        if (!excalidrawReady) {
+            return { elements: [] as ExcalidrawElement[], files: {} as BinaryFiles }
+        }
         const parsed = readSigilScene(scene)
         return {
             elements: withGuideFrame(parsed.elements, frameSize),
             files: parsed.files
         }
-    }, [scene, frameSize])
+    }, [scene, frameSize, excalidrawReady])
 
     const boardRef = useRef<HTMLDivElement | null>(null)
     const apiRef = useRef<ExcalidrawImperativeAPI | null>(null)
@@ -188,7 +205,7 @@ export default function ClanSigilModal({ scene, frameSize, onCancel, onSave }: P
                 scrollY,
                 frameRendering: { ...SIGIL_FRAME_RENDERING }
             },
-            captureUpdate: CaptureUpdateAction.NEVER
+            captureUpdate: captureUpdateNever()
         })
         lockRef.current = { scrollX, scrollY, captured: true }
         centeringRef.current = false
@@ -243,7 +260,7 @@ export default function ClanSigilModal({ scene, frameSize, onCancel, onSave }: P
         enforcingRef.current = true
         api.updateScene({
             elements: next,
-            captureUpdate: CaptureUpdateAction.NEVER
+            captureUpdate: captureUpdateNever()
         })
         const fileList = Object.values(files)
         if (fileList.length) {
@@ -271,7 +288,7 @@ export default function ClanSigilModal({ scene, frameSize, onCancel, onSave }: P
                 scrollX: lock.scrollX,
                 scrollY: lock.scrollY
             },
-            captureUpdate: CaptureUpdateAction.NEVER
+            captureUpdate: captureUpdateNever()
         })
     }, [])
 
@@ -315,17 +332,19 @@ export default function ClanSigilModal({ scene, frameSize, onCancel, onSave }: P
                 </div>
                 <div className="clan-sigil-modal-board notes-editable" ref={boardRef}>
                     <div className="notes-editor">
-                        {initialData ? (
-                            <Excalidraw
-                                excalidrawAPI={onApi}
-                                initialData={initialData}
-                                theme="light"
-                                aiEnabled={false}
-                                viewModeEnabled={false}
-                                UIOptions={SIGIL_UI_OPTIONS}
-                                onChange={onChange}
-                                onScrollChange={onScrollChange}
-                            />
+                        {excalidrawReady && initialData ? (
+                            <Suspense fallback={null}>
+                                <LazyExcalidraw
+                                    excalidrawAPI={onApi}
+                                    initialData={initialData}
+                                    theme="light"
+                                    aiEnabled={false}
+                                    viewModeEnabled={false}
+                                    UIOptions={SIGIL_UI_OPTIONS}
+                                    onChange={onChange}
+                                    onScrollChange={onScrollChange}
+                                />
+                            </Suspense>
                         ) : null}
                     </div>
                 </div>
