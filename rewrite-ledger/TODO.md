@@ -6,6 +6,36 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 
 ## Active
 
+### T-259: Raise clan list/treasury caps to blank line counts
+status: proposed
+source: rewrite-ledger/clan.md; Design 2026-12-16 blank PDF (answer: raise to blank; pitch/gap/borders stay vault)
+why: Caps 16/8/10 and 10 treasury bands underfill the official blank (~28/20/17/17).
+scope: `backend/common/interfaces/clan/clan.ts` (`CLAN_GIFT_CAP`, `CLAN_KITH_CAP`, `CLAN_KIN_CAP`, add `CLAN_TREASURY_BANDS = 17`); `app/src/pages/clan/PageTypeClan.css` treasury height; UI already pads via those constants. Owner: `clan.md`. Server edit paths already import the constants — do not hardcode old numbers. Do not change `textareaCaps.clanTreasury` 1350. Do not change schema column types.
+steps:
+1. Set `CLAN_GIFT_CAP = 28`, `CLAN_KITH_CAP = 20`, `CLAN_KIN_CAP = 17`. Export `CLAN_TREASURY_BANDS = 17`.
+2. Treasury textarea min/max/height `calc(17 * 17.38px)` (or `CLAN_TREASURY_BANDS` if referenced from CSS via a custom property set in TS — CSS literal `17` is fine if the constant is documented in clan.md).
+3. Grep app+backend for leftover hardcoded `16`/`8`/`10` clan list caps and `calc(10 * 17.38px)` on clan treasury; expect zero.
+done when: Grep of `clan.ts` finds caps 28/20/17 and `CLAN_TREASURY_BANDS`. Grep of `PageTypeClan.css` finds `calc(17 * 17.38px)` (or equivalent). Grep of `editClan.ts` / `editClanField.ts` still uses `CLAN_*_CAP` (no literal 16/8/10 for those lists). App/backend tsc 0 or only pre-existing errors.
+depends on: none
+open questions: none
+deviations from design: none
+result:
+
+### T-260: Clan blank geometry (sigil ratio, columns, Name label)
+status: proposed
+source: rewrite-ledger/clan.md; Design 2026-12-16 blank PDF (answers: vault pitch/gap/borders; raise caps in T-259)
+why: Square sigil, equal gift columns, 220px right col, and flat 13px Clan Name still disagree with the PDF.
+scope: `app/src/pages/clan/PageTypeClan.css`; `PageTypeClan.tsx` / `ClanGiftList.tsx` only if header grid classes need a shared track. Owner: `clan.md`. Keep list outer `#bdbdbd` borders. Keep Sigil→Kith `17.38px` gap. Keep QE washes.
+steps:
+1. Right column ≈ **229px** (not 220). Sigil box: drop `aspect-ratio: 1`; height from blank ratio **164/229** of column width (e.g. `aspect-ratio: 229 / 164` width/height, or explicit height).
+2. Gift rows + GIFTS/…BECAUSE headers: shared **~59fr / ~41fr** (or 59%/41%) tracks so …BECAUSE sits over the because column.
+3. Clan Name label **18px** oldClaude; Capability stays **10px**. Flex ~2:1 band **retained**.
+done when: Grep of `PageTypeClan.css` finds no `aspect-ratio: 1` on the sigil box, finds right column ~229px, finds gift column tracks ≠ equal `1fr 1fr`, finds Clan Name `18px` and Capability `10px`, finds `margin-top: 17.38px` (or equivalent) on Other Kith. App tsc 0 or only pre-existing.
+depends on: none
+open questions: none
+deviations from design: none
+result:
+
 ### T-256: Clan header one band (Name + smaller Capability)
 status: done
 source: rewrite-ledger/clan.md; Design 2026-12-16 sheet chrome (answers: Capability label 10px; flex ~2:1)

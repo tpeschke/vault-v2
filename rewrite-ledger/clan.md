@@ -12,13 +12,13 @@ Record:
 - `clans`: `id`, `userID` not null.
 - `clanPages`: `id`, `clanID`, `index`, `pageTypeID`. Several rows per clan. `id` is the PK. Do not unique `clanID` alone.
 - `clanPage1`: unique `pageID`; `name varchar(250)` default `'New Clan'`; `capability varchar(250)` default `''`.
-- `clanPage1Gifts`: `pageID`, `gift varchar(500)`, `because varchar(500)`, `index`. Cap **16** data rows (not counting the insert draft).
-- `clanPage1Kith`: `pageID`, `name varchar(500)`, `index`. Cap **8**.
-- `clanPage1Kin`: `pageID`, `name varchar(500)`, `index`. Cap **10**.
-- `clanPage1` also holds `treasury text` default `''` (or a one-row child; prefer column on `clanPage1`). Cap **1350** (`textarea-limits.md` key `clanTreasury`).
+- `clanPage1Gifts`: `pageID`, `gift varchar(500)`, `because varchar(500)`, `index`. Cap **28** data rows (not counting the insert draft). Blank line count.
+- `clanPage1Kith`: `pageID`, `name varchar(500)`, `index`. Cap **20**.
+- `clanPage1Kin`: `pageID`, `name varchar(500)`, `index`. Cap **17**.
+- `clanPage1` also holds `treasury text` default `''` (or a one-row child; prefer column on `clanPage1`). Character cap **1350** (`textarea-limits.md` key `clanTreasury`). Visual zebra bands **17** (`CLAN_TREASURY_BANDS`), pitch 17.38px.
 - `clanPage2`: unique `pageID`; `scene text` default `''` (General Notes).
 - Page type id 1 is the Clan sheet. Page type id 2 is General Notes. Neither is a character `pageTypeID`.
-- **Sigil** is chrome only in this decision: empty square + **SIGIL** bar. No store, no input, no upload, no board. A later topic implements Sigil.
+- **Sigil** is chrome only in this decision: empty box + **SIGIL** bar. No store, no input, no upload, no board. A later topic implements Sigil. Box is **not** square — blank ratio ≈ **164:229** height:width (wider than tall).
 
 Abilities (parallel to Safehouse; v2 character is the sheet-ability template, not v1):
 - **List.** Home catalog: a **Your Clans** card below **Your Safehouses**, same card pattern (`V2CharacterDisplay` sibling card). Heading: `fa-solid fa-flag-swallowtail` then **Your Clans**. Rows, then its own add/limit footer. Not a character row. Not inside the Safehouses card.
@@ -35,13 +35,14 @@ Abilities (parallel to Safehouse; v2 character is the sheet-ability template, no
 Page type 1:
 - Root `.page.card.page-type-clan` inside a shell that also has class `v2` so `View.css` Kalam and edit washes apply. Shell class `clan-shell`, not `version-two-shell` / `safehouse-shell`. Share the three `Sidebar.css` rules with those shells (flex row, sticky column, button text). Border box 816×1056 (`v2-page-type.md`). Row pitch 17.38px. Text on a data row 15px / line-height 1.2. Official blank is the layout source (upload Clan Sheet - Blank).
 - Reuse `Sidebar`, `EditingContext`, and `BlankContext` from the v2 view. Do not fork them. Do not move them to `shared/`. Do not render `V2View`.
-- **Header.** **Clan Name** and **Capability** on **one band** (same row; underlined values). Flex ~**2:1** Name:Capability. Labels: oldClaude; Clan Name **13px**; Capability **10px**. Values: Kalam `character-value` / underline, same island as other sheets. Clan Name is Save-only (`p` in view, input in edit, no field POST). Capability is play-time: view and edit both show the input; blur persists when `pageID > 0`, owner, and not editing. Do not stack the two fields.
-- **Sigil.** Empty square top-right; **SIGIL** as a centered section `h1` flush under the square. Chrome only. No control. **One row pitch** (`17.38px`) white gap below that bar before **Other Kith**. Do not flush Sigil onto Other Kith.
-- **Section bars.** Real `<h1>` (HamletOrNot + `.v2 h1`). **GIFTS** / **…BECAUSE**: dual-`h1` row like Relationships (GIFTS left; …BECAUSE right). **OTHER KITH**, **TREASURY**, **OTHER KIN**: single `h1`. No custom black bar divs that fight `.v2 h1`.
-- **Gifts.** Line-to-line list (advanced-skills / Functions insert pattern): real rows, leftover pads to cap 16, one insert row while `length < 16`, insert on blur when gift or because is non-empty, `makeTempID`, clear removes when both empty. Row `{ id, key?, gift, because }`. Strings cap 500. Two columns per row matching the blank. Even data rows `#f3f3f3`; first data row white. Input island: `padding: 2px 1px`, `border-box`, `background-clip: content-box` (Relationships/Functions) — not bespoke transparent/padded inputs.
-- **Other Kith.** Under Sigil (after the 17.38px gap); section `h1` **OTHER KITH**. Single-column line list; cap **8**; row `{ id, key?, name }`; name cap 500; same insert/clear rules and input island as Gifts.
-- **Treasury.** Bottom-left; section `h1` **TREASURY**. One textarea (not a line list). Zebra bands like Abilities/Burdens (17.38 pitch, first band white). Clip; no scroll; no grow. Cap 1350. Play-time: always textarea in view and edit; blur field-POST when not editing. Quick Edit / Edit wash: Contacts-style teal-over-zebra (not blocked by the zebra image).
-- **Other Kin.** Bottom-right beside Treasury; section `h1` **OTHER KIN**. Single-column line list; cap **10**; same row shape and input island as Kith.
+- **Header.** **Clan Name** and **Capability** on **one band** (same row; underlined values). Flex ~**2:1** Name:Capability (blank underline lengths ~1.8:1). Labels: oldClaude; Clan Name **18px**; Capability **10px**. Values: Kalam `character-value` / underline, same island as other sheets. Clan Name is Save-only (`p` in view, input in edit, no field POST). Capability is play-time: view and edit both show the input; blur persists when `pageID > 0`, owner, and not editing. Do not stack the two fields.
+- **Columns.** Page grid: left `minmax(0,1fr)`, right column ≈ **229px** (blank sigil/kith/kin width). Gifts / …Because row and header share **~59% / ~41%** tracks (blank divider). Keep Relationships-style list **outer gray border** (vault app chrome; not open-PDF-only).
+- **Sigil.** Empty box top-right at blank aspect (**not** `aspect-ratio: 1`); **SIGIL** centered `h1` flush under the box. Chrome only. No control. Gap below bar before Other Kith stays **17.38px**. Do not flush Sigil onto Other Kith.
+- **Section bars.** Real `<h1>` (HamletOrNot + `.v2 h1`). **GIFTS** / **…BECAUSE**: dual-`h1` on the same ~59/41 tracks as the gift rows. **OTHER KITH**, **TREASURY**, **OTHER KIN**: single `h1`.
+- **Gifts.** Line-to-line list: real rows, leftover pads to cap **28**, one insert row while `length < 28`, insert on blur when gift or because is non-empty, `makeTempID`, clear removes when both empty. Row `{ id, key?, gift, because }`. Strings cap 500. Columns ~59/41. Even data rows `#f3f3f3`; first data row white. Input island: Relationships/Functions (`2px 1px`, `background-clip: content-box`).
+- **Other Kith.** Under Sigil (after 17.38px gap); section `h1` **OTHER KITH**. Cap **20**; row `{ id, key?, name }`; name cap 500; same insert/clear and island.
+- **Treasury.** Bottom-left; section `h1` **TREASURY**. One textarea. Zebra **17** bands at 17.38 pitch, first band white. Clip; no scroll; no grow. Character cap 1350. Play-time blur field-POST when not editing. QE/Edit: Contacts-style teal-over-zebra.
+- **Other Kin.** Bottom-right beside Treasury; section `h1` **OTHER KIN**. Cap **17**; same row shape and island as Kith.
 - **Quick Edit / Edit wash.** Play-time cells (Capability, gift/because, kith, kin, treasury) take the same teal as the rest of the app under `.view-quick-edit` and `.view-edit`. Do not leave `background: transparent` (or zebra-only backgrounds) without wash overrides. Clan Name on view stays a `p` (no wash). Blank keeps `.blank` no-wash.
 
 Play-time field attributes (shipped with controls): `clanCapability`; `clanGift` / `clanBecause` / `clanGiftInsert` / `clanGiftDelete`; `clanKithName` / `clanKithInsert` / `clanKithDelete`; `clanKinName` / `clanKinInsert` / `clanKinDelete`; `clanTreasury`; `clanNotesScene` (type 2). Refuse gift/because/kith/kin strings longer than 500. Refuse treasury over 1350.
@@ -83,5 +84,9 @@ Revised 2026-12-16 (Design: sheet chrome vs blank; designer answers 1–3):
 - Gifts / Kith / Kin / Treasury black bars — **revised**: real `<h1>` (dual heading for GIFTS/…BECAUSE).
 - List/treasury input island and Quick Edit wash — **revised**: match Relationships/Functions/`index.css` / Contacts zebra wash (T-256–T-258).
 
+Revised 2026-12-16 (Design: blank PDF geometry; designer answers 1–4):
+- Caps 16/8/10 — **revised** to blank line counts **28 / 20 / 17**; treasury bands **17** (char cap 1350 **retained**). Pitch **17.38** **retained** (vault). Sigil→Kith gap **17.38** **retained**. List outer gray border **retained** (match app).
+- Sigil square `aspect-ratio: 1` — **rejected**; blank ≈ **164×229**. Equal gift columns — **rejected**; blank ≈ **59/41**. Clan Name label 13px — **revised** to **18px** (Capability 10px **retained**). Right column fixed 220px — **revised** toward blank ≈ **229px**.
+
 Touches: `app/src/pages/clan/`; `app/src/pages/v2/components/sidebar/Sidebar.css`; `app/src/pages/home/`; `app/src/routes/AllRoutes.tsx`; `app/src/components/header/`; `app/src/hooks/UsersClansHook.tsx`; unindexed redux cache slice; `backend/common/interfaces/clan/`; `backend/common/textareaLimits.ts`; `backend/server/clan/`; unindexed `vault.ts` / `ensureSchema.ts`; `00-START-HERE.yaml`; `rewrite-ledger/feature-inventory.md`; `fsd-colocation.md`; `header-blank-sheets.md`; `schema-on-boot.md`
-TODOs: T-234–T-244, T-248; character link: T-245–T-247, T-249–T-255 (`character-clan-link.md`); sheet chrome: T-256–T-258
+TODOs: T-234–T-244, T-248; character link: T-245–T-247, T-249–T-255 (`character-clan-link.md`); sheet chrome: T-256–T-258; blank geometry/caps: T-259–T-260
