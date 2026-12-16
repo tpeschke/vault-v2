@@ -46,12 +46,12 @@ export default function SafehouseLinkPicker({ excludeIDs, onPick, onCancel }: Pr
     }, [houses, excluded, queryText])
 
     return (
-        <div className="safehouse-link-picker">
+        <div className="link-picker">
             <input
                 autoFocus
                 className="character-value"
                 value={queryText}
-                placeholder="Select a safehouse"
+                placeholder="Safehouse Name"
                 onChange={event => setQueryText(event.target.value)}
                 onKeyDown={event => {
                     if (event.key === 'Escape') {
@@ -60,8 +60,8 @@ export default function SafehouseLinkPicker({ excludeIDs, onPick, onCancel }: Pr
                 }}
             />
             <ul>
-                {!loaded && <li className="safehouse-link-picker-empty">Loading…</li>}
-                {loaded && filtered.length === 0 && <li className="safehouse-link-picker-empty">No safehouses</li>}
+                {!loaded && <li className="link-picker-empty">Loading…</li>}
+                {loaded && filtered.length === 0 && <li className="link-picker-empty">No safehouses</li>}
                 {filtered.map(house => {
                     const label = house.name?.trim() ? house.name : 'New Safehouse'
                     return (

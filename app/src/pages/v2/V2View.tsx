@@ -294,7 +294,7 @@ export default function V2View({ setLoading, pathname, blank = false }: Props) {
                                                             pageGutterUpdates.addPageAfter(index)
                                                             restPage(page.pageID)
                                                         }}
-                                                    ><i className="fa-solid fa-plus"></i> Main Info</button>
+                                                    >Main Info</button>
                                                     <button
                                                         key="add-skills"
                                                         type="button"
@@ -308,7 +308,7 @@ export default function V2View({ setLoading, pathname, blank = false }: Props) {
                                                             pageGutterUpdates.addPageType2After(index)
                                                             restPage(page.pageID)
                                                         }}
-                                                    ><i className="fa-solid fa-plus"></i> Skills & Abilities</button>
+                                                    >Skills & Abilities</button>
                                                     <button
                                                         key="add-npcs"
                                                         type="button"
@@ -322,7 +322,7 @@ export default function V2View({ setLoading, pathname, blank = false }: Props) {
                                                             pageGutterUpdates.addPageType3After(index)
                                                             restPage(page.pageID)
                                                         }}
-                                                    ><i className="fa-solid fa-plus"></i> NPCs & Equipment</button>
+                                                    >NPCs & Equipment</button>
                                                     <button
                                                         key="add-notes"
                                                         type="button"
@@ -336,7 +336,7 @@ export default function V2View({ setLoading, pathname, blank = false }: Props) {
                                                             pageGutterUpdates.addPageType4After(index)
                                                             restPage(page.pageID)
                                                         }}
-                                                    ><i className="fa-solid fa-plus"></i> Notes</button>
+                                                    >Notes</button>
                                                     {!blank &&
                                                         <button
                                                             key="add-safehouse"
@@ -346,7 +346,7 @@ export default function V2View({ setLoading, pathname, blank = false }: Props) {
                                                                 setPickingKind('safehouse')
                                                                 setPickingPageID(page.pageID)
                                                             }}
-                                                        ><i className="fa-solid fa-plus"></i> Safehouse</button>
+                                                        >Safehouse</button>
                                                     }
                                                     {!blank && (
                                                         character.pages.some(candidate => candidate.type === 6) ? (
@@ -357,7 +357,7 @@ export default function V2View({ setLoading, pathname, blank = false }: Props) {
                                                                 disabled
                                                                 data-tooltip-id="my-tooltip"
                                                                 data-tooltip-content="This character already has a clan."
-                                                            ><i className="fa-solid fa-plus"></i> Clan</button>
+                                                            >Clan</button>
                                                         ) : (
                                                             <button
                                                                 key="add-clan"
@@ -367,7 +367,7 @@ export default function V2View({ setLoading, pathname, blank = false }: Props) {
                                                                     setPickingKind('clan')
                                                                     setPickingPageID(page.pageID)
                                                                 }}
-                                                            ><i className="fa-solid fa-plus"></i> Clan</button>
+                                                            >Clan</button>
                                                         )
                                                     )}
                                                     <button

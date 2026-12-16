@@ -24,7 +24,8 @@
 
 .v2 .page-shell .page-gutter .bottom-buttons:disabled,
 .v2 .page-shell .page-gutter .bottom-buttons:disabled:hover {
-    background: ButtonFace !important;
+    background: whitesmoke !important;
+    color: gray
 }
 
 .v2 .page-gutter h4.page-count {
@@ -124,7 +125,7 @@
     min-height: 0;
 }
 
-.v2 .safehouse-link-placeholder {
+.v2 .link-placeholder {
     gap: 12px;
     width: 816px;
     max-width: 100%;
@@ -133,7 +134,7 @@
     padding: 0;
 }
 
-.v2 .safehouse-link-placeholder a {
+.v2 .link-placeholder a {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -141,22 +142,22 @@
     padding: 32px 16px
 }
 
-.v2 .safehouse-link-placeholder a>* {
+.v2 .link-placeholder a>* {
     font-size: 35px;
 }
 
-.v2 .safehouse-link-placeholder a h1,
-.v2 .safehouse-link-placeholder a i {
+.v2 .link-placeholder a h1,
+.v2 .link-placeholder a i {
     background: unset;
     color: black
 }
 
-.v2 .safehouse-link-placeholder a:hover h1,
-.v2 .safehouse-link-placeholder a:hover i {
+.v2 .link-placeholder a:hover h1,
+.v2 .link-placeholder a:hover i {
     color: #b45f06
 }
 
-.v2 .safehouse-link-picker {
+.v2 .link-picker {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
@@ -165,31 +166,45 @@
     margin-left: auto;
 }
 
-.v2 .safehouse-link-picker input {
+.v2 .link-picker input {
     min-width: 220px;
     flex: 1;
+    padding: 10px 15px;
 }
 
-.v2 .safehouse-link-picker ul {
+.v2 .link-picker input::placeholder {
+    color: gray
+}
+
+.v2 .link-picker ul {
     list-style: none;
     margin: 0;
     padding: 0;
     width: 100%;
     max-height: 180px;
     overflow: auto;
-    background: whitesmoke;
 }
 
-.v2 .safehouse-link-picker li {
+.v2 .link-picker li {
     margin: 0;
 }
 
-.v2 .safehouse-link-picker li button {
+.v2 .link-picker li button {
     width: 100%;
     text-align: left;
 }
 
-.v2 .safehouse-link-picker-empty {
-    padding: 8px;
-    color: #555;
+.v2 .link-picker-empty {
+    padding: 10px 15px;
+    color: black;
+}
+
+.v2 .page-shell .page-gutter .link-picker .bottom-buttons {
+    box-shadow: none;
+    border-radius: 0;
+}
+
+.v2 .page-shell .page-gutter .link-picker .bottom-buttons:hover {
+    color: black;
+    background: lightgray !important
 }

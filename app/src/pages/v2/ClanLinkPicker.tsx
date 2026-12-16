@@ -43,20 +43,20 @@ export default function ClanLinkPicker({ disabled, onPick, onCancel }: Props) {
 
     if (disabled) {
         return (
-            <div className="clan-link-picker">
-                <p className="clan-link-picker-empty">This character already has a clan.</p>
+            <div className="link-picker">
+                <p className="link-picker-empty">This character already has a clan.</p>
                 <button type="button" className="primary" onClick={onCancel}>Never mind</button>
             </div>
         )
     }
 
     return (
-        <div className="clan-link-picker">
+        <div className="link-picker">
             <input
                 autoFocus
                 className="character-value"
                 value={queryText}
-                placeholder="Select a clan"
+                placeholder="Clan Name"
                 onChange={event => setQueryText(event.target.value)}
                 onKeyDown={event => {
                     if (event.key === 'Escape') {
@@ -65,8 +65,8 @@ export default function ClanLinkPicker({ disabled, onPick, onCancel }: Props) {
                 }}
             />
             <ul>
-                {!loaded && <li className="clan-link-picker-empty">Loading…</li>}
-                {loaded && filtered.length === 0 && <li className="clan-link-picker-empty">No clans</li>}
+                {!loaded && <li className="link-picker-empty">Loading…</li>}
+                {loaded && filtered.length === 0 && <li className="link-picker-empty">No clans</li>}
                 {filtered.map(clan => {
                     const label = clan.name?.trim() ? clan.name : 'New Clan'
                     return (
