@@ -6,6 +6,22 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 
 ## Active
 
+### T-267: Defer Sigil viewport center until editor has size
+status: proposed
+source: rewrite-ledger/clan-sigil.md, 2026-12-16 (Design: frame still top-left; zero-size race / Excalidraw #7365)
+why: T-266 called `scrollToContent` in `excalidrawAPI` before `width`/`height` were set, so the guide frame stayed top-left (designer screenshot).
+scope: `app/src/pages/clan/ClanSigilModal.tsx` only. Owner: `clan-sigil.md`. Do not change `withGuideFrame` scene `x`/`y`. Do not change store, preview crop, or PDF. Do not use `fitToContent` / `fitToViewport`. Do not upgrade Excalidraw.
+steps:
+1. After the Excalidraw API is set, do **not** center immediately. Wait until `api.getAppState().width` and `height` are both `> 0` (retry with `requestAnimationFrame`; small attempt cap). Optionally `api.refresh()` once sized.
+2. Then find the guide frame, call `api.scrollToContent(frame)` with no fit/zoom options, read `scrollX`/`scrollY` from `getAppState()`, set the pan lock to those values, force zoom 1 if needed.
+3. While waiting or centering, ignore / defer `onScrollChange` pan-lock so scroll `(0, 0)` is not locked as final. Run once per modal open.
+4. Leave `clanSigilScene.ts` frame origin alone.
+done when: Grep of `ClanSigilModal.tsx` finds a size wait (`width`/`height` or equivalent) before `scrollToContent`, and finds no fit opts on that call. Grep of `clanSigilScene.ts` still has guide frame at scene `x: 0` / `y: 0` (no center rewrite). App tsc 0 or only missing `frontend-config`. In the browser, open Sigil empty and with drawings: dashed frame is visually centered in the modal board (not top-left); zoom 1; pan locked; sheet preview crop unchanged.
+depends on: none
+open questions: none
+deviations from design: none
+result:
+
 ### T-266: Center Sigil guide frame in the modal viewport
 status: done
 source: rewrite-ledger/clan-sigil.md, 2026-12-16 (Design: viewport center; designer: viewpoint → viewport)
@@ -19,7 +35,7 @@ done when: Grep of `ClanSigilModal.tsx` finds `scrollToContent` and does not add
 depends on: none
 open questions: none
 deviations from design: none
-result: On API ready, `scrollToContent(frame)` then pan-lock from `getAppState()`; zoom forced to 1 if needed. Frame scene origin unchanged.
+result: On API ready, `scrollToContent(frame)` then pan-lock from `getAppState()`; zoom forced to 1 if needed. Frame scene origin unchanged. Superseded in practice by T-267 (eager call ran before editor size).
 
 ### T-261: Clan Sigil schema, payload, assemble
 status: done
