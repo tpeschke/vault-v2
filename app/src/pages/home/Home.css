@@ -1,3 +1,11 @@
+.home-shell {
+    min-height: calc(100vh - 182px);
+}
+
+.home-shell .login-warning {
+    text-align: center;
+}
+
 .home-shell .card {
     margin-bottom: 15px;
 }
@@ -9,7 +17,8 @@
     display: flex;
 }
 
-.home-shell-heading h1, .home-shell-heading i {
+.home-shell-heading h1,
+.home-shell-heading i {
     color: white;
     font-size: 25px;
 }

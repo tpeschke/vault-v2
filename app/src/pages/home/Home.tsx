@@ -47,7 +47,7 @@ export default function Home({ setLoading, pathname }: Props) {
                     <V1CharacterDisplay usersCharacters={usersCharacters[0]} deleteCharacter={deleteCharacter.deleteV1Character} />
                 </>
             ) : (
-                <h1>You Need to Log In To View Your Characters</h1>
+                <h1 className="login-warning">You Need to Log In To View Your Characters</h1>
             )}
         </div>
     )
