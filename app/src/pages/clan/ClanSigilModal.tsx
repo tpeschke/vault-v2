@@ -39,6 +39,19 @@ function zoomOne() {
     return { value: 1 as NormalizedZoomValue }
 }
 
+/** Excalidraw `centerScrollOn` at zoom 1 with no canvas offsets (0.18.1 scene/scroll). */
+function scrollToCenterFrame(
+    frame: { x: number; y: number; width: number; height: number },
+    viewport: { width: number; height: number }
+) {
+    const centerX = frame.x + frame.width / 2
+    const centerY = frame.y + frame.height / 2
+    return {
+        scrollX: viewport.width / 2 - centerX,
+        scrollY: viewport.height / 2 - centerY
+    }
+}
+
 export default function ClanSigilModal({ scene, frameSize, onCancel, onSave }: Props) {
     const loaded = useMemo(() => {
         const parsed = readSigilScene(scene)
@@ -100,25 +113,25 @@ export default function ClanSigilModal({ scene, frameSize, onCancel, onSave }: P
             centeredRef.current = true
             return
         }
-        // Center the guide frame in the viewport; do not change zoom (no fit opts).
+        // Compute center scroll and updateScene — do not scrollToContent then read
+        // getAppState (React setState is async; that re-locks (0,0)).
         centeringRef.current = true
-        api.scrollToContent(frame)
         const state = api.getAppState()
-        const scrollX = state.scrollX
-        const scrollY = state.scrollY
+        const { scrollX, scrollY } = scrollToCenterFrame(frame, {
+            width: state.width,
+            height: state.height
+        })
+        api.updateScene({
+            appState: {
+                zoom: zoomOne(),
+                scrollX,
+                scrollY
+            },
+            captureUpdate: CaptureUpdateAction.NEVER
+        })
         lockRef.current = { scrollX, scrollY, captured: true }
         centeringRef.current = false
         centeredRef.current = true
-        if (Math.abs(state.zoom.value - 1) > ZOOM_EPSILON) {
-            api.updateScene({
-                appState: {
-                    zoom: zoomOne(),
-                    scrollX,
-                    scrollY
-                },
-                captureUpdate: CaptureUpdateAction.NEVER
-            })
-        }
     }, [])
 
     const waitThenCenter = useCallback((api: ExcalidrawImperativeAPI, attempt: number) => {
@@ -147,7 +160,7 @@ export default function ClanSigilModal({ scene, frameSize, onCancel, onSave }: P
         if (centeredRef.current) {
             return
         }
-        // Defer pan-lock until after layout-ready scrollToContent (do not lock (0,0)).
+        // Defer pan-lock until layout-ready computed center (do not lock (0,0)).
         centeringRef.current = true
         lockRef.current = { scrollX: 0, scrollY: 0, captured: false }
         if (sizeWaitRafRef.current != null) {
@@ -195,7 +208,7 @@ export default function ClanSigilModal({ scene, frameSize, onCancel, onSave }: P
 
     const onScrollChange = useCallback((scrollX: number, scrollY: number, zoom: { value: number }) => {
         const api = apiRef.current
-        // Ignore while waiting for size or applying scrollToContent so (0,0) is not locked final.
+        // Ignore while waiting for size or applying center scroll so (0,0) is not locked final.
         if (!api || centeringRef.current || !centeredRef.current) {
             return
         }

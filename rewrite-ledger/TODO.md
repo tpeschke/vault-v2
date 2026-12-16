@@ -6,6 +6,22 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 
 ## Active
 
+### T-268: Center Sigil frame via computed scroll + updateScene
+status: done
+source: rewrite-ledger/clan-sigil.md, 2026-12-16 (Design: still top-left after T-267; React setState race)
+why: `scrollToContent` uses async `setState`; locking from immediate `getAppState()` captures `(0, 0)` and `onScrollChange` snaps the real center back.
+scope: `app/src/pages/clan/ClanSigilModal.tsx` only. Owner: `clan-sigil.md`. Keep size wait from T-267. Do not change `withGuideFrame` scene `x`/`y`. Do not change store, preview crop, or PDF. Do not use `fitToContent` / `fitToViewport`. Do not upgrade Excalidraw.
+steps:
+1. Keep waiting until editor `width`/`height` > 0 (rAF; optional `refresh()`).
+2. Find the guide frame. Compute scroll with Excalidraw `centerScrollOn` at zoom 1 (no offsets): `scrollX = width/2 - (frame.x + frame.width/2)`, `scrollY = height/2 - (frame.y + frame.height/2)`.
+3. Apply with `api.updateScene({ appState: { scrollX, scrollY, zoom: 1 }, captureUpdate: NEVER })`. Set pan lock to those **computed** values. Do not use `scrollToContent` + immediate `getAppState` for the lock (may omit `scrollToContent` entirely).
+4. Keep ignoring `onScrollChange` until centered. Leave `clanSigilScene.ts` frame origin alone.
+done when: Grep of `ClanSigilModal.tsx` finds the computed center formula (or `width/2` + frame center) and `updateScene` applying `scrollX`/`scrollY`; does not pan-lock from post-`scrollToContent` `getAppState`. Grep of `clanSigilScene.ts` still has guide frame at `x: 0` / `y: 0`. App tsc 0 or only missing `frontend-config`. Browser: dashed frame visually centered in the modal board.
+depends on: none
+open questions: none
+deviations from design: none
+result: `scrollToCenterFrame` + `updateScene`; pan-lock uses computed scroll; no `scrollToContent`. Size wait retained.
+
 ### T-267: Defer Sigil viewport center until editor has size
 status: done
 source: rewrite-ledger/clan-sigil.md, 2026-12-16 (Design: frame still top-left; zero-size race / Excalidraw #7365)
@@ -20,7 +36,7 @@ done when: Grep of `ClanSigilModal.tsx` finds a size wait (`width`/`height` or e
 depends on: none
 open questions: none
 deviations from design: none
-result: `waitThenCenter` rAF-retries until `width`/`height` > 0 (cap 60), optional `refresh()`, then `scrollToContent` + pan-lock; `onScrollChange` ignored until centered. Frame scene origin unchanged.
+result: `waitThenCenter` rAF-retries until `width`/`height` > 0 (cap 60), optional `refresh()`, then `scrollToContent` + pan-lock; `onScrollChange` ignored until centered. Frame scene origin unchanged. Superseded in practice by T-268 (stale `getAppState` after async `setState`).
 
 ### T-266: Center Sigil guide frame in the modal viewport
 status: done
