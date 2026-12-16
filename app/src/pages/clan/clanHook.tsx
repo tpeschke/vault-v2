@@ -29,6 +29,7 @@ export interface ClanUpdates {
     setName: (pageID: number, value: string) => void
     setCapability: (pageID: number, value: string) => void
     blurCapability: (pageID: number, value: string) => void
+    setSigil: (pageID: number, value: string) => void
     commitGift: (pageID: number, index: number, next: ClanGiftRow) => void
     insertGift: (pageID: number, row: ClanGiftRow) => void
     blurGiftCell: (pageID: number, row: ClanGiftRow, field: 'gift' | 'because') => void
@@ -199,6 +200,10 @@ export default function clanHook(pathname: string, isEditing: boolean, blank: bo
 
     function setCapability(pageID: number, value: string) {
         write(current => mapPage1(current, pageID, page => ({ ...page, capability: value })))
+    }
+
+    function setSigil(pageID: number, value: string) {
+        write(current => mapPage1(current, pageID, page => ({ ...page, sigil: value })))
     }
 
     function blurCapability(pageID: number, value: string) {
@@ -483,6 +488,7 @@ export default function clanHook(pathname: string, isEditing: boolean, blank: bo
         setName,
         setCapability,
         blurCapability,
+        setSigil,
         commitGift,
         insertGift,
         blurGiftCell,

@@ -66,6 +66,7 @@ Do not park new meaning in `core`, `common`, `shared`, `types`, `utilities`, or 
 | Safehouse Stress Healing page, Item Treasury, page type 3 | `safehouse-stress-healing.md` |
 | Safehouse General Notes page / Excalidraw notes | `safehouse-notes.md` |
 | Clan | `clan.md` |
+| Clan Sigil / Sigil Excalidraw modal | `clan-sigil.md` |
 | Link clan to character | `character-clan-link.md` |
 | Download a character | `download-character.md` |
 | Edit character sheet | `edit-character.md` |

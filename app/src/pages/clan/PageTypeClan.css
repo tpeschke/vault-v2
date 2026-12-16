@@ -82,6 +82,55 @@
     aspect-ratio: 1;
     border: 1px solid #323232;
     background: #fff;
+    padding: 0;
+    margin: 0;
+    display: block;
+    position: relative;
+    overflow: hidden;
+    font: inherit;
+    color: inherit;
+}
+
+.clan-sigil-box .clan-sigil-preview {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    pointer-events: none;
+}
+
+button.clan-sigil-box {
+    cursor: pointer;
+}
+
+.v2 .view-edit button.clan-sigil-box {
+    background: rgba(173, 216, 230);
+}
+
+.v2 .view-edit button.clan-sigil-box:hover {
+    background: rgb(145, 181, 194);
+}
+
+.v2 .view-edit button.clan-sigil-box::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(173, 216, 230, 0.35);
+    pointer-events: none;
+}
+
+.v2 .view-edit button.clan-sigil-box:hover::after {
+    background: rgba(145, 181, 194, 0.35);
+}
+
+.v2 .page-shell.blank .clan-sigil-box,
+.v2 .page-shell.blank button.clan-sigil-box {
+    background: #fff;
+    cursor: default;
+}
+
+.v2 .page-shell.blank button.clan-sigil-box::after {
+    display: none;
 }
 
 .clan-sigil>h1 {

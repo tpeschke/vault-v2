@@ -242,6 +242,46 @@ async function pinNotesScenes(livePage: HTMLElement, container: HTMLElement) {
     }
 }
 
+async function bakeSigilPreviews(livePage: HTMLElement, container: HTMLElement) {
+    const liveBoxes = [...livePage.querySelectorAll('.clan-sigil-box')]
+    const cloneBoxes = [...container.querySelectorAll('.clan-sigil-box')]
+    if (liveBoxes.length !== cloneBoxes.length) {
+        removeClones()
+        throw new Error('Download Sigil count does not match the sheet.')
+    }
+    for (let index = 0; index < liveBoxes.length; index += 1) {
+        const liveBox = liveBoxes[index]
+        const cloneBox = cloneBoxes[index]
+        if (!(liveBox instanceof HTMLElement) || !(cloneBox instanceof HTMLElement)) {
+            continue
+        }
+        const liveImg = liveBox.querySelector('.clan-sigil-preview')
+        if (!(liveImg instanceof HTMLImageElement) || !liveImg.src) {
+            cloneBox.replaceChildren()
+            continue
+        }
+        await liveImg.decode().catch(() => undefined)
+        const canvas = document.createElement('canvas')
+        canvas.width = Math.max(1, Math.round(liveImg.naturalWidth || liveBox.clientWidth))
+        canvas.height = Math.max(1, Math.round(liveImg.naturalHeight || liveBox.clientHeight))
+        const context = canvas.getContext('2d')
+        if (!context) {
+            continue
+        }
+        context.drawImage(liveImg, 0, 0, canvas.width, canvas.height)
+        const baked = document.createElement('img')
+        baked.className = 'clan-sigil-preview'
+        baked.alt = ''
+        baked.src = canvas.toDataURL('image/png')
+        baked.style.display = 'block'
+        baked.style.width = '100%'
+        baked.style.height = '100%'
+        baked.style.objectFit = 'fill'
+        cloneBox.replaceChildren(baked)
+        await baked.decode().catch(() => undefined)
+    }
+}
+
 async function copyFields(livePage: HTMLElement, container: HTMLElement) {
     const liveFields = [...livePage.querySelectorAll('input, textarea')]
     const cloneFields = [...container.querySelectorAll('input, textarea')]
@@ -259,6 +299,7 @@ async function copyFields(livePage: HTMLElement, container: HTMLElement) {
     await pinNotesScenes(livePage, container)
     paintStripes(livePage, container)
     await bakeFrameLabels(livePage, container)
+    await bakeSigilPreviews(livePage, container)
 }
 
 async function renderPage(html2pdf: () => Html2PdfWorker, page: HTMLElement): Promise<ArrayBuffer> {

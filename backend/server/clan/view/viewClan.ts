@@ -23,7 +23,7 @@ function storedName(value: unknown): string {
 
 async function assemblePage1(pageID: number): Promise<ClanPage1> {
     const headerRows = await query(
-        `select name, capability, treasury from clanPage1 where pageID = $1`,
+        `select name, capability, treasury, sigil from clanPage1 where pageID = $1`,
         pageID
     )
     const header = headerRows[0]
@@ -48,6 +48,7 @@ async function assemblePage1(pageID: number): Promise<ClanPage1> {
         name: typeof header.name === 'string' ? header.name : CLAN_DEFAULT_NAME,
         capability: typeof header.capability === 'string' ? header.capability : '',
         treasury: typeof header.treasury === 'string' ? header.treasury : '',
+        sigil: typeof header.sigil === 'string' ? header.sigil : '',
         gifts: giftRows.map((row: { id: number | string, gift?: unknown, because?: unknown }) => ({
             id: Number(row.id),
             gift: typeof row.gift === 'string' ? row.gift : '',

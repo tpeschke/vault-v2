@@ -3,7 +3,7 @@ status: accepted   date: 2026-12-16
 
 Decision: A clan is its own record, with the same sheet abilities as a safehouse (list, create, view, blank, edit, download, gutter add/reorder/delete, quick-edit wash, delete) and its own page catalog. Page type 1 is the Clan sheet from the official Clan Sheet blank. Page type 2 is General Notes (Excalidraw, same board as character/safehouse notes). Browser view is `/c/:clanID`. Blank is `/c/blank`. HTTP is under `/api/c`. The user’s clans are listed in a **Your Clans** card on the home catalog. Character sheets may link to clans (`character-clan-link.md`). Glyph: `fa-solid fa-flag-swallowtail`.
 
-Why: Designer Design 2026-12-16 (Clans) and answers 1–14: Safehouse-parallel abilities; first page matches the uploaded blank; create inserts type 1 + General Notes; blank is type 1 only; Sigil deferred; Gifts / Other Kith / Other Kin are line lists; Treasury is one textarea; play-time on blur; `/api/c` and `/c`; catalog title Your Clans; gutter **+ Clan**; icon kit-ready.
+Why: Designer Design 2026-12-16 (Clans) and answers 1–14: Safehouse-parallel abilities; first page matches the uploaded blank; create inserts type 1 + General Notes; blank is type 1 only; Sigil layout chrome (media later in `clan-sigil.md`); Gifts / Other Kith / Other Kin are line lists; Treasury is one textarea; play-time on blur; `/api/c` and `/c`; catalog title Your Clans; gutter **+ Clan**; icon kit-ready.
 
 Constraints it imposes:
 
@@ -18,7 +18,7 @@ Record:
 - `clanPage1` also holds `treasury text` default `''` (or a one-row child; prefer column on `clanPage1`). Character cap **1350** (`textarea-limits.md` key `clanTreasury`). Visual zebra bands **17** (`CLAN_TREASURY_BANDS`), pitch 17.38px.
 - `clanPage2`: unique `pageID`; `scene text` default `''` (General Notes).
 - Page type id 1 is the Clan sheet. Page type id 2 is General Notes. Neither is a character `pageTypeID`.
-- **Sigil** is chrome only in this decision: empty box + **SIGIL** bar. No store, no input, no upload, no board. A later topic implements Sigil. Box is a **square** (`aspect-ratio: 1`), border-box, flush with the **SIGIL** bar width (no overhang).
+- **Sigil** layout chrome: empty box + **SIGIL** bar. Box is a **square** (`aspect-ratio: 1`), border-box, flush with the **SIGIL** bar width (no overhang). Media (Excalidraw modal, store, Edit teal): `clan-sigil.md`. (Revised 2026-12-16: was chrome-only with store deferred.)
 
 Abilities (parallel to Safehouse; v2 character is the sheet-ability template, not v1):
 - **List.** Home catalog: a **Your Clans** card below **Your Safehouses**, same card pattern (`V2CharacterDisplay` sibling card). Heading: `fa-solid fa-flag-swallowtail` then **Your Clans**. Rows, then its own add/limit footer. Not a character row. Not inside the Safehouses card.
@@ -37,7 +37,7 @@ Page type 1:
 - Reuse `Sidebar`, `EditingContext`, and `BlankContext` from the v2 view. Do not fork them. Do not move them to `shared/`. Do not render `V2View`.
 - **Header.** **Clan Name** and **Capability** on **one band** (same row; underlined values). Flex ~**2:1** Name:Capability (blank underline lengths ~1.8:1). Labels: oldClaude; Clan Name **18px**; Capability **10px**. Values: Kalam `character-value` / underline, same island as other sheets. Clan Name is Save-only (`p` in view, input in edit, no field POST). Capability is play-time: view and edit both show the input; blur persists when `pageID > 0`, owner, and not editing. Do not stack the two fields. One row pitch (**17.38px**) under the band before GIFTS (left column is a flex stack with Gifts; Sigil height must not inflate that gap).
 - **Columns.** Page grid: left `minmax(0,1fr)`, right column ≈ **229px** (blank sigil/kith/kin width). Gifts / …Because row and header share **~59% / ~41%** tracks (blank divider). No outer gray border on gift/kith/kin lists or treasury (blank-open look). Keep the gifts/…Because column divider.
-- **Sigil.** Empty **square** box top-right (`aspect-ratio: 1`, `box-sizing: border-box`); **SIGIL** centered `h1` flush under the box, same width (no right overhang). Chrome only. No control. Gap below bar before Other Kith stays **17.38px** (Sigil + Other Kith are one right-column stack so Gifts height does not open that gap). Do not flush Sigil onto Other Kith.
+- **Sigil.** Empty **square** box top-right (`aspect-ratio: 1`, `box-sizing: border-box`); **SIGIL** centered `h1` flush under the box, same width (no right overhang). Gap below bar before Other Kith stays **17.38px** (Sigil + Other Kith are one right-column stack so Gifts height does not open that gap). Do not flush Sigil onto Other Kith. Edit click / modal / `sigil` store: `clan-sigil.md`.
 - **Section bars.** Real `<h1>` (HamletOrNot + `.v2 h1`). **GIFTS** / **…BECAUSE**: dual-`h1` on the same ~59/41 tracks as the gift rows. **OTHER KITH**, **TREASURY**, **OTHER KIN**: single `h1`.
 - **Gifts.** Line-to-line list: real rows, leftover pads to cap **35**, one insert row while `length < 35`, insert on blur when gift or because is non-empty, `makeTempID`, clear removes when both empty. Row `{ id, key?, gift, because }`. Strings cap 500. Columns ~59/41. Even data rows `#f3f3f3`; first data row white. Input island: Relationships/Functions (`2px 1px`, `background-clip: content-box`).
 - **Other Kith.** Under Sigil (after 17.38px gap); section `h1` **OTHER KITH**. Cap **22**; row `{ id, key?, name }`; name cap 500; same insert/clear and island.
@@ -70,7 +70,7 @@ L1 keys, added in the same change as the files they name: list clans, create cla
 Rejected:
 - A character page-type body, a `V2View` branch for clan pages, or storing clan fields on the character.
 - A shared page-type framework.
-- Implementing Sigil (upload, board, or text) in this decision.
+- Implementing Sigil media in the original clan ship — **revised**: `clan-sigil.md`.
 - Gifts / Kith / Kin as textareas; Treasury as a line list.
 - Putting clans in the character or safehouse slot counts or cache maps.
 - A character foreign key on `clans` itself (FK lives on `v2Page6ClanLink`).
@@ -115,5 +115,8 @@ Revised 2026-12-16 (designer: −2 Gifts, −2 Kith again):
 Revised 2026-12-16 (designer: +2 Kith):
 - Kith cap **20** — **revised** to **22**.
 
-Touches: `app/src/pages/clan/`; `app/src/pages/v2/components/sidebar/Sidebar.css`; `app/src/pages/home/`; `app/src/routes/AllRoutes.tsx`; `app/src/components/header/`; `app/src/hooks/UsersClansHook.tsx`; unindexed redux cache slice; `backend/common/interfaces/clan/`; `backend/common/textareaLimits.ts`; `backend/server/clan/`; unindexed `vault.ts` / `ensureSchema.ts`; `00-START-HERE.yaml`; `rewrite-ledger/feature-inventory.md`; `fsd-colocation.md`; `header-blank-sheets.md`; `schema-on-boot.md`
-TODOs: T-234–T-244, T-248; character link: T-245–T-247, T-249–T-255 (`character-clan-link.md`); sheet chrome: T-256–T-258; blank geometry/caps: T-259–T-260
+Revised 2026-12-16 (Clan Sigil Excalidraw; designer answers 1–11):
+- “Sigil chrome only / later topic” — **revised**: media in `clan-sigil.md`. Square box + **SIGIL** bar — **retained**.
+
+Touches: `app/src/pages/clan/`; `app/src/pages/v2/components/sidebar/Sidebar.css`; `app/src/pages/home/`; `app/src/routes/AllRoutes.tsx`; `app/src/components/header/`; `app/src/hooks/UsersClansHook.tsx`; unindexed redux cache slice; `backend/common/interfaces/clan/`; `backend/common/textareaLimits.ts`; `backend/server/clan/`; unindexed `vault.ts` / `ensureSchema.ts`; `00-START-HERE.yaml`; `rewrite-ledger/feature-inventory.md`; `fsd-colocation.md`; `header-blank-sheets.md`; `schema-on-boot.md`; `clan-sigil.md`
+TODOs: T-234–T-244, T-248; character link: T-245–T-247, T-249–T-255 (`character-clan-link.md`); sheet chrome: T-256–T-258; blank geometry/caps: T-259–T-260; Sigil media: T-261–T-265 (`clan-sigil.md`)

@@ -1,0 +1,80 @@
+.clan-sigil-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(0, 0, 0, 0.45);
+}
+
+.clan-sigil-modal {
+    display: flex;
+    flex-direction: column;
+    width: min(90vw, 900px);
+    height: min(80vh, 700px);
+    max-height: calc(100vh - 32px);
+    background: #fff;
+    border: 1px solid #323232;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+}
+
+.clan-sigil-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 12px;
+    border-bottom: 1px solid #bdbdbd;
+    flex-shrink: 0;
+}
+
+.clan-sigil-modal-header strong {
+    font-family: 'oldClaude', serif;
+    font-size: 16px;
+}
+
+.clan-sigil-modal-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.clan-sigil-modal-actions button {
+    min-width: 4.5em;
+    padding: 4px 10px;
+    cursor: pointer;
+}
+
+.clan-sigil-modal-board {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+}
+
+.clan-sigil-modal-board .notes-editor,
+.clan-sigil-modal-board .excalidraw {
+    height: 100%;
+    width: 100%;
+}
+
+.clan-sigil-modal-board .zoom-actions,
+.clan-sigil-modal-board .main-menu-trigger,
+.clan-sigil-modal-board .default-sidebar-trigger {
+    display: none !important;
+}
+
+.clan-sigil-modal-board .App-toolbar,
+.clan-sigil-modal-board .undo-redo-buttons,
+.clan-sigil-modal-board .help-icon {
+    display: none !important;
+}
+
+.clan-sigil-modal-board.notes-editable:hover .App-toolbar,
+.clan-sigil-modal-board.notes-editable:hover .undo-redo-buttons {
+    display: block !important;
+}
+
+.clan-sigil-modal-board.notes-editable:hover .help-icon {
+    display: flex !important;
+}
