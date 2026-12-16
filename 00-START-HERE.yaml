@@ -276,6 +276,7 @@ routing:
       - app/src/hooks/UsersClansHook.tsx
       - backend/common/interfaces/clan/
       - backend/server/vault.ts
+      - /api/c
   create clan:
     primary: backend/server/clan/add/
     adjacent:

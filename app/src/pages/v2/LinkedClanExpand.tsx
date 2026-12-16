@@ -28,7 +28,7 @@ export default function LinkedClanExpand({ clanID }: Props) {
                         ) : page.type === 2 ? (
                             <PageType4
                                 key={`${page.key ?? page.pageID}:${notesEpoch}`}
-                                pageInfo={page}
+                                pageInfo={{ type: 4, pageID: page.pageID, key: page.key, scene: page.scene }}
                                 updates={pageType4Updates}
                                 notesEpoch={notesEpoch}
                                 ownsThisCharacter={clan.ownsThisClan}

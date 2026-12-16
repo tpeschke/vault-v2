@@ -52,7 +52,7 @@ export default function PageTypeClan({ page, updates }: Props) {
             </div>
             <div className="clan-sigil" aria-hidden="true">
                 <div className="clan-sigil-box" />
-                <div className="clan-sigil-bar">Sigil</div>
+                <div className="clan-sigil-bar">SIGIL</div>
             </div>
             <ClanGiftList
                 rows={page.gifts}
@@ -61,7 +61,7 @@ export default function PageTypeClan({ page, updates }: Props) {
                 onBlurCell={(row, field) => updates.blurGiftCell(page.pageID, row, field)}
             />
             <ClanNameList
-                title="Other Kith"
+                title="OTHER KITH"
                 cap={CLAN_KITH_CAP}
                 rows={page.kith}
                 onCommit={(index, next) => updates.commitKith(page.pageID, index, next)}
@@ -70,7 +70,7 @@ export default function PageTypeClan({ page, updates }: Props) {
             />
             <div className="clan-bottom">
                 <div className="clan-treasury">
-                    <div className="clan-section-bar"><span>Treasury</span></div>
+                    <div className="clan-section-bar"><span>TREASURY</span></div>
                     <textarea
                         className="character-value"
                         readOnly={isBlank}
@@ -84,7 +84,7 @@ export default function PageTypeClan({ page, updates }: Props) {
                     />
                 </div>
                 <ClanNameList
-                    title="Other Kin"
+                    title="OTHER KIN"
                     cap={CLAN_KIN_CAP}
                     rows={page.kin}
                     onCommit={(index, next) => updates.commitKin(page.pageID, index, next)}

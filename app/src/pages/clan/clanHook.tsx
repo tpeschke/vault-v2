@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { useEffect, useRef, useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'react-toastify'
 import {
@@ -21,6 +22,7 @@ import {
 import { NOTES_STROKE_NO_RESPONSE } from '@vault/common/interfaces/v2/page4/notesScene'
 import { textareaCaps, textareaCharCount } from '@vault/common/textareaLimits'
 import { clanApiURL } from '../../frontend-config'
+import { cacheClan, ClanCacheMap } from '../../redux/slices/characterCacheSlice'
 import makeTempID from '../../utilities/makeTempId'
 
 export interface ClanUpdates {
@@ -86,6 +88,8 @@ function failureMessage(error: unknown) {
 export default function clanHook(pathname: string, isEditing: boolean, blank: boolean, options?: { embedded?: boolean }) {
     const embedded = !!options?.embedded
     const navigate = useNavigate()
+    const dispatch = useDispatch()
+    const cache: ClanCacheMap = useSelector((state: { charactersCache: { characterCache: { clan: ClanCacheMap } } }) => state.charactersCache.characterCache.clan)
     const [clan, setClan] = useState<Clan | null>(null)
     const [snapshot, setSnapshot] = useState<Clan | null>(null)
     const [inFlight, setInFlight] = useState(0)
@@ -130,9 +134,17 @@ export default function clanHook(pathname: string, isEditing: boolean, blank: bo
                 navigate('/')
             }
         }
-        axios.get(clanApiURL + '/' + clanID)
-            .then(({ data }) => apply(data))
-            .catch(onFail)
+        const cached = cache[clanID]
+        if (cached) {
+            cached.clanInfo.then(data => apply(data as Clan & { message?: string })).catch(onFail)
+            return
+        }
+        const request = axios.get(clanApiURL + '/' + clanID).then(({ data }) => {
+            apply(data)
+            return data as Clan
+        })
+        request.catch(onFail)
+        dispatch(cacheClan({ id: clanID, clanInfo: request }))
     }, [pathname, blank, embedded, navigate])
 
     function remember(next: Clan) {

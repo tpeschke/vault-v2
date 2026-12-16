@@ -32,7 +32,7 @@ export default function ClanNameList({ title, cap, rows, onCommit, onInsert, onB
     }
 
     return (
-        <div className={title === 'Other Kith' ? 'clan-kith' : 'clan-kin'}>
+        <div className={title === 'OTHER KITH' || title === 'Other Kith' ? 'clan-kith' : 'clan-kin'}>
             <div className="clan-section-bar">
                 <span>{title}</span>
             </div>
