@@ -52,23 +52,25 @@ export default function PageTypeClan({ page, updates }: Props) {
                     </label>
                 </div>
             </div>
-            <div className="clan-sigil" aria-hidden="true">
-                <div className="clan-sigil-box" />
-                <h1>SIGIL</h1>
+            <div className="clan-right">
+                <div className="clan-sigil" aria-hidden="true">
+                    <div className="clan-sigil-box" />
+                    <h1>SIGIL</h1>
+                </div>
+                <ClanNameList
+                    title="OTHER KITH"
+                    cap={CLAN_KITH_CAP}
+                    rows={page.kith}
+                    onCommit={(index, next) => updates.commitKith(page.pageID, index, next)}
+                    onInsert={row => updates.insertKith(page.pageID, row)}
+                    onBlurCell={row => updates.blurKith(page.pageID, row)}
+                />
             </div>
             <ClanGiftList
                 rows={page.gifts}
                 onCommit={(index, next) => updates.commitGift(page.pageID, index, next)}
                 onInsert={row => updates.insertGift(page.pageID, row)}
                 onBlurCell={(row, field) => updates.blurGiftCell(page.pageID, row, field)}
-            />
-            <ClanNameList
-                title="OTHER KITH"
-                cap={CLAN_KITH_CAP}
-                rows={page.kith}
-                onCommit={(index, next) => updates.commitKith(page.pageID, index, next)}
-                onInsert={row => updates.insertKith(page.pageID, row)}
-                onBlurCell={row => updates.blurKith(page.pageID, row)}
             />
             <div className="clan-bottom">
                 <div className="clan-treasury">
