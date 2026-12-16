@@ -7,7 +7,7 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 ## Active
 
 ### T-267: Defer Sigil viewport center until editor has size
-status: proposed
+status: done
 source: rewrite-ledger/clan-sigil.md, 2026-12-16 (Design: frame still top-left; zero-size race / Excalidraw #7365)
 why: T-266 called `scrollToContent` in `excalidrawAPI` before `width`/`height` were set, so the guide frame stayed top-left (designer screenshot).
 scope: `app/src/pages/clan/ClanSigilModal.tsx` only. Owner: `clan-sigil.md`. Do not change `withGuideFrame` scene `x`/`y`. Do not change store, preview crop, or PDF. Do not use `fitToContent` / `fitToViewport`. Do not upgrade Excalidraw.
@@ -20,7 +20,7 @@ done when: Grep of `ClanSigilModal.tsx` finds a size wait (`width`/`height` or e
 depends on: none
 open questions: none
 deviations from design: none
-result:
+result: `waitThenCenter` rAF-retries until `width`/`height` > 0 (cap 60), optional `refresh()`, then `scrollToContent` + pan-lock; `onScrollChange` ignored until centered. Frame scene origin unchanged.
 
 ### T-266: Center Sigil guide frame in the modal viewport
 status: done

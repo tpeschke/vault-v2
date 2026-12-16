@@ -32,6 +32,8 @@ const SIGIL_UI_OPTIONS = {
 
 const ZOOM_EPSILON = 0.0001
 const SCROLL_EPSILON = 0.5
+/** ~1s at 60fps; Excalidraw can report width/height 0 until layout settles (#7365). */
+const SIZE_WAIT_ATTEMPTS = 60
 
 function zoomOne() {
     return { value: 1 as NormalizedZoomValue }
@@ -58,12 +60,13 @@ export default function ClanSigilModal({ scene, frameSize, onCancel, onSave }: P
 
     const boardRef = useRef<HTMLDivElement | null>(null)
     const apiRef = useRef<ExcalidrawImperativeAPI | null>(null)
-    const lockRef = useRef({ scrollX: 0, scrollY: 0, captured: true })
+    const lockRef = useRef({ scrollX: 0, scrollY: 0, captured: false })
     const frameSizeRef = useRef(frameSize)
     frameSizeRef.current = frameSize
     const enforcingRef = useRef(false)
     const centeredRef = useRef(false)
     const centeringRef = useRef(false)
+    const sizeWaitRafRef = useRef<number | null>(null)
 
     useEffect(() => {
         const board = boardRef.current
@@ -80,14 +83,20 @@ export default function ClanSigilModal({ scene, frameSize, onCancel, onSave }: P
         return () => board.removeEventListener('wheel', onWheel, true)
     }, [])
 
-    const onApi = useCallback((api: ExcalidrawImperativeAPI) => {
-        apiRef.current = api
-        if (centeredRef.current) {
-            return
+    useEffect(() => {
+        return () => {
+            if (sizeWaitRafRef.current != null) {
+                cancelAnimationFrame(sizeWaitRafRef.current)
+                sizeWaitRafRef.current = null
+            }
         }
+    }, [])
+
+    const applyCenteredLock = useCallback((api: ExcalidrawImperativeAPI) => {
         const frame = findSigilFrame(api.getSceneElements())
         if (!frame) {
             lockRef.current = { scrollX: 0, scrollY: 0, captured: true }
+            centeringRef.current = false
             centeredRef.current = true
             return
         }
@@ -111,6 +120,42 @@ export default function ClanSigilModal({ scene, frameSize, onCancel, onSave }: P
             })
         }
     }, [])
+
+    const waitThenCenter = useCallback((api: ExcalidrawImperativeAPI, attempt: number) => {
+        if (centeredRef.current) {
+            return
+        }
+        const { width, height } = api.getAppState()
+        if (width > 0 && height > 0) {
+            if (typeof api.refresh === 'function') {
+                api.refresh()
+            }
+            applyCenteredLock(api)
+            return
+        }
+        if (attempt >= SIZE_WAIT_ATTEMPTS) {
+            applyCenteredLock(api)
+            return
+        }
+        sizeWaitRafRef.current = requestAnimationFrame(() => {
+            waitThenCenter(api, attempt + 1)
+        })
+    }, [applyCenteredLock])
+
+    const onApi = useCallback((api: ExcalidrawImperativeAPI) => {
+        apiRef.current = api
+        if (centeredRef.current) {
+            return
+        }
+        // Defer pan-lock until after layout-ready scrollToContent (do not lock (0,0)).
+        centeringRef.current = true
+        lockRef.current = { scrollX: 0, scrollY: 0, captured: false }
+        if (sizeWaitRafRef.current != null) {
+            cancelAnimationFrame(sizeWaitRafRef.current)
+            sizeWaitRafRef.current = null
+        }
+        waitThenCenter(api, 0)
+    }, [waitThenCenter])
 
     const enforceGuide = useCallback((elements: readonly ExcalidrawElement[], files: BinaryFiles) => {
         const api = apiRef.current
@@ -150,24 +195,12 @@ export default function ClanSigilModal({ scene, frameSize, onCancel, onSave }: P
 
     const onScrollChange = useCallback((scrollX: number, scrollY: number, zoom: { value: number }) => {
         const api = apiRef.current
-        if (!api || centeringRef.current) {
+        // Ignore while waiting for size or applying scrollToContent so (0,0) is not locked final.
+        if (!api || centeringRef.current || !centeredRef.current) {
             return
         }
         const lock = lockRef.current
         if (!lock.captured) {
-            lock.scrollX = scrollX
-            lock.scrollY = scrollY
-            lock.captured = true
-            if (Math.abs(zoom.value - 1) > ZOOM_EPSILON) {
-                api.updateScene({
-                    appState: {
-                        zoom: zoomOne(),
-                        scrollX: lock.scrollX,
-                        scrollY: lock.scrollY
-                    },
-                    captureUpdate: CaptureUpdateAction.NEVER
-                })
-            }
             return
         }
         const zoomOff = Math.abs(zoom.value - 1) > ZOOM_EPSILON
