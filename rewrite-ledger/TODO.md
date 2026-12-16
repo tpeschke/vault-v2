@@ -6,6 +6,21 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 
 ## Active
 
+### T-266: Center Sigil guide frame in the modal viewport
+status: proposed
+source: rewrite-ledger/clan-sigil.md, 2026-12-16 (Design: viewport center; designer: viewpoint → viewport)
+why: The locked dashed frame sits at scene (0,0) with pan locked to scroll (0,0), so it appears top-left in the modal instead of centered.
+scope: `app/src/pages/clan/ClanSigilModal.tsx` only (pan lock / API ready). Owner: `clan-sigil.md`. Do not change `withGuideFrame` scene `x`/`y`. Do not change store, preview crop, or PDF. Do not upgrade Excalidraw.
+steps:
+1. When the Excalidraw API is ready, find the guide frame (`CLAN_SIGIL_FRAME_ID` / `findSigilFrame`), call `api.scrollToContent(frame)` with **no** `fitToContent` / `fitToViewport` (zoom stays 1).
+2. Read the resulting scroll from `api.getAppState()` (or equivalent on 0.18.1). Set the pan-lock ref to that `scrollX` / `scrollY` and mark it captured so `onScrollChange` keeps that lock.
+3. Do not relocate the frame element in scene space. Do not persist scroll.
+done when: Grep of `ClanSigilModal.tsx` finds `scrollToContent` and does not add fit/zoom options that change zoom away from 1. Grep of `clanSigilScene.ts` `buildGuideFrame` / `withGuideFrame` still places the frame without a “center” scene-coordinate rewrite. App tsc 0 or only missing `frontend-config`. In the browser, open the Sigil modal empty and with a saved drawing: the dashed frame is visually centered in the board; zoom stays 1; pan stays locked; sheet preview crop unchanged.
+depends on: none
+open questions: none
+deviations from design: none
+result:
+
 ### T-261: Clan Sigil schema, payload, assemble
 status: done
 source: rewrite-ledger/clan-sigil.md, 2026-12-16 (Design answers 1–3, 11)
