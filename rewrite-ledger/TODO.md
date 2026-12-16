@@ -7,7 +7,7 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 ## Active
 
 ### T-256: Clan header one band (Name + smaller Capability)
-status: proposed
+status: done
 source: rewrite-ledger/clan.md; Design 2026-12-16 sheet chrome (answers: Capability label 10px; flex ~2:1)
 why: Execute stacked Clan Name and Capability; blank and clan.md require one band with Capability much smaller.
 scope: `app/src/pages/clan/PageTypeClan.tsx`; `PageTypeClan.css` (`.clan-header`, `.clan-header-line`). Owner: `clan.md`. Do not change play-time vs Save-only behavior or field POSTs.
@@ -19,10 +19,10 @@ done when: Grep of `PageTypeClan.tsx` finds Clan Name and Capability in one head
 depends on: none
 open questions: none
 deviations from design: none
-result:
+result: `.clan-header-band` flex 2:1; Clan Name 13px / Capability 10px oldClaude; Save-only vs play-time unchanged.
 
 ### T-257: Clan section h1 bars and Sigil→Kith gap
-status: proposed
+status: done
 source: rewrite-ledger/clan.md; Design 2026-12-16 (answer: gap = one row pitch 17.38px)
 why: Custom bar divs drifted from `.v2 h1` size/justification; Sigil sat flush on Other Kith so both titles read as one black block.
 scope: `app/src/pages/clan/PageTypeClan.tsx`; `ClanGiftList.tsx`; `ClanNameList.tsx`; `PageTypeClan.css` (`.clan-sigil*`, `.clan-section-bar`, grid gaps). Owner: `clan.md`. Do not implement Sigil upload/store.
@@ -34,10 +34,10 @@ done when: Grep of clan page components finds `<h1>` for GIFTS, SIGIL, OTHER KIT
 depends on: none
 open questions: none
 deviations from design: none
-result:
+result: Section titles are `<h1>`; GIFTS/…BECAUSE dual heading; SIGIL centered; `.clan-kith { margin-top: 17.38px }`. Custom bar classes removed.
 
 ### T-258: Clan input island and Quick Edit / Edit washes
-status: proposed
+status: done
 source: rewrite-ledger/clan.md; Design 2026-12-16; `quick-view-inputs.md` / Relationships / Contacts zebra wash
 why: List inputs used transparent backgrounds and non-island padding, so Quick Edit teal failed; treasury zebra blocked wash.
 scope: `app/src/pages/clan/PageTypeClan.css` (and TS only if a class is required for wash). Owner: `clan.md`. Do not change persist attributes or caps.
@@ -49,7 +49,7 @@ done when: Grep of `PageTypeClan.css` finds no bare `background: transparent` on
 depends on: none
 open questions: none
 deviations from design: none
-result:
+result: List island `2px 1px`; no transparent kill on list inputs; Edit even-row mid-teal; treasury Contacts-style QE/Edit wash; blank keeps zebra on hover.
 
 ### T-234: Clan page-type-1 contract and interfaces
 status: done
