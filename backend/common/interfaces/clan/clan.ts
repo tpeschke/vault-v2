@@ -1,5 +1,5 @@
-export const CLAN_GIFT_CAP = 39
-export const CLAN_KITH_CAP = 24
+export const CLAN_GIFT_CAP = 37
+export const CLAN_KITH_CAP = 22
 export const CLAN_KIN_CAP = 17
 
 /** Visual zebra bands on the Clan Treasury textarea (pitch 17.38px). Character cap stays textareaCaps.clanTreasury. */

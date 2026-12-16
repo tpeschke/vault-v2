@@ -12,8 +12,8 @@ Record:
 - `clans`: `id`, `userID` not null.
 - `clanPages`: `id`, `clanID`, `index`, `pageTypeID`. Several rows per clan. `id` is the PK. Do not unique `clanID` alone.
 - `clanPage1`: unique `pageID`; `name varchar(250)` default `'New Clan'`; `capability varchar(250)` default `''`.
-- `clanPage1Gifts`: `pageID`, `gift varchar(500)`, `because varchar(500)`, `index`. Cap **39** data rows (not counting the insert draft).
-- `clanPage1Kith`: `pageID`, `name varchar(500)`, `index`. Cap **24**.
+- `clanPage1Gifts`: `pageID`, `gift varchar(500)`, `because varchar(500)`, `index`. Cap **37** data rows (not counting the insert draft).
+- `clanPage1Kith`: `pageID`, `name varchar(500)`, `index`. Cap **22**.
 - `clanPage1Kin`: `pageID`, `name varchar(500)`, `index`. Cap **17**.
 - `clanPage1` also holds `treasury text` default `''` (or a one-row child; prefer column on `clanPage1`). Character cap **1350** (`textarea-limits.md` key `clanTreasury`). Visual zebra bands **17** (`CLAN_TREASURY_BANDS`), pitch 17.38px.
 - `clanPage2`: unique `pageID`; `scene text` default `''` (General Notes).
@@ -39,8 +39,8 @@ Page type 1:
 - **Columns.** Page grid: left `minmax(0,1fr)`, right column ≈ **229px** (blank sigil/kith/kin width). Gifts / …Because row and header share **~59% / ~41%** tracks (blank divider). No outer gray border on gift/kith/kin lists or treasury (blank-open look). Keep the gifts/…Because column divider.
 - **Sigil.** Empty **square** box top-right (`aspect-ratio: 1`, `box-sizing: border-box`); **SIGIL** centered `h1` flush under the box, same width (no right overhang). Chrome only. No control. Gap below bar before Other Kith stays **17.38px** (Sigil + Other Kith are one right-column stack so Gifts height does not open that gap). Do not flush Sigil onto Other Kith.
 - **Section bars.** Real `<h1>` (HamletOrNot + `.v2 h1`). **GIFTS** / **…BECAUSE**: dual-`h1` on the same ~59/41 tracks as the gift rows. **OTHER KITH**, **TREASURY**, **OTHER KIN**: single `h1`.
-- **Gifts.** Line-to-line list: real rows, leftover pads to cap **39**, one insert row while `length < 39`, insert on blur when gift or because is non-empty, `makeTempID`, clear removes when both empty. Row `{ id, key?, gift, because }`. Strings cap 500. Columns ~59/41. Even data rows `#f3f3f3`; first data row white. Input island: Relationships/Functions (`2px 1px`, `background-clip: content-box`).
-- **Other Kith.** Under Sigil (after 17.38px gap); section `h1` **OTHER KITH**. Cap **24**; row `{ id, key?, name }`; name cap 500; same insert/clear and island.
+- **Gifts.** Line-to-line list: real rows, leftover pads to cap **37**, one insert row while `length < 37`, insert on blur when gift or because is non-empty, `makeTempID`, clear removes when both empty. Row `{ id, key?, gift, because }`. Strings cap 500. Columns ~59/41. Even data rows `#f3f3f3`; first data row white. Input island: Relationships/Functions (`2px 1px`, `background-clip: content-box`).
+- **Other Kith.** Under Sigil (after 17.38px gap); section `h1` **OTHER KITH**. Cap **22**; row `{ id, key?, name }`; name cap 500; same insert/clear and island.
 - **Above Treasury / Other Kin.** One row pitch (**17.38px**) only — `.clan-bottom { margin-top: 17.38px }`.
 - **Treasury.** Bottom-left; section `h1` **TREASURY**. One textarea. Zebra **17** bands at 17.38 pitch, first band white. Clip; no scroll; no grow. Character cap 1350. Play-time blur field-POST when not editing. QE/Edit: Contacts-style teal-over-zebra.
 - **Other Kin.** Bottom-right beside Treasury; section `h1` **OTHER KIN**. Cap **17**; same row shape and island as Kith.
@@ -105,6 +105,9 @@ Revised 2026-12-16 (designer: square Sigil):
 
 Revised 2026-12-16 (designer: −2 Kith rows):
 - Kith cap **26** — **revised** to **24**.
+
+Revised 2026-12-16 (designer: −2 Gifts, −2 Kith):
+- Gift cap **39** — **revised** to **37**. Kith **24** — **revised** to **22**.
 
 Touches: `app/src/pages/clan/`; `app/src/pages/v2/components/sidebar/Sidebar.css`; `app/src/pages/home/`; `app/src/routes/AllRoutes.tsx`; `app/src/components/header/`; `app/src/hooks/UsersClansHook.tsx`; unindexed redux cache slice; `backend/common/interfaces/clan/`; `backend/common/textareaLimits.ts`; `backend/server/clan/`; unindexed `vault.ts` / `ensureSchema.ts`; `00-START-HERE.yaml`; `rewrite-ledger/feature-inventory.md`; `fsd-colocation.md`; `header-blank-sheets.md`; `schema-on-boot.md`
 TODOs: T-234–T-244, T-248; character link: T-245–T-247, T-249–T-255 (`character-clan-link.md`); sheet chrome: T-256–T-258; blank geometry/caps: T-259–T-260
