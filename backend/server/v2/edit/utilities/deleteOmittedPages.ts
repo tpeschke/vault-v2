@@ -5,6 +5,7 @@ import deletePageType2 from "../../delete/utilities/deletePagesUtilities/pageTyp
 import deletePageType3 from "../../delete/utilities/deletePagesUtilities/pageType3/deletePageType3"
 import deletePageType4 from "../../delete/utilities/deletePagesUtilities/pageType4/deletePageType4"
 import deletePageType5 from "../../delete/utilities/deletePagesUtilities/pageType5/deletePageType5"
+import deletePageType6 from "../../delete/utilities/deletePagesUtilities/pageType6/deletePageType6"
 
 const listPagesSQL = `select id, pageTypeID from v2CharacterPages where characterID = $1`
 const deletePageRowSQL = `delete from v2CharacterPages where id = $1 and characterID = $2`
@@ -28,7 +29,7 @@ export async function omittedPageIDs(characterID: number, pages: PageV2[]): Prom
     const stored: StoredPage[] = await query(listPagesSQL, characterID)
     const kept = postedKeptIDs(pages)
     return stored
-        .filter(row => row.pagetypeid >= 1 && row.pagetypeid <= 5 && !kept.has(row.id))
+        .filter(row => row.pagetypeid >= 1 && row.pagetypeid <= 6 && !kept.has(row.id))
         .map(row => row.id)
 }
 
@@ -47,6 +48,8 @@ export async function deleteOmittedPages(characterID: number, omittedIDs: number
             await deletePageType4(id)
         } else if (pageTypeID === 5) {
             await deletePageType5(id)
+        } else if (pageTypeID === 6) {
+            await deletePageType6(id)
         } else {
             continue
         }

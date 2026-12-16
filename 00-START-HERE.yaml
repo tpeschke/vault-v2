@@ -107,6 +107,23 @@ routing:
       - backend/server/controllers/home/v2/getCharacters.ts
       - backend/server/safehouse/list/
       - backend/server/safehouse/delete/
+  link clan / add clan to character / + Clan:
+    primary: backend/server/v2/edit/
+    adjacent:
+      - app/src/pages/v2/
+      - app/src/pages/v2/ClanLinkPlaceholder.tsx
+      - app/src/pages/v2/ClanLinkPicker.tsx
+      - app/src/pages/v2/LinkedClanExpand.tsx
+      - app/src/pages/clan/
+      - app/src/pages/home/components/charactersRowDisplay/
+      - backend/common/interfaces/v2/
+      - backend/common/interfaces/v2/page6/
+      - backend/server/v2/view/
+      - backend/server/v2/edit/utilities/persistPageType6.ts
+      - backend/server/v2/backupTables/page6.sql
+      - backend/server/controllers/home/v2/getCharacters.ts
+      - backend/server/clan/list/
+      - backend/server/clan/delete/
   delete character / remove character:
     primary: backend/server/v2/delete/
     adjacent:
@@ -116,6 +133,7 @@ routing:
       - backend/server/v2/delete/utilities/deletePagesUtilities/pageType2/
       - backend/server/v2/delete/utilities/deletePagesUtilities/pageType3/
       - backend/server/v2/delete/utilities/deletePagesUtilities/pageType4/
+      - backend/server/v2/delete/utilities/deletePagesUtilities/pageType6/
   list v1 characters / ancient characters / list ancient:
     primary: backend/server/controllers/home/v1/getCharacters.ts
     adjacent:
@@ -248,6 +266,60 @@ routing:
       - app/src/pages/home/components/V2CharacterDisplay/
       - app/src/pages/home/components/safehouses/
       - backend/server/safehouse/delete/deleteSafehouse.ts
+  list clans:
+    primary: backend/server/clan/list/
+    adjacent:
+      - app/src/pages/home/Home.tsx
+      - app/src/pages/home/components/V2CharacterDisplay/
+      - app/src/pages/clan/
+      - app/src/hooks/UsersClansHook.tsx
+      - backend/common/interfaces/clan/
+      - backend/server/vault.ts
+  create clan:
+    primary: backend/server/clan/add/
+    adjacent:
+      - app/src/hooks/UsersClansHook.tsx
+      - app/src/pages/home/components/V2CharacterDisplay/
+      - backend/server/clan/add/addClan.ts
+  view clan sheet:
+    primary: backend/server/clan/view/
+    adjacent:
+      - app/src/pages/clan/
+      - app/src/pages/v2/pageTypes/pageType4/
+      - app/src/routes/AllRoutes.tsx
+      - backend/common/interfaces/clan/
+      - backend/common/interfaces/v2/page4/notesScene.ts
+  view blank clan:
+    primary: app/src/pages/clan/
+    adjacent:
+      - app/src/routes/AllRoutes.tsx
+      - app/src/components/header/Header.tsx
+      - backend/server/clan/view/
+  edit clan sheet:
+    primary: backend/server/clan/edit/
+    adjacent:
+      - app/src/pages/clan/
+      - app/src/pages/v2/pageTypes/pageType4/
+      - backend/common/interfaces/clan/
+      - backend/common/interfaces/v2/page4/notesScene.ts
+      - backend/server/clan/edit/saveClanNotesScene.ts
+  download clan as pdf:
+    primary: app/src/pages/clan/
+    adjacent:
+      - app/src/pages/v2/components/sidebar/Sidebar.tsx
+      - backend/server/clan/view/
+  add clan sheet page:
+    primary: backend/server/clan/edit/
+    adjacent:
+      - app/src/pages/clan/
+      - backend/common/interfaces/clan/
+  delete clan:
+    primary: backend/server/clan/delete/
+    adjacent:
+      - app/src/hooks/UsersClansHook.tsx
+      - app/src/pages/home/components/V2CharacterDisplay/
+      - backend/server/clan/delete/deleteClan.ts
+      - backend/server/v2/delete/utilities/deletePagesUtilities/pageType6/
 unindexed:
   # Remaining machinery and chrome. Not features.
   - replaceScripts/
