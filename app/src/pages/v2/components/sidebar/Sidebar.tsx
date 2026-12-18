@@ -67,19 +67,24 @@ export default function Sidebar({
                     )}
                     {!isBlank &&
                         <div className='sidebar-quick-nav'>
-                            {quickNavRows.map(row => (
-                                <button
-                                    key={row.key}
-                                    type='button'
-                                    disabled={isDownloading}
-                                    onClick={() => {
-                                        if (isDownloading) {
-                                            return
-                                        }
-                                        scrollToQuickNavTarget(row.targetId)
-                                    }}
-                                >{row.label}</button>
-                            ))}
+                            <h2>Quick Nav</h2>
+                            <ul>
+                                {quickNavRows.map(row => (
+                                    <li>
+                                        <button
+                                            key={row.key}
+                                            type='button'
+                                            disabled={isDownloading}
+                                            onClick={() => {
+                                                if (isDownloading) {
+                                                    return
+                                                }
+                                                scrollToQuickNavTarget(row.targetId)
+                                            }}
+                                        >{row.label}</button>
+                                    </li>
+                                ))}
+                            </ul>
                         </div>
                     }
                 </>
