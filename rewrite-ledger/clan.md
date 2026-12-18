@@ -47,12 +47,13 @@ Page type 1:
 - **Other Kin.** Bottom-right beside Treasury; section `h1` **OTHER KIN**. Cap **17**; same row shape and island as Kith.
 - **Quick Edit / Edit wash.** Play-time cells (Capability, gift/because, kith, kin, treasury) take the same teal as the rest of the app under `.view-quick-edit` and `.view-edit`. Do not leave `background: transparent` (or zebra-only backgrounds) without wash overrides. Clan Name on view stays a `p` (no wash). Blank keeps `.blank` no-wash.
 
-Play-time field attributes (shipped with controls): `clanCapability`; `clanGift` / `clanBecause` / `clanGiftInsert` / `clanGiftDelete`; `clanKithName` / `clanKithInsert` / `clanKithDelete`; `clanKinName` / `clanKinInsert` / `clanKinDelete`; `clanTreasury`; `clanNotesScene` (type 2). Refuse gift/because/kith/kin strings longer than 500. Refuse treasury over 1350.
+Play-time field attributes (shipped with controls): `clanCapability`; `clanGift` / `clanBecause` / `clanGiftInsert` / `clanGiftDelete`; `clanKithName` / `clanKithInsert` / `clanKithDelete`; `clanKinName` / `clanKinInsert` / `clanKinDelete`; `clanTreasury`; `clanNotesScene` (type 2); `clanNotesName` (type 2, view only). Refuse gift/because/kith/kin strings longer than 500. Refuse a notes name longer than 500. Refuse treasury over 1350.
 
 General Notes (page type 2):
 - Same Excalidraw board as character page type 4 / safehouse page type 4 (`page4-view.md`, `safehouse-notes.md`). Import `PageType4`; pass `ownsThisClan` as `ownsThisCharacter`. Do not copy the component into the clan slice.
-- Payload `{ type: 2, pageID, key?, scene }`. Missing child → `scene: ''`.
-- Create inserts type 2 at index 1. Blank has no type 2. Gutter **+ Notes** inserts type 2. Stroke field-POST attribute `clanNotesScene` on `/api/c/:id/field`, including during Edit. Mint when `pageID <= 0` (cap 15 stored sheets). Full Save writes scene. Download paints notes like safehouse. Cap / toast sentences from `notesScene.ts` with a clan missing-page line.
+- Payload `{ type: 2, pageID, key?, scene, name }`. Missing child → `scene: ''` and `name: ''`. Name rules: `page4-view.md` (notes name). `ClanView` and `LinkedClanExpand` pass `name` into the `PageType4` object they already build.
+- Store: `clanPage2` also has `name varchar(500)` default `''`. Existing rows get `''`; no other backfill.
+- Create inserts type 2 at index 1 with `name` `''`. Blank has no type 2. Gutter **+ Notes** inserts type 2 with `name` `''`. Stroke field-POST attribute `clanNotesScene` on `/api/c/:id/field`, including during Edit. Mint when `pageID <= 0` (cap 15 stored sheets); a stroke mint writes the live `name`. View blur field-POSTs `clanNotesName`; while editing the name stays local until full Save. Full Save writes scene and name. Download paints notes like safehouse, including the name band. Cap / toast sentences from `notesScene.ts` with a clan missing-page line. Name longer than 500 is refused with `Notes sheet name is too long`.
 
 HTTP, all under `/api/c`, mounted from `vault.ts`:
 - `GET /api/c` list for the session user
@@ -125,4 +126,8 @@ Revised 2026-12-16 (Capability quick-edit; designer answers: keep play-time cont
 - Clan field POST / Save leave the hover-preload cache on the first GET — **revised**: safehouse-shaped `cacheClan` write-through after successful field POST (all attributes) and successful full Save.
 
 Touches: `app/src/pages/clan/`; `app/src/pages/v2/components/sidebar/Sidebar.css`; `app/src/pages/home/`; `app/src/routes/AllRoutes.tsx`; `app/src/components/header/`; `app/src/hooks/UsersClansHook.tsx`; unindexed redux cache slice; `backend/common/interfaces/clan/`; `backend/common/textareaLimits.ts`; `backend/server/clan/`; unindexed `vault.ts` / `ensureSchema.ts`; `00-START-HERE.yaml`; `rewrite-ledger/feature-inventory.md`; `fsd-colocation.md`; `header-blank-sheets.md`; `schema-on-boot.md`; `clan-sigil.md`
-TODOs: T-234–T-244, T-248; character link: T-245–T-247, T-249–T-255 (`character-clan-link.md`); sheet chrome: T-256–T-258; blank geometry/caps: T-259–T-260; Sigil media: T-261–T-265 (`clan-sigil.md`); Capability quick-edit cache/skip: T-273, T-274
+Revised 2026-12-18 (notes sheet name; `page4-view.md`):
+- Clan page type 2 payload `scene` only — **revised**: also `name`.
+- Import `PageType4` — **retained**. Pass `name` on the object already built for that mount. The shared card draws the `#f3f3f3` fill and `5px` padding (`page4-view.md`).
+
+TODOs: T-234–T-244, T-248; character link: T-245–T-247, T-249–T-255 (`character-clan-link.md`); sheet chrome: T-256–T-258; blank geometry/caps: T-259–T-260; Sigil media: T-261–T-265 (`clan-sigil.md`); Capability quick-edit cache/skip: T-273, T-274; notes name: T-281, T-285, T-286, T-287

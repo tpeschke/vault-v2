@@ -49,6 +49,8 @@ export interface ClanUpdates {
     moveToBottom: (index: number) => void
     updateNotesScene: (pageID: number, scene: string) => void
     persistNotesScene: (pageID: number, scene: string, key?: string) => void
+    updateNotesName: (pageID: number, name: string, key?: string) => void
+    persistNotesName: (pageID: number, name: string, key?: string) => void
 }
 
 function firstType1(clan: Clan): ClanPage1 | undefined {
@@ -447,12 +449,44 @@ export default function clanHook(pathname: string, isEditing: boolean, blank: bo
         }))
     }
 
+    function sameNotesPage(page: ClanPage2, pageID: number, key?: string) {
+        return key ? page.key === key : page.pageID === pageID
+    }
+
+    function findNotesPage(source: Clan | null, pageID: number, key?: string): ClanPage2 | undefined {
+        return source?.pages.find((page): page is ClanPage2 => page.type === 2 && sameNotesPage(page, pageID, key))
+    }
+
+    function updateNotesName(pageID: number, name: string, key?: string) {
+        const current = clanRef.current
+        if (!current) {
+            return
+        }
+        const next = {
+            ...current,
+            pages: current.pages.map(page => page.type === 2 && sameNotesPage(page, pageID, key) ? { ...page, name } : page)
+        }
+        clanRef.current = next
+        setClan(next)
+    }
+
     function persistNotesScene(pageID: number, scene: string, key?: string) {
         const current = clanRef.current
         if (!current || blank || !current.ownsThisClan) {
             return
         }
-        const body = { pageID, attribute: 'clanNotesScene' as const, value: scene, key }
+        const index = current.pages.findIndex(page => page.type === 2 && (key ? page.key === key : page.pageID === pageID))
+        const notesPage = index >= 0 && current.pages[index]?.type === 2 ? current.pages[index] as ClanPage2 : undefined
+        const body: { pageID: number, attribute: 'clanNotesScene', value: string, key?: string, index?: number, name?: string } = {
+            pageID,
+            attribute: 'clanNotesScene',
+            value: scene,
+            key
+        }
+        if (pageID <= 0) {
+            body.index = index
+            body.name = notesPage?.name ?? ''
+        }
         setInFlight(count => count + 1)
         axios.post(clanApiURL + '/' + current.id + '/field', body)
             .then(({ data }) => {
@@ -461,16 +495,102 @@ export default function clanHook(pathname: string, isEditing: boolean, blank: bo
                     return
                 }
                 if (typeof data.pageID === 'number' && data.pageID > 0 && pageID <= 0) {
-                    write(live => ({
-                        ...live,
-                        pages: live.pages.map(page => page.type === 2 && page.pageID === pageID
-                            ? { ...page, pageID: data.pageID as number }
-                            : page)
-                    }))
+                    const minted = data.pageID as number
+                    const live = clanRef.current
+                    if (live) {
+                        const next = {
+                            ...live,
+                            pages: live.pages.map(page => page.type === 2 && (key ? page.key === key : page.pageID === pageID)
+                                ? { ...page, pageID: minted }
+                                : page)
+                        }
+                        clanRef.current = next
+                        setClan(next)
+                    }
+                    const snap = snapshotRef.current
+                    if (snap) {
+                        const patched = {
+                            ...snap,
+                            pages: snap.pages.map(page => page.type === 2 && (key ? page.key === key : page.pageID === pageID)
+                                ? { ...page, pageID: minted }
+                                : page)
+                        }
+                        snapshotRef.current = patched
+                        setSnapshot(patched)
+                    }
                 }
                 cacheLive()
             })
             .catch(() => toast.error(NOTES_STROKE_NO_RESPONSE))
+            .finally(() => setInFlight(count => count - 1))
+    }
+
+    function persistNotesName(pageID: number, name: string, key?: string) {
+        if (blank || isEditing) {
+            return
+        }
+        const current = clanRef.current
+        if (!current?.ownsThisClan) {
+            return
+        }
+        const notesPage = findNotesPage(current, pageID, key)
+        if (!notesPage) {
+            return
+        }
+        const snapshotPage = findNotesPage(snapshotRef.current, notesPage.pageID, key)
+        if ((snapshotPage?.name ?? '') === name) {
+            return
+        }
+        if (notesPage.pageID <= 0 && name === '') {
+            return
+        }
+        const index = current.pages.findIndex(page => page.type === 2 && sameNotesPage(page, notesPage.pageID, key))
+        if (index < 0) {
+            return
+        }
+        const body: { pageID: number, attribute: 'clanNotesName', value: string, index?: number, scene?: string } = {
+            pageID: notesPage.pageID,
+            attribute: 'clanNotesName',
+            value: name
+        }
+        if (notesPage.pageID <= 0) {
+            body.index = index
+            body.scene = notesPage.scene
+        }
+        setInFlight(count => count + 1)
+        axios.post(clanApiURL + '/' + current.id + '/field', body)
+            .then(({ data }) => {
+                if (!data?.success) {
+                    toast.error(typeof data?.message === 'string' ? data.message : 'Save failed')
+                    return
+                }
+                const minted = typeof data.pageID === 'number' && data.pageID > 0 ? data.pageID : undefined
+                const live = clanRef.current
+                if (minted && live) {
+                    const next = {
+                        ...live,
+                        pages: live.pages.map(page => page.type === 2 && sameNotesPage(page, notesPage.pageID, key)
+                            ? { ...page, pageID: minted, name }
+                            : page)
+                    }
+                    clanRef.current = next
+                    setClan(next)
+                }
+                const snap = snapshotRef.current
+                if (snap) {
+                    const nextPageID = minted ?? notesPage.pageID
+                    const patched = {
+                        ...snap,
+                        pages: snap.pages.map(page => page.type === 2 && sameNotesPage(page, notesPage.pageID, key)
+                            ? { ...page, pageID: nextPageID, name }
+                            : page)
+                    }
+                    snapshotRef.current = patched
+                    setSnapshot(patched)
+                }
+                cacheLive()
+            })
+            .catch(error => toast.error(failureMessage(error)))
             .finally(() => setInFlight(count => count - 1))
     }
 
@@ -549,7 +669,9 @@ export default function clanHook(pathname: string, isEditing: boolean, blank: bo
         moveToTop,
         moveToBottom,
         updateNotesScene,
-        persistNotesScene
+        persistNotesScene,
+        updateNotesName,
+        persistNotesName
     }
 
     return {

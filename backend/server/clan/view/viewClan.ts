@@ -66,7 +66,7 @@ async function assemblePage1(pageID: number): Promise<ClanPage1> {
 }
 
 async function assemblePage2(pageID: number): Promise<ClanPage2> {
-    const rows = await query(`select scene from clanPage2 where pageID = $1`, pageID)
+    const rows = await query(`select scene, name from clanPage2 where pageID = $1`, pageID)
     const row = rows[0]
     if (!row) {
         return emptyPage2(pageID)
@@ -74,7 +74,8 @@ async function assemblePage2(pageID: number): Promise<ClanPage2> {
     return {
         type: 2,
         pageID,
-        scene: typeof row.scene === 'string' ? row.scene : ''
+        scene: typeof row.scene === 'string' ? row.scene : '',
+        name: typeof row.name === 'string' ? row.name : ''
     }
 }
 

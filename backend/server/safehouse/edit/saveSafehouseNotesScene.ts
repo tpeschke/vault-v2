@@ -1,9 +1,12 @@
 import {
+    NOTES_NAME_MAX,
+    NOTES_NAME_TOO_LONG,
     NOTES_SCENE_MAX_BYTES,
     NOTES_STROKE_MINT_FAILED,
     NOTES_STROKE_MISSING_SAFEHOUSE,
     NOTES_STROKE_OVER_CAP,
-    NOTES_STROKE_UNREADABLE
+    NOTES_STROKE_UNREADABLE,
+    notesNameOrEmpty
 } from '@vault/common/interfaces/v2/page4/notesScene'
 import { SAFEHOUSE_SHEET_CAP_MESSAGE, SAFEHOUSE_SHEET_MAX } from '@vault/common/interfaces/safehouse/safehouse'
 import query from '../../db/database'
@@ -20,7 +23,15 @@ returning notes.pageID`
 const countSheetsSQL = `select id from safehousePages where safehouseID = $1`
 const shiftIndexSQL = `update safehousePages set index = index + 1 where safehouseID = $1 and index >= $2`
 const insertPageSQL = `insert into safehousePages (index, pageTypeID, safehouseID) values ($1, 4, $2) returning id`
-const insertNotesSQL = `insert into safehousePage4 (pageID, scene) values ($1, $2) returning pageID`
+const insertNotesSQL = `insert into safehousePage4 (pageID, scene, name) values ($1, $2, $3) returning pageID`
+const updateNameSQL = `update safehousePage4 as notes
+set name = $1
+from safehousePages as pages
+where notes.pageID = pages.id
+  and pages.id = $2
+  and pages.safehouseID = $3
+  and pages.pageTypeID = 4
+returning notes.pageID`
 const deletePageSQL = `delete from safehousePages where id = $1 and safehouseID = $2`
 
 export interface SafehouseNotesWrite {
@@ -58,28 +69,17 @@ function sceneRefusal(scene: string): string | null {
     return null
 }
 
-export default async function saveSafehouseNotesScene(
-    safehouseID: number,
-    pageID: number,
-    scene: string,
-    index: unknown
-): Promise<SafehouseNotesWrite | SafehouseNotesRefusal> {
-    const refused = sceneRefusal(scene)
-    if (refused) {
-        return { ok: false, message: refused }
+function nameRefusal(name: unknown): string | null {
+    if (name === undefined) {
+        return null
     }
-    if (!Number.isFinite(pageID)) {
-        return { ok: false, message: NOTES_STROKE_MISSING_SAFEHOUSE }
+    if (typeof name !== 'string' || name.length > NOTES_NAME_MAX) {
+        return NOTES_NAME_TOO_LONG
     }
+    return null
+}
 
-    if (pageID > 0) {
-        const updated = await query(updateSceneSQL, [scene, pageID, safehouseID])
-        if (!updated.length) {
-            return { ok: false, message: NOTES_STROKE_MISSING_SAFEHOUSE }
-        }
-        return { ok: true }
-    }
-
+async function mintNotesPage(safehouseID: number, scene: string, name: string, index: unknown): Promise<SafehouseNotesWrite | SafehouseNotesRefusal> {
     if (typeof index !== 'number' || !Number.isInteger(index) || index < 0) {
         return { ok: false, message: NOTES_STROKE_MINT_FAILED }
     }
@@ -95,12 +95,74 @@ export default async function saveSafehouseNotesScene(
     if (typeof id !== 'number' || id <= 0) {
         return { ok: false, message: NOTES_STROKE_MINT_FAILED }
     }
-    const notes = await query(insertNotesSQL, [id, scene])
+    const notes = await query(insertNotesSQL, [id, scene, name])
     if (!notes.length) {
         await query(deletePageSQL, [id, safehouseID])
         return { ok: false, message: NOTES_STROKE_MINT_FAILED }
     }
     return { ok: true, pageID: id }
+}
+
+export default async function saveSafehouseNotesScene(
+    safehouseID: number,
+    pageID: number,
+    scene: string,
+    index: unknown,
+    name?: unknown
+): Promise<SafehouseNotesWrite | SafehouseNotesRefusal> {
+    const refused = sceneRefusal(scene)
+    if (refused) {
+        return { ok: false, message: refused }
+    }
+    const nameRefused = nameRefusal(name)
+    if (nameRefused) {
+        return { ok: false, message: nameRefused }
+    }
+    if (!Number.isFinite(pageID)) {
+        return { ok: false, message: NOTES_STROKE_MISSING_SAFEHOUSE }
+    }
+
+    if (pageID > 0) {
+        const updated = await query(updateSceneSQL, [scene, pageID, safehouseID])
+        if (!updated.length) {
+            return { ok: false, message: NOTES_STROKE_MISSING_SAFEHOUSE }
+        }
+        return { ok: true }
+    }
+
+    return mintNotesPage(safehouseID, scene, notesNameOrEmpty(name), index)
+}
+
+export async function saveSafehouseNotesName(
+    safehouseID: number,
+    pageID: number,
+    name: string,
+    index: unknown,
+    scene: string
+): Promise<SafehouseNotesWrite | SafehouseNotesRefusal> {
+    if (name.length > NOTES_NAME_MAX) {
+        return { ok: false, message: NOTES_NAME_TOO_LONG }
+    }
+    if (!Number.isFinite(pageID)) {
+        return { ok: false, message: NOTES_STROKE_MISSING_SAFEHOUSE }
+    }
+
+    if (pageID > 0) {
+        const updated = await query(updateNameSQL, [name, pageID, safehouseID])
+        if (!updated.length) {
+            return { ok: false, message: NOTES_STROKE_MISSING_SAFEHOUSE }
+        }
+        return { ok: true }
+    }
+
+    if (name === '') {
+        return { ok: false, message: NOTES_STROKE_MINT_FAILED }
+    }
+    const refused = sceneRefusal(scene)
+    if (refused) {
+        return { ok: false, message: refused }
+    }
+    return mintNotesPage(safehouseID, scene, name, index)
 }
 
 export function safehouseNotesScenesWithinCap(pages: unknown[]): boolean {

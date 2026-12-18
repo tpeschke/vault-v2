@@ -273,6 +273,26 @@ export default function PageType4({ pageInfo, updates, notesEpoch, ownsThisChara
             data-notes-epoch={notesEpoch}
             ref={cardRef}
         >
+            <input
+                className="character-value notes-name"
+                maxLength={500}
+                placeholder=" "
+                aria-label="Notes sheet name"
+                value={pageInfo.name ?? ''}
+                readOnly={!ownsThisCharacter}
+                onChange={event => {
+                    if (!ownsThisCharacter) {
+                        return
+                    }
+                    updates.updateNotesName(pageInfo.pageID, event.target.value, pageInfo.key)
+                }}
+                onBlur={event => {
+                    if (!ownsThisCharacter) {
+                        return
+                    }
+                    updates.persistNotesName(pageInfo.pageID, event.target.value, pageInfo.key)
+                }}
+            />
             <div className="notes-editor">
                 <Suspense fallback={null}>
                     <LazyExcalidraw

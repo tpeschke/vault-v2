@@ -174,12 +174,13 @@ async function assemblePage3(pageID: number): Promise<SafehousePage3> {
 }
 
 async function assemblePage4(pageID: number): Promise<SafehousePage4> {
-    const rows = await query(`select scene from safehousePage4 where pageID = $1`, pageID)
+    const rows = await query(`select scene, name from safehousePage4 where pageID = $1`, pageID)
     const row = rows[0]
     return {
         type: 4,
         pageID,
-        scene: typeof row?.scene === 'string' ? row.scene : ''
+        scene: typeof row?.scene === 'string' ? row.scene : '',
+        name: typeof row?.name === 'string' ? row.name : ''
     }
 }
 

@@ -21,6 +21,7 @@ import query from '../../db/database'
 import { Response } from '../../interfaces/apiInterfaces'
 import { SafehouseRequest, viewSafehouse } from '../view/viewSafehouse'
 import { safehouseNotesScenesWithinCap } from './saveSafehouseNotesScene'
+import { NOTES_NAME_MAX, NOTES_NAME_TOO_LONG } from '@vault/common/interfaces/v2/page4/notesScene'
 
 interface EditRequest extends SafehouseRequest {
     body: {
@@ -71,7 +72,8 @@ interface PostedPage3 {
 
 interface PostedPage4 {
     pageID: number,
-    scene: string
+    scene: string,
+    name: string
 }
 
 interface PostedPage1 {
@@ -334,9 +336,13 @@ function readPage4(value: unknown): PostedPage4 | null {
     if (typeof page.scene !== 'string') {
         return null
     }
+    if (page.name !== undefined && typeof page.name !== 'string') {
+        return null
+    }
     return {
         pageID: page.pageID,
-        scene: page.scene
+        scene: page.scene,
+        name: typeof page.name === 'string' ? page.name : ''
     }
 }
 
@@ -730,8 +736,8 @@ async function updateExistingPage4(safehouseID: number, index: number, page: Pos
         return false
     }
     const rows = await query(
-        `update safehousePage4 set scene = $1 where pageID = $2 returning pageID`,
-        [page.scene, page.pageID]
+        `update safehousePage4 set scene = $1, name = $2 where pageID = $3 returning pageID`,
+        [page.scene, page.name, page.pageID]
     )
     return Number(rows[0]?.pageid) > 0
 }
@@ -746,8 +752,8 @@ async function insertPage4(safehouseID: number, index: number, page: PostedPage4
         return false
     }
     const rows = await query(
-        `insert into safehousePage4 (pageID, scene) values ($1, $2) returning pageID`,
-        [pageID, page.scene]
+        `insert into safehousePage4 (pageID, scene, name) values ($1, $2, $3) returning pageID`,
+        [pageID, page.scene, page.name]
     )
     return Number(rows[0]?.pageid) > 0
 }
@@ -787,6 +793,10 @@ export async function editSafehouse(request: EditRequest, response: Response) {
     }
     if (!safehouseNotesScenesWithinCap(pages)) {
         checkForContentTypeBeforeSending(response, { message: 'Notes sheet is limited to 100 MB' })
+        return
+    }
+    if (pages.some(page => !!page && typeof page === 'object' && (page as { type?: unknown }).type === 4 && typeof (page as { name?: unknown }).name === 'string' && ((page as { name: string }).name.length > NOTES_NAME_MAX))) {
+        checkForContentTypeBeforeSending(response, { message: NOTES_NAME_TOO_LONG })
         return
     }
 

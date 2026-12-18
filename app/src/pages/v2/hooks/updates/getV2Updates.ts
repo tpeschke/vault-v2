@@ -73,7 +73,7 @@ import {
     updateNotes,
     updateRelationship
 } from "./pageType3Updates"
-import { updateNotesScene } from "./pageType4Updates"
+import { updateNotesName, updateNotesScene } from "./pageType4Updates"
 
 export interface Page3PersistFns {
     persistPage3Contacts: (pageID: number, value: string) => void
@@ -110,7 +110,8 @@ export default function getV2Updates(
     persistViewField: (pageID: number, attribute: ViewPersistAttribute, value: number | string) => void,
     persistCurrentEmotions: (pageID: number, nextRows: Emotion[], blurred: { index: number, value: string } | { insert: true, value: string }) => void,
     page3Persist: Page3PersistFns,
-    persistNotesScene: (pageID: number, scene: string, key?: string) => void
+    persistNotesScene: (pageID: number, scene: string, key?: string) => void,
+    persistNotesName: (pageID: number, name: string, key?: string) => void
 ): { pageType1Updates: PageType1Updates, pageType2Updates: PageType2Updates, pageType3Updates: PageType3Updates, pageType4Updates: PageType4Updates, pageGutterUpdates: PageGutterUpdates } {
     function apply(next: CharacterVersion2) {
         setCharacter(next)
@@ -324,7 +325,12 @@ export default function getV2Updates(
             if (!character) { return }
             apply(updateNotesScene(character, pageID, scene))
         },
-        persistNotesScene
+        persistNotesScene,
+        updateNotesName: (pageID, name, key) => {
+            if (!character) { return }
+            apply(updateNotesName(character, pageID, name, key))
+        },
+        persistNotesName
     }
 
     const pageGutterUpdates: PageGutterUpdates = {

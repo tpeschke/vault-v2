@@ -69,6 +69,7 @@ export interface Page4 {
     type: 4
     pageID: number
     scene: string
+    name: string
     key?: string
 }
 

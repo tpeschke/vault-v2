@@ -58,6 +58,7 @@ Do not park new meaning in `core`, `common`, `shared`, `types`, `utilities`, or 
 | Page type 2 skills view | `page2-view.md` |
 | Page type 3 NPCs & Equipment view | `page3-view.md` |
 | Page type 4 general notes sheet | `page4-view.md` |
+| Notes sheet name / name a General Notes sheet | `page4-view.md` |
 | Blank sheet (`/v/blank`) | `blank-sheet.md` |
 | Combined blank-sheet header icon | `header-blank-sheets.md` |
 | Safehouse | `safehouse.md` |

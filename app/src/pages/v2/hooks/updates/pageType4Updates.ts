@@ -21,7 +21,19 @@ export function updateNotesScene(character: CharacterVersion2, pageID: number, s
     }
 }
 
-export function replaceNotesPageID(character: CharacterVersion2, tempPageID: number, key: string | undefined, pageID: number, scene: string, index: number): CharacterVersion2 {
+export function updateNotesName(character: CharacterVersion2, pageID: number, name: string, key?: string): CharacterVersion2 {
+    return {
+        ...character,
+        pages: character.pages.map(page => {
+            if (page.type === 4 && sameNotesPage(page, pageID, key)) {
+                return { ...page, name }
+            }
+            return page
+        })
+    }
+}
+
+export function replaceNotesPageID(character: CharacterVersion2, tempPageID: number, key: string | undefined, pageID: number, scene: string, index: number, name = ''): CharacterVersion2 {
     const pages = character.pages.slice()
     const found = pages.findIndex(page => page.type === 4 && sameNotesPage(page, tempPageID, key))
     if (found >= 0) {
@@ -32,6 +44,6 @@ export function replaceNotesPageID(character: CharacterVersion2, tempPageID: num
         return { ...character, pages }
     }
     const at = Math.min(Math.max(index, 0), pages.length)
-    pages.splice(at, 0, { type: 4, pageID, scene, ...(key ? { key } : {}) })
+    pages.splice(at, 0, { type: 4, pageID, scene, name, ...(key ? { key } : {}) })
     return { ...character, pages }
 }

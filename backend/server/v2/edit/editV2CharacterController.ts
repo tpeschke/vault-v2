@@ -8,6 +8,7 @@ import { getCharacterOwnerID } from '../view/assembleV2Character/utilities/owner
 import { getV2Character, ViewRequest } from '../view/viewV2CharacterController'
 import savePages from './utilities/savePages'
 import notesScenesWithinCap from './utilities/pageType4/notesScenesWithinCap'
+import { NOTES_NAME_MAX, NOTES_NAME_TOO_LONG } from '@vault/common/interfaces/v2/page4/notesScene'
 import { GoalLimitError, joinedGoal } from './utilities/pageType1/utilities/saveCharacteristics/utilities/saveGoals'
 import { SHEET_PAGE_CAP_MESSAGE, SHEET_PAGE_MAX, sheetPageCount } from '@vault/common/interfaces/v2/sheetPageCap'
 import { deleteOmittedPages, omittedPageIDs, omittedPagesRemain } from './utilities/deleteOmittedPages'
@@ -74,6 +75,10 @@ export async function editV2Character(request: EditRequest, response: Response) 
         }
         if (!notesScenesWithinCap(pages)) {
             checkForContentTypeBeforeSending(response, { message: 'Notes sheet is limited to 100 MB' })
+            return
+        }
+        if (pages.some(page => page.type === 4 && typeof page.name === 'string' && page.name.length > NOTES_NAME_MAX)) {
+            checkForContentTypeBeforeSending(response, { message: NOTES_NAME_TOO_LONG })
             return
         }
         const postedLinkIDs = linkedSafehouseIDs.filter(id => id > 0)
