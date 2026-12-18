@@ -9,11 +9,33 @@
 .clan-shell .sidebar-shell {
     position: sticky;
     top: 15px;
-    height: 150px;
+    height: auto;
+    max-height: calc(100vh - 30px);
     width: 100%;
     margin-left: 15px;
     display: flex;
     flex-direction: column;
+}
+
+.version-two-shell .sidebar-shell > button,
+.safehouse-shell .sidebar-shell > button,
+.clan-shell .sidebar-shell > button {
+    flex-shrink: 0;
+}
+
+.version-two-shell .sidebar-quick-nav,
+.safehouse-shell .sidebar-quick-nav,
+.clan-shell .sidebar-quick-nav {
+    overflow-y: auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.version-two-shell .sidebar-quick-nav > button,
+.safehouse-shell .sidebar-quick-nav > button,
+.clan-shell .sidebar-quick-nav > button {
+    flex-shrink: 0;
 }
 
 .version-two-shell .sidebar-shell button,

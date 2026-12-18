@@ -37,4 +37,4 @@ Rejected:
 - Any loading-row text other than `Temporary`.
 
 Touches: `app/src/pages/v2/components/sidebar/`; `app/src/pages/v2/V2View.tsx`; `app/src/pages/v2/LinkedSafehouseExpand.tsx`; `app/src/pages/v2/LinkedClanExpand.tsx`; `app/src/pages/safehouse/SafehouseView.tsx`; `app/src/pages/clan/ClanView.tsx`; `rewrite-ledger/quick-view-inputs.md`; `rewrite-ledger/blank-sheet.md`; `rewrite-ledger/download-character.md`; `rewrite-ledger/safehouse.md`; `rewrite-ledger/clan.md`; `rewrite-ledger/character-safehouse-link.md`; `rewrite-ledger/character-clan-link.md`
-TODOs: T-291–T-294
+TODOs: T-291–T-294 (done)
