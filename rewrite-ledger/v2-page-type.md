@@ -66,7 +66,7 @@ Another **instance** of an existing type on the same character is the labeled gu
 
 Code verified after Execute 2026-10-04 (T-076–T-087, T-100–T-112):
 - `V2View` `switch (page.type)` case 1, case 2, and case 3; `default` empty fragment. Gutter after every page; labeled adds are T-092 / T-111.
-- `app/src/pages/v2/pageTypes/pageType2/` and `pageType3/` exist. Unused leftover widgets under page-type-1 (Temperaments, Relationships, Movement; Goals on the payload only) stay on the page-1 store. Do not treat them, or v1 `pageTwo`, as page type 2.
+- `app/src/pages/v2/pageTypes/pageType2/` and `pageType3/` exist. Unused leftover widgets under page-type-1 (Temperaments, Relationships, Movement) stay on the page-1 store. Goal is drawn on page type 1 (`page1-view.md`). Do not treat leftover widgets, or v1 `pageTwo`, as page type 2.
 - `getV2Updates` returns `PageType1Updates`, `PageType2Updates`, `PageType3Updates`, and `PageGutterUpdates`. `savePages` / assemble / delete have `case 2` and `case 3`; `default` stays no-op / 404 / true. `addV2CharacterController` inserts type 1 at index 0, type 2 at index 1, and type 3 at index 2.
 - `DisplaySingleArray` / `DisplayPairArray` exist on the v2 slice.
 
@@ -110,6 +110,9 @@ Revised 2026-11-01 (`safehouse.md`):
 
 Revised 2026-10-30 (gutter disclosure, `add-page-type-1.md`):
 - Gutter lists both clusters as one always-visible row — **revised**: resting versus disclosed. Labeled adds, including **+ Notes**, stay the disclosed set.
+
+Revised 2026-12-18 (`page1-view.md` Goal):
+- “Goals on the payload only” — **revised**: Goal is drawn on page type 1. Temperaments, Relationships, and Movement stay payload-only leftovers.
 
 Touches: `rewrite-ledger/v2-page-type.md`; ledger front panels; pointers on `page1-view.md`, `page2-view.md`, `page3-view.md`, `page4-view.md`, `edit-character.md`, `quick-view-inputs.md`, `add-page-type-1.md`, `blank-sheet.md`
 TODOs: T-076–T-087 (page type 2, done); labeled adds: T-092 (done); playbook gutter add: T-093 (done); page type 3: T-100–T-112 (done); page type 4: T-134–T-140 (`page4-view.md`); disclosure: T-145 (done); sheet cap: T-147, T-148 (done); add-click guard: T-149 (done; `add-page-type-1.md`); sheet delete: T-150, T-151 (`delete-sheet-page.md`); blank sheet: T-152, T-153 (done); hover rest: T-154 (done; `blank-sheet.md`)

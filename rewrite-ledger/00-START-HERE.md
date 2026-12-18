@@ -54,7 +54,7 @@ Do not park new meaning in `core`, `common`, `shared`, `types`, `utilities`, or 
 | L2/L3 | `l2-l3-deferred.md` |
 | FSD colocation | `fsd-colocation.md` |
 | v2 page-type contract | `v2-page-type.md` |
-| Page type 1 first-page view | `page1-view.md` |
+| Page type 1 first-page view / Goal | `page1-view.md` |
 | Page type 2 skills view | `page2-view.md` |
 | Page type 3 NPCs & Equipment view | `page3-view.md` |
 | Page type 4 general notes sheet | `page4-view.md` |

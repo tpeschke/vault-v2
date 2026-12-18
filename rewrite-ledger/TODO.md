@@ -6,6 +6,68 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 
 ## Active
 
+### T-275: Draw Goal on page type 1
+status: proposed
+source: rewrite-ledger/page1-view.md; Design 2026-12-18 answers 1, 2, 6, 7, 9
+why: Page type 1 has no Goal line. The designer named a one-line `h1` **Goal** above Stats with a `#f3f3f3` value box.
+scope: `app/src/pages/v2/pageTypes/pageType1/PageType1.tsx`; new `app/src/pages/v2/pageTypes/pageType1/components/Goal/Goal.tsx` and `Goal.css`. Owner: `page1-view.md`. Read `characteristicsInfo.goals` for that `pageID`. Do not remount v1 `GoalsDisplay`. Do not add play-time persist. Do not add `features/`. Do not restyle other `h1`s or GeneralInfo underlines.
+steps:
+1. Mount Goal between `GeneralInfoDisplay` and `StatsDisplay` on every page-type-1 card.
+2. Render one line: `h1` **Goal**, then the value. View uses `p.character-value`. Edit (`EditingContext`) uses `input.character-value` with `placeholder=" "` and `maxLength={500}`. Blank uses `blankInk`. No `border` class.
+3. Value box background `#f3f3f3`. In `.view-edit`, that input uses mid teal `rgb(159, 199, 212)` and hover `rgb(145, 181, 194)`. Keep `.v2 h1` color, background, and padding on the Goal `h1`. Goal CSS may set that `h1` width so heading and box share the line.
+4. Display text is the concatenation of every `goals[].goal` in assemble order, using the separator named on T-276. Empty or missing `goals` draws an empty box. Until T-276 lands, Edit may keep the input uncontrolled only if T-276 is executed in the same approval; otherwise wire T-276 in the same Execute.
+done when: Grep of `PageType1.tsx` finds Goal mounted after GeneralInfo and before Stats. Grep of `Goal.tsx` finds `h1` text Goal, `character-value`, `maxLength={500}`, `blankInk`, and no `persistViewField`. Grep of `Goal.css` finds `#f3f3f3` and `rgb(159, 199, 212)`. App `tsc` exits 0 or only missing `frontend-config`. `/v/blank` Goal ink is empty.
+depends on: none
+open questions: Concatenation separator is unset on T-276. Do not guess the join string. Chrome in steps 1–3 can land before that answer; step 4 waits for it.
+deviations from design: none
+result:
+
+### T-276: Edit and Save the page-1 Goal string
+status: proposed
+source: rewrite-ledger/page1-view.md; Design 2026-12-18 answers 3, 4, 6, 7, 9
+why: Goal is drawn from `goals[]` but the v2 slice has no `updateGoal`. Save already calls `saveGoals`. Extra stored rows must collapse to the concatenated string.
+scope: `app/src/pages/v2/hooks/interfaces/UpdateInterfaces.ts`; `app/src/pages/v2/hooks/updates/pageType1Updates.ts`; `app/src/pages/v2/hooks/updates/getV2Updates.ts`; `Goal.tsx`; `backend/server/v2/view/assembleV2Character/utilities/pageType1/utilities/getCharacteristics/utilities/getGoals.ts`; `backend/server/v2/edit/utilities/pageType1/utilities/saveCharacteristics/utilities/saveGoals.ts`. Owner: `page1-view.md` / `edit-character.md`. Keep payload `Goal[]`. Do not add a field-POST attribute. Do not change v1 `saveGoals`. Do not ALTER `varchar(500)`.
+steps:
+1. Add `updateGoal(pageID, value: string)` on the page-1 update path. Local state becomes one `Goal`: keep `goals[0].id` when present, else `id` 0; `goal` is the edited string. Drop other array entries from local state.
+2. Wire `Goal.tsx` Edit `onChange` to that updater. No `onBlur` persist.
+3. `getGoals` orders by `id` so concatenate order is stable.
+4. On full Save, `saveGoals` writes at most one row: concatenate posted `goal` strings with the answered separator, trim to 500 code units only if the designer names that rule, keep the first posted `id` when it is non-zero, delete other ids for that `pageID`. Empty concatenation deletes all rows for that page (same as posting `[]`).
+5. Refuse or clamp a Goal string longer than 500 on the client (`maxLength`) and on Save, matching the column. Do not widen the column.
+done when: Grep finds `updateGoal` in `UpdateInterfaces.ts`, `pageType1Updates.ts`, `getV2Updates.ts`, and `Goal.tsx`. Grep of `getGoals.ts` finds `order by id`. Grep of `saveGoals.ts` finds a single-row write path. Grep of `viewPersist` finds no Goal attribute. Server and app `tsc` exit 0 or only missing config modules.
+depends on: T-275
+open questions: What separator concatenates `goals[].goal`? If the concatenation is longer than 500, refuse Save, trim, or keep the over-long display until Edit?
+deviations from design: none
+result:
+
+### T-277: Lower Descriptions live cap from 6 to 5
+status: proposed
+source: rewrite-ledger/page1-view.md; Design 2026-12-18 answer 5
+why: Goal needs one Descriptions row of height. Live `max = 6` disagrees with the ledger cap 5.
+scope: `app/src/pages/v2/pageTypes/pageType1/components/Characteristics/components/descriptions/Descriptions.tsx` (`max`). Owner: `page1-view.md`. Do not change the four-field row, header widths, or zebra selector. Do not change Flaws, Reputation, or Emotions caps.
+steps:
+1. Set `max` to 5. Leftover pads and the Edit insert row follow that max.
+2. Leave stored rows past the cap visible until the open question is answered; do not delete them in this TODO.
+done when: Grep of `Descriptions.tsx` finds `const max = 5` and finds no `const max = 6`. App `tsc` exits 0 or only missing `frontend-config`.
+depends on: none
+open questions: If a page already stores more than 5 description rows, hide the extras, refuse Save, or delete the extras on Save?
+deviations from design: none
+result:
+
+### T-278: Fit page type 1 after Goal; drop Descriptions to 4 if needed
+status: proposed
+source: rewrite-ledger/page1-view.md; Design 2026-12-18 answer 8
+why: One dropped Descriptions row may not free the height of an inline `h1` plus a value box. The designer said drop another Descriptions row if the card still overflows.
+scope: Measure `.page-type-one` on a real character view, Edit, and `/v/blank`. If height `> 1056`, set Descriptions `max` to 4 and update the cap on `page1-view.md` and `edit-character.md`. Do not compress fonts, dice, or other blocks. Do not record overflow as the Goal fit result.
+steps:
+1. After T-275 and T-277, measure the type-1 card border box at 816×1056 on view, Edit, and blank.
+2. If any of those is taller than 1056, set Descriptions `max` to 4 and revise the cap sentences on `page1-view.md` and `edit-character.md`.
+3. If height is within 1056, leave cap 5 and record the measured heights on this TODO result.
+done when: Measured `.page-type-one` height is `<= 1056` on view, Edit, and `/v/blank`, with Descriptions `max` 5 or 4 as that measurement requires. Grep of `Descriptions.tsx` matches that max.
+depends on: T-275, T-277
+open questions: none, unless T-277 extra-row disposition is still open
+deviations from design: none
+result:
+
 ### T-273: Clan field-POST and Save cache write-through (safehouse-shaped)
 status: done
 source: rewrite-ledger/clan.md; Design 2026-12-16 Capability quick-edit (answers: safehouse-shaped cache for all field POSTs)
