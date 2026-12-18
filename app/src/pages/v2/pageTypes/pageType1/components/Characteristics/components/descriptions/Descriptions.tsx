@@ -35,9 +35,10 @@ export default function DescriptionsDisplay({ descriptions, pageID, updates }: P
     const isEditing = useContext(EditingContext)
     const isBlank = useContext(BlankContext)
     const rows = descriptions ?? []
-    const max = 6
-    const leftOver = max - rows.length - (isEditing ? 1 : 0)
-    const showEditInputs = isEditing && leftOver > -1
+    const max = 5
+    const drawn = rows.slice(0, max)
+    const leftOver = max - drawn.length - (isEditing ? 1 : 0)
+    const showEditInputs = isEditing && drawn.length < max
 
     const [draft, setDraft] = useState(emptyDraft)
     const [insertReset, setInsertReset] = useState(0)
@@ -64,7 +65,7 @@ export default function DescriptionsDisplay({ descriptions, pageID, updates }: P
                 <h2 className="minor-heading">Defense</h2>
                 <h2 className="minor-heading">Rank</h2>
             </div>
-            {rows.map((item, index) => (
+            {drawn.map((item, index) => (
                 <Fragment key={item.key ?? item.id ?? index}>
                     <span>
                         {isEditing ?

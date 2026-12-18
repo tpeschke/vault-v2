@@ -355,6 +355,19 @@ export function updateCulturalStrength(character: CharacterVersion2, pageID: num
     }))
 }
 
+export function updateGoal(character: CharacterVersion2, pageID: number, value: string): CharacterVersion2 {
+    return mapPage1(character, pageID, page => {
+        const current = page.characteristicsInfo.goals ?? []
+        return {
+            ...page,
+            characteristicsInfo: {
+                ...page.characteristicsInfo,
+                goals: [{ id: current[0]?.id ?? 0, goal: value }]
+            }
+        }
+    })
+}
+
 export function updateSocialSkillDiscount(character: CharacterVersion2, pageID: number, value: number): CharacterVersion2 {
     return mapPage1(character, pageID, page => ({
         ...page,

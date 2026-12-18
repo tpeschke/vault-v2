@@ -33,6 +33,7 @@ export interface PageType1Updates {
     updateReputation: (pageID: number, index: number, next: CharacteristicPair) => void
     updateCapacity: (pageID: number, value: number) => void
     updateCulturalStrength: (pageID: number, value: string) => void
+    updateGoal: (pageID: number, value: string) => void
     updateSocialSkillDiscount: (pageID: number, value: number) => void
     insertDescription: (pageID: number, newRow: { key: string, label: string, attackEmotion: string, defenseEmotion: string, rank: Description['rank'] }) => void
     updateDescription: (pageID: number, index: number, next: Description) => void

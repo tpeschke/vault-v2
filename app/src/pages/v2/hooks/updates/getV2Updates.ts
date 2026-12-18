@@ -33,6 +33,7 @@ import {
     updateCapacity,
     updateCrP,
     updateCulturalStrength,
+    updateGoal,
     updateDamage,
     updateDefense,
     updateDescription,
@@ -169,6 +170,10 @@ export default function getV2Updates(
         updateCulturalStrength: (pageID, value) => {
             if (!character) { return }
             apply(updateCulturalStrength(character, pageID, value))
+        },
+        updateGoal: (pageID, value) => {
+            if (!character) { return }
+            apply(updateGoal(character, pageID, value))
         },
         updateSocialSkillDiscount: (pageID, value) => {
             if (!character) { return }

@@ -8,6 +8,7 @@ import { getCharacterOwnerID } from '../view/assembleV2Character/utilities/owner
 import { getV2Character, ViewRequest } from '../view/viewV2CharacterController'
 import savePages from './utilities/savePages'
 import notesScenesWithinCap from './utilities/pageType4/notesScenesWithinCap'
+import { GoalLimitError, joinedGoal } from './utilities/pageType1/utilities/saveCharacteristics/utilities/saveGoals'
 import { SHEET_PAGE_CAP_MESSAGE, SHEET_PAGE_MAX, sheetPageCount } from '@vault/common/interfaces/v2/sheetPageCap'
 import { deleteOmittedPages, omittedPageIDs, omittedPagesRemain } from './utilities/deleteOmittedPages'
 
@@ -99,11 +100,19 @@ export async function editV2Character(request: EditRequest, response: Response) 
             checkForContentTypeBeforeSending(response, { message: 'Text is too long' })
             return
         }
+        if (pagesForSave.some(page => page.type === 1 && joinedGoal(page.characteristicsInfo.goals).length > 500)) {
+            checkForContentTypeBeforeSending(response, { message: 'Goal is too long' })
+            return
+        }
         try {
             await savePages(characterID, pagesForSave)
         } catch (error) {
             if (error instanceof TextareaLimitError) {
                 checkForContentTypeBeforeSending(response, { message: 'Text is too long' })
+                return
+            }
+            if (error instanceof GoalLimitError) {
+                checkForContentTypeBeforeSending(response, { message: 'Goal is too long' })
                 return
             }
             throw error

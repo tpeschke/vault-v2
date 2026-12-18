@@ -214,6 +214,11 @@ export default function characterHook(pathname: string, isEditing: boolean, blan
             return false
         }
 
+        if (character.pages.some(page => page.type === 1 && (page.characteristicsInfo.goals ?? []).map(row => row.goal).join(',').length > 500)) {
+            toast.error('Goal is too long')
+            return false
+        }
+
         const characterToSend = character
         setCharacter(null)
         try {
