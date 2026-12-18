@@ -1,12 +1,12 @@
 .goal-v2 {
     display: flex;
-    align-items: center;
+    align-items: stretch;
     width: 100%;
     margin: 3px 0;
 }
 
 .goal-v2 h1 {
-    margin-right: 5px;
+    margin-right: 0;
     flex: 0 0 auto;
 }
 
@@ -15,8 +15,21 @@
     flex: 1;
     min-width: 0;
     width: 100%;
-    min-height: 17.38px;
+    min-height: 0;
+    height: auto;
     background: #f3f3f3;
+    box-sizing: border-box;
+}
+
+.goal-v2 p {
+    display: flex;
+    align-items: center;
+}
+
+.v2 .goal-v2 input.character-value:not(.border),
+.v2 .goal-v2 input.character-value:not(.border):placeholder-shown {
+    height: auto;
+    min-height: 0;
 }
 
 .v2 .view-edit .goal-v2 input {

@@ -7,7 +7,7 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 ## Active
 
 ### T-279: Make the Goal gray bar match the h1 height and sit flush
-status: proposed
+status: done
 source: rewrite-ledger/page1-view.md; Design 2026-12-18 Goal bar answers 1–4
 why: The Goal `h1` and `#f3f3f3` value box currently have different heights, a 5px gap, and midline alignment. The designer said the gray bar matches the `h1` height and the two bars are flush.
 scope: `app/src/pages/v2/pageTypes/pageType1/components/Goal/Goal.css`. Owner: `page1-view.md`. Do not change `Goal.tsx` markup unless a done-check cannot pass from CSS alone. Do not restyle other `h1`s, `View.css` `.v2 h1`, GeneralInfo, or global `character-value` heights. Do not add `features/`.
@@ -20,10 +20,10 @@ done when: Grep of `Goal.css` finds no `margin-right: 5px` on the Goal `h1`. Gre
 depends on: none
 open questions: none
 deviations from design: none
-result:
+result: `.goal-v2` stretches; Goal `h1` `margin-right: 0`; view `p` and Edit `input` grow to the `h1` used height 24. Blank, view, and Edit: gap 0, tops equal, bottoms equal. View `p` ink mid delta 0. Edit teal and hover kept. `.v2 h1` padding/min-height unchanged.
 
 ### T-280: Remeasure page type 1 after the taller Goal bar
-status: proposed
+status: done
 source: rewrite-ledger/page1-view.md; Design 2026-12-18 Goal bar; T-278 fit rule
 why: Growing the Goal value box to the `h1` height adds row height. The letter-box fit rule still applies.
 scope: Measure `.page-type-one` on a real character view, Edit, and `/v/blank` after T-279. If content extent `> 1056`, set Descriptions `max` to 4 and update the cap on `page1-view.md` and `edit-character.md`. Do not compress fonts, dice, or other blocks. Do not record overflow as the fit result.
@@ -35,7 +35,7 @@ done when: Measured `.page-type-one` content extent is `<= 1056` on view, Edit, 
 depends on: T-279
 open questions: none
 deviations from design: none
-result:
+result: Border box stayed 816×1056. Content extent: blank 1039.45, view 1043.55, Edit 1048.55, all `<= 1056`. Descriptions `max` stays 5. Growing the Goal value box to the `h1` height did not add row height.
 
 ### T-275: Draw Goal on page type 1
 status: done
