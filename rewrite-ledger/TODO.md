@@ -6,6 +6,37 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 
 ## Active
 
+### T-279: Make the Goal gray bar match the h1 height and sit flush
+status: proposed
+source: rewrite-ledger/page1-view.md; Design 2026-12-18 Goal bar answers 1–4
+why: The Goal `h1` and `#f3f3f3` value box currently have different heights, a 5px gap, and midline alignment. The designer said the gray bar matches the `h1` height and the two bars are flush.
+scope: `app/src/pages/v2/pageTypes/pageType1/components/Goal/Goal.css`. Owner: `page1-view.md`. Do not change `Goal.tsx` markup unless a done-check cannot pass from CSS alone. Do not restyle other `h1`s, `View.css` `.v2 h1`, GeneralInfo, or global `character-value` heights. Do not add `features/`.
+steps:
+1. On `.goal-v2`, drop the 5px gap between the `h1` and the value (`margin-right` 0 or equivalent). Tops and bottoms of the `h1` and the value box share one line.
+2. Grow the view `p.character-value` and the Edit `input.character-value` to the Goal `h1` used height. Override the global 17.38px / 1.2em / `:placeholder-shown` heights on this row only. Leave `.v2 h1` padding, min-height, color, and background unchanged.
+3. Center the Kalam ink vertically in that taller box on view `p` and Edit `input`. Keep `#f3f3f3` on view/blank and mid teal `rgb(159, 199, 212)` / hover `rgb(145, 181, 194)` on `.view-edit`.
+4. View, Edit, and `/v/blank` use the same joined height so the Edit toggle does not move the Goal row.
+done when: Grep of `Goal.css` finds no `margin-right: 5px` on the Goal `h1`. Grep of `View.css` still finds `.v2 h1` `padding: 4px` and `min-height: 16px`. Browser measure on `/v/blank`, character view, and Edit: Goal `h1` height equals the value-box height; gap between `h1` right and value left is 0; tops equal; bottoms equal. App `tsc` exits 0 or only missing `frontend-config`.
+depends on: none
+open questions: none
+deviations from design: none
+result:
+
+### T-280: Remeasure page type 1 after the taller Goal bar
+status: proposed
+source: rewrite-ledger/page1-view.md; Design 2026-12-18 Goal bar; T-278 fit rule
+why: Growing the Goal value box to the `h1` height adds row height. The letter-box fit rule still applies.
+scope: Measure `.page-type-one` on a real character view, Edit, and `/v/blank` after T-279. If content extent `> 1056`, set Descriptions `max` to 4 and update the cap on `page1-view.md` and `edit-character.md`. Do not compress fonts, dice, or other blocks. Do not record overflow as the fit result.
+steps:
+1. After T-279, measure the type-1 card border box and content extent on view, Edit, and blank.
+2. If any content extent is taller than 1056, set Descriptions `max` to 4, draw only the first 4 rows, keep later stored rows hidden on the payload, and revise the cap sentences on `page1-view.md` and `edit-character.md`.
+3. If height is within 1056, leave cap 5 and record the measured heights on this TODO result.
+done when: Measured `.page-type-one` content extent is `<= 1056` on view, Edit, and `/v/blank`, with Descriptions `max` 5 or 4 as that measurement requires. Grep of `Descriptions.tsx` matches that max.
+depends on: T-279
+open questions: none
+deviations from design: none
+result:
+
 ### T-275: Draw Goal on page type 1
 status: done
 source: rewrite-ledger/page1-view.md; Design 2026-12-18 answers 1, 2, 6, 7, 9
