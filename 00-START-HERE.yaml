@@ -336,6 +336,7 @@ unindexed:
   - replaceScripts/
   - app/vite-stubs/
   - app/vite.config.ts
+  - app/build.mjs
   - app/src/assets/
   - app/src/redux/
   - app/src/utilities/
