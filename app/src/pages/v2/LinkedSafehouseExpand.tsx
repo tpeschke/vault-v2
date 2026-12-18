@@ -13,7 +13,9 @@ export default function LinkedSafehouseExpand({ safehouseID }: Props) {
     const { safehouse, notesEpoch, updates } = safehouseHook(`/s/${safehouseID}`, false, false, { embedded: true })
     const pageType4Updates = {
         updateNotesScene: updates.updateNotesScene,
-        persistNotesScene: updates.persistNotesScene
+        persistNotesScene: updates.persistNotesScene,
+        updateNotesName: updates.updateNotesName,
+        persistNotesName: updates.persistNotesName
     }
 
     if (!safehouse) {

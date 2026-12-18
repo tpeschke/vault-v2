@@ -14,3 +14,10 @@ export const NOTES_STROKE_MISSING_SAFEHOUSE = 'This notes sheet is not on the sa
 export const NOTES_STROKE_MISSING_CLAN = 'This notes sheet is not on the clan, so the stroke was not saved.'
 export const NOTES_STROKE_MINT_FAILED = 'The notes sheet could not be created, so this stroke was not saved.'
 export const NOTES_STROKE_NO_RESPONSE = 'The notes sheet was not saved because the request did not reach the server.'
+
+export const NOTES_NAME_MAX = 500
+export const NOTES_NAME_TOO_LONG = 'Notes sheet name is too long'
+
+export function notesNameOrEmpty(name: unknown): string {
+    return typeof name === 'string' ? name : ''
+}

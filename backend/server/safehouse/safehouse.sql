@@ -82,5 +82,6 @@ create table if not exists safehousePage3Resources (
 
 create table if not exists safehousePage4 (
     pageID integer primary key,
-    scene text not null default ''
+    scene text not null default '',
+    name varchar(500) not null default ''
 );

@@ -253,10 +253,15 @@ async function createPageType4Tables() {
     await query(`create table if not exists v2Page4Notes (
         id serial primary key,
         pageID integer unique,
-        scene text default ''
+        scene text default '',
+        name varchar(500) default ''
     )`)
     if (!await tableExists('v2page4notes')) {
         throw new Error('ensureSchema: v2page4notes missing')
+    }
+    await query(`alter table v2Page4Notes add column if not exists name varchar(500) default ''`)
+    if (!await columnExists('v2page4notes', 'name')) {
+        throw new Error('ensureSchema: v2Page4Notes.name missing')
     }
 }
 
@@ -323,8 +328,10 @@ export async function ensureClanTables() {
     )`)
     await query(`create table if not exists clanPage2 (
         pageID integer primary key,
-        scene text not null default ''
+        scene text not null default '',
+        name varchar(500) not null default ''
     )`)
+    await query(`alter table clanPage2 add column if not exists name varchar(500) not null default ''`)
     if (!await tableExists('clans')) {
         throw new Error('ensureSchema: clans missing')
     }
@@ -345,6 +352,9 @@ export async function ensureClanTables() {
     }
     if (!await tableExists('clanpage2')) {
         throw new Error('ensureSchema: clanPage2 missing')
+    }
+    if (!await columnExists('clanpage2', 'name')) {
+        throw new Error('ensureSchema: clanPage2.name missing')
     }
 }
 
@@ -421,8 +431,10 @@ async function createSafehouseTables() {
     )`)
     await query(`create table if not exists safehousePage4 (
         pageID integer primary key,
-        scene text not null default ''
+        scene text not null default '',
+        name varchar(500) not null default ''
     )`)
+    await query(`alter table safehousePage4 add column if not exists name varchar(500) not null default ''`)
     const page3WithText = await query(
         `select pageID, resources from safehousePage3
         where resources is not null and resources <> ''`
@@ -479,6 +491,9 @@ async function createSafehouseTables() {
     }
     if (!await tableExists('safehousepage4')) {
         throw new Error('ensureSchema: safehousePage4 missing')
+    }
+    if (!await columnExists('safehousepage4', 'name')) {
+        throw new Error('ensureSchema: safehousePage4.name missing')
     }
 }
 

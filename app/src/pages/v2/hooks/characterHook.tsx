@@ -17,7 +17,7 @@ import getV2Updates from "./updates/getV2Updates"
 import { applyCurrentEmotionIds, linkedClanName, linkedSafehouseNames, otherPageType1Names, updateCrP, updateDamage, updateFavor, updateSelfDoubt, updateStress } from "./updates/pageType1Updates"
 import { updateCombatSkillNotes, updateGeneralSkillNotes } from "./updates/pageType2Updates"
 import { dropPage3RelationshipId, mapPage3, putPage3RelationshipSnapshot, setPage3RelationshipId, updateCoinage, updateContacts, updateGearCell, updateNotes } from "./updates/pageType3Updates"
-import { findNotesPage, replaceNotesPageID, updateNotesScene } from "./updates/pageType4Updates"
+import { findNotesPage, replaceNotesPageID, updateNotesName, updateNotesScene } from "./updates/pageType4Updates"
 import emptyPageType1 from "./updates/emptyPageType1"
 import emptyPageType2 from "./updates/emptyPageType2"
 import emptyPageType3 from "./updates/emptyPageType3"
@@ -75,6 +75,7 @@ function viewFieldValue(character: CharacterVersion2 | null, pageID: number, att
             case 'page3Coinage':
             case 'page3Notes':
             case 'page4Scene':
+            case 'page4Name':
                 return undefined
         }
     }
@@ -125,6 +126,7 @@ function patchViewField(character: CharacterVersion2, pageID: number, attribute:
         case 'page3Coinage':
         case 'page3Notes':
         case 'page4Scene':
+        case 'page4Name':
             return character
     }
 }
@@ -793,6 +795,7 @@ export default function characterHook(pathname: string, isEditing: boolean, blan
     interface NotesJob {
         pageID: number
         scene: string
+        name: string
         index: number
         key?: string
         characterID: number
@@ -815,13 +818,14 @@ export default function characterHook(pathname: string, isEditing: boolean, blan
             slot.counted = true
             setInFlight(count => count + 1)
         }
-        const body: { pageID: number, attribute: 'page4Scene', value: string, index?: number } = {
+        const body: { pageID: number, attribute: 'page4Scene', value: string, index?: number, name?: string } = {
             pageID: job.pageID,
             attribute: 'page4Scene',
             value: job.scene
         }
         if (job.pageID <= 0) {
             body.index = job.index
+            body.name = findNotesPage(characterRef.current, job.pageID, job.key)?.name ?? job.name
         }
         axios.post(editV2URL + job.characterID + '/field', body)
             .then(({ data }) => {
@@ -832,7 +836,7 @@ export default function characterHook(pathname: string, isEditing: boolean, blan
                 const minted = typeof data.pageID === 'number' && data.pageID > 0 ? data.pageID : undefined
                 const live = characterRef.current
                 if (minted && live) {
-                    const nextLive = replaceNotesPageID(live, job.pageID, job.key, minted, job.scene, job.index)
+                    const nextLive = replaceNotesPageID(live, job.pageID, job.key, minted, job.scene, job.index, job.name)
                     characterRef.current = nextLive
                     setCharacter(nextLive)
                     if (slot.pending && slot.pending.pageID <= 0) {
@@ -845,7 +849,7 @@ export default function characterHook(pathname: string, isEditing: boolean, blan
                 }
                 const nextPageID = minted ?? job.pageID
                 let patched = minted
-                    ? replaceNotesPageID(snapshot, job.pageID, job.key, minted, job.scene, job.index)
+                    ? replaceNotesPageID(snapshot, job.pageID, job.key, minted, job.scene, job.index, job.name)
                     : snapshot
                 const liveScene = findNotesPage(characterRef.current, nextPageID, job.key)?.scene
                 if (liveScene === job.scene) {
@@ -900,8 +904,82 @@ export default function characterHook(pathname: string, isEditing: boolean, blan
         const queueId = key ?? `id:${notesPage.pageID}`
         const slot = notesFlight.current.get(queueId) ?? { holding: false, counted: false, pending: null }
         notesFlight.current.set(queueId, slot)
-        slot.pending = { pageID: notesPage.pageID, scene, index, key, characterID: current.id }
+        slot.pending = { pageID: notesPage.pageID, scene, name: notesPage.name ?? '', index, key, characterID: current.id }
         pumpNotes(queueId)
+    }
+
+    function persistNotesName(pageID: number, name: string, key?: string) {
+        if (blank || isEditing) {
+            return
+        }
+        const current = characterRef.current
+        if (!current?.userInfo.ownsThisCharacter) {
+            return
+        }
+        const notesPage = findNotesPage(current, pageID, key)
+        if (!notesPage) {
+            return
+        }
+        const snapshotPage = findNotesPage(revertedRef.current, notesPage.pageID, key)
+        if ((snapshotPage?.name ?? '') === name) {
+            return
+        }
+        if (notesPage.pageID <= 0 && name === '') {
+            return
+        }
+        const index = current.pages.findIndex(page => page.type === 4 && (key ? page.key === key : page.pageID === notesPage.pageID))
+        if (index < 0) {
+            return
+        }
+        const body: { pageID: number, attribute: 'page4Name', value: string, index?: number, scene?: string } = {
+            pageID: notesPage.pageID,
+            attribute: 'page4Name',
+            value: name
+        }
+        if (notesPage.pageID <= 0) {
+            body.index = index
+            body.scene = notesPage.scene
+        }
+        setInFlight(count => count + 1)
+        axios.post(editV2URL + current.id + '/field', body)
+            .then(({ data }) => {
+                if (!data.success) {
+                    toast.error(typeof data.message === 'string' ? data.message : 'Save failed')
+                    return
+                }
+                const minted = typeof data.pageID === 'number' && data.pageID > 0 ? data.pageID : undefined
+                const live = characterRef.current
+                if (minted && live) {
+                    const nextLive = replaceNotesPageID(live, notesPage.pageID, key, minted, notesPage.scene, index, name)
+                    const namedLive = updateNotesName(nextLive, minted, name, key)
+                    characterRef.current = namedLive
+                    setCharacter(namedLive)
+                }
+                const snapshot = revertedRef.current
+                if (!snapshot) {
+                    return
+                }
+                const nextPageID = minted ?? notesPage.pageID
+                let patched = minted
+                    ? replaceNotesPageID(snapshot, notesPage.pageID, key, minted, notesPage.scene, index, name)
+                    : snapshot
+                patched = updateNotesName(patched, nextPageID, name, key)
+                commitSnapshot(patched)
+                dispatch(cacheCharacterV2({
+                    id: patched.id,
+                    version: 2,
+                    characterInfo: Promise.resolve(patched)
+                }))
+            })
+            .catch(error => {
+                const message = axios.isAxiosError(error) && typeof error.response?.data?.message === 'string'
+                    ? error.response.data.message
+                    : 'Save failed'
+                toast.error(message)
+            })
+            .finally(() => {
+                setInFlight(count => Math.max(0, count - 1))
+            })
     }
 
     const page3Persist = {
@@ -916,10 +994,10 @@ export default function characterHook(pathname: string, isEditing: boolean, blan
         persistPage3Notes
     }
 
-    const [updates, setUpdates] = useState(() => getV2Updates(character, setCharacter, dispatch, persistViewField, persistCurrentEmotions, page3Persist, persistNotesScene))
+    const [updates, setUpdates] = useState(() => getV2Updates(character, setCharacter, dispatch, persistViewField, persistCurrentEmotions, page3Persist, persistNotesScene, persistNotesName))
 
     useEffect(() => {
-        setUpdates(getV2Updates(character, setCharacter, dispatch, persistViewField, persistCurrentEmotions, page3Persist, persistNotesScene))
+        setUpdates(getV2Updates(character, setCharacter, dispatch, persistViewField, persistCurrentEmotions, page3Persist, persistNotesScene, persistNotesName))
     }, [character, isEditing, revertedCharacter])
 
     const updateFunctions: V2UpdateFunctions = {

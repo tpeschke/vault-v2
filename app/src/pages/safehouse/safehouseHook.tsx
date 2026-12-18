@@ -67,7 +67,9 @@ export interface SafehouseUpdates {
     moveToTop: (index: number) => void,
     moveToBottom: (index: number) => void,
     updateNotesScene: (pageID: number, scene: string) => void,
-    persistNotesScene: (pageID: number, scene: string, key?: string) => void
+    persistNotesScene: (pageID: number, scene: string, key?: string) => void,
+    updateNotesName: (pageID: number, name: string, key?: string) => void,
+    persistNotesName: (pageID: number, name: string, key?: string) => void
 }
 
 function firstType1(safehouse: Safehouse): SafehousePage1 | undefined {
@@ -158,7 +160,19 @@ function updateNotesSceneState(safehouse: Safehouse, pageID: number, scene: stri
     }
 }
 
-function replaceNotesPageID(safehouse: Safehouse, tempPageID: number, key: string | undefined, pageID: number, scene: string, index: number): Safehouse {
+function updateNotesNameState(safehouse: Safehouse, pageID: number, name: string, key?: string): Safehouse {
+    return {
+        ...safehouse,
+        pages: safehouse.pages.map(page => {
+            if (page.type === 4 && sameNotesPage(page, pageID, key)) {
+                return { ...page, name }
+            }
+            return page
+        })
+    }
+}
+
+function replaceNotesPageID(safehouse: Safehouse, tempPageID: number, key: string | undefined, pageID: number, scene: string, index: number, name = ''): Safehouse {
     const pages = safehouse.pages.slice()
     const found = pages.findIndex(page => page.type === 4 && sameNotesPage(page, tempPageID, key))
     if (found >= 0) {
@@ -169,7 +183,7 @@ function replaceNotesPageID(safehouse: Safehouse, tempPageID: number, key: strin
         return { ...safehouse, pages }
     }
     const at = Math.min(Math.max(index, 0), pages.length)
-    pages.splice(at, 0, { type: 4, pageID, scene, ...(key ? { key } : {}) })
+    pages.splice(at, 0, { type: 4, pageID, scene, name, ...(key ? { key } : {}) })
     return { ...safehouse, pages }
 }
 
@@ -856,6 +870,7 @@ export default function safehouseHook(pathname: string, isEditing: boolean, blan
     interface NotesJob {
         pageID: number
         scene: string
+        name: string
         index: number
         key?: string
         safehouseID: number
@@ -878,13 +893,14 @@ export default function safehouseHook(pathname: string, isEditing: boolean, blan
             slot.counted = true
             setInFlight(count => count + 1)
         }
-        const body: { pageID: number, attribute: 'safehouseNotesScene', value: string, index?: number } = {
+        const body: { pageID: number, attribute: 'safehouseNotesScene', value: string, index?: number, name?: string } = {
             pageID: job.pageID,
             attribute: 'safehouseNotesScene',
             value: job.scene
         }
         if (job.pageID <= 0) {
             body.index = job.index
+            body.name = findNotesPage(safehouseRef.current, job.pageID, job.key)?.name ?? job.name
         }
         axios.post(safehouseApiURL + '/' + job.safehouseID + '/field', body)
             .then(({ data }) => {
@@ -895,7 +911,7 @@ export default function safehouseHook(pathname: string, isEditing: boolean, blan
                 const minted = typeof data.pageID === 'number' && data.pageID > 0 ? data.pageID : undefined
                 const live = safehouseRef.current
                 if (minted && live) {
-                    const nextLive = replaceNotesPageID(live, job.pageID, job.key, minted, job.scene, job.index)
+                    const nextLive = replaceNotesPageID(live, job.pageID, job.key, minted, job.scene, job.index, job.name)
                     safehouseRef.current = nextLive
                     setSafehouse(nextLive)
                     if (slot.pending && slot.pending.pageID <= 0) {
@@ -908,7 +924,7 @@ export default function safehouseHook(pathname: string, isEditing: boolean, blan
                 }
                 const nextPageID = minted ?? job.pageID
                 let patched = minted
-                    ? replaceNotesPageID(snap, job.pageID, job.key, minted, job.scene, job.index)
+                    ? replaceNotesPageID(snap, job.pageID, job.key, minted, job.scene, job.index, job.name)
                     : snap
                 const liveScene = findNotesPage(safehouseRef.current, nextPageID, job.key)?.scene
                 if (liveScene === job.scene) {
@@ -967,8 +983,84 @@ export default function safehouseHook(pathname: string, isEditing: boolean, blan
         const queueId = key ?? `id:${notesPage.pageID}`
         const slot = notesFlight.current.get(queueId) ?? { holding: false, counted: false, pending: null }
         notesFlight.current.set(queueId, slot)
-        slot.pending = { pageID: notesPage.pageID, scene, index, key, safehouseID: current.id }
+        slot.pending = { pageID: notesPage.pageID, scene, name: notesPage.name ?? '', index, key, safehouseID: current.id }
         pumpNotes(queueId)
+    }
+
+    function updateNotesName(pageID: number, name: string, key?: string) {
+        const current = safehouseRef.current
+        if (!current) {
+            return
+        }
+        const next = updateNotesNameState(current, pageID, name, key)
+        safehouseRef.current = next
+        setSafehouse(next)
+    }
+
+    function persistNotesName(pageID: number, name: string, key?: string) {
+        if (blank || isEditing) {
+            return
+        }
+        const current = safehouseRef.current
+        if (!current?.ownsThisSafehouse) {
+            return
+        }
+        const notesPage = findNotesPage(current, pageID, key)
+        if (!notesPage) {
+            return
+        }
+        const snapshotPage = findNotesPage(snapshotRef.current, notesPage.pageID, key)
+        if ((snapshotPage?.name ?? '') === name) {
+            return
+        }
+        if (notesPage.pageID <= 0 && name === '') {
+            return
+        }
+        const index = current.pages.findIndex(page => page.type === 4 && (key ? page.key === key : page.pageID === notesPage.pageID))
+        if (index < 0) {
+            return
+        }
+        const body: { pageID: number, attribute: 'safehouseNotesName', value: string, index?: number, scene?: string } = {
+            pageID: notesPage.pageID,
+            attribute: 'safehouseNotesName',
+            value: name
+        }
+        if (notesPage.pageID <= 0) {
+            body.index = index
+            body.scene = notesPage.scene
+        }
+        setInFlight(count => count + 1)
+        axios.post(safehouseApiURL + '/' + current.id + '/field', body)
+            .then(({ data }) => {
+                if (!data.success) {
+                    toast.error(typeof data.message === 'string' ? data.message : 'Save failed')
+                    return
+                }
+                const minted = typeof data.pageID === 'number' && data.pageID > 0 ? data.pageID : undefined
+                const live = safehouseRef.current
+                if (minted && live) {
+                    const nextLive = updateNotesNameState(replaceNotesPageID(live, notesPage.pageID, key, minted, notesPage.scene, index, name), minted, name, key)
+                    safehouseRef.current = nextLive
+                    setSafehouse(nextLive)
+                }
+                const snap = snapshotRef.current
+                if (!snap) {
+                    return
+                }
+                const nextPageID = minted ?? notesPage.pageID
+                let patched = minted
+                    ? replaceNotesPageID(snap, notesPage.pageID, key, minted, notesPage.scene, index, name)
+                    : snap
+                patched = updateNotesNameState(patched, nextPageID, name, key)
+                commitSnapshot(patched)
+                cacheLive()
+            })
+            .catch(error => {
+                toast.error(failureMessage(error))
+            })
+            .finally(() => {
+                setInFlight(count => Math.max(0, count - 1))
+            })
     }
 
     function swapWithNext(index: number) {
@@ -1103,7 +1195,9 @@ export default function safehouseHook(pathname: string, isEditing: boolean, blan
         moveToTop,
         moveToBottom,
         updateNotesScene,
-        persistNotesScene
+        persistNotesScene,
+        updateNotesName,
+        persistNotesName
     }
 
     return {

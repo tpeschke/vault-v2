@@ -42,5 +42,6 @@ create table if not exists clanPage1Kin (
 
 create table if not exists clanPage2 (
     pageID integer primary key,
-    scene text not null default ''
+    scene text not null default '',
+    name varchar(500) not null default ''
 );

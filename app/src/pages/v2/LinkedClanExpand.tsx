@@ -11,7 +11,9 @@ export default function LinkedClanExpand({ clanID }: Props) {
     const { clan, notesEpoch, updates } = clanHook(`/c/${clanID}`, false, false, { embedded: true })
     const pageType4Updates = {
         updateNotesScene: updates.updateNotesScene,
-        persistNotesScene: updates.persistNotesScene
+        persistNotesScene: updates.persistNotesScene,
+        updateNotesName: updates.updateNotesName,
+        persistNotesName: updates.persistNotesName
     }
 
     if (!clan) {
@@ -28,7 +30,7 @@ export default function LinkedClanExpand({ clanID }: Props) {
                         ) : page.type === 2 ? (
                             <PageType4
                                 key={`${page.key ?? page.pageID}:${notesEpoch}`}
-                                pageInfo={{ type: 4, pageID: page.pageID, key: page.key, scene: page.scene }}
+                                pageInfo={{ type: 4, pageID: page.pageID, key: page.key, scene: page.scene, name: page.name }}
                                 updates={pageType4Updates}
                                 notesEpoch={notesEpoch}
                                 ownsThisCharacter={clan.ownsThisClan}

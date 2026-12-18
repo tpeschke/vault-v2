@@ -8,13 +8,13 @@ import {
     isSafehouseNumber,
     isSection
 } from '@vault/common/interfaces/safehouse/safehouse'
-import { NOTES_STROKE_UNREADABLE } from '@vault/common/interfaces/v2/page4/notesScene'
+import { NOTES_NAME_MAX, NOTES_NAME_TOO_LONG, NOTES_STROKE_UNREADABLE } from '@vault/common/interfaces/v2/page4/notesScene'
 import { TEXTAREA_DEFAULT_MAX, textareaCharCount } from '@vault/common/textareaLimits'
 import { checkForContentTypeBeforeSending } from '../../controllers/common/sendingFunctions'
 import query from '../../db/database'
 import { Response } from '../../interfaces/apiInterfaces'
 import { SafehouseRequest } from '../view/viewSafehouse'
-import saveSafehouseNotesScene from './saveSafehouseNotesScene'
+import saveSafehouseNotesScene, { saveSafehouseNotesName } from './saveSafehouseNotesScene'
 
 const attributes: SafehouseFieldAttribute[] = [
     'safehouseFunctionName',
@@ -40,7 +40,8 @@ const attributes: SafehouseFieldAttribute[] = [
     'safehouseIncomeLastAccounting',
     'safehouseIncomeInsert',
     'safehouseIncomeDelete',
-    'safehouseNotesScene'
+    'safehouseNotesScene',
+    'safehouseNotesName'
 ]
 
 interface FieldRequest extends SafehouseRequest {
@@ -48,7 +49,9 @@ interface FieldRequest extends SafehouseRequest {
         pageID?: unknown,
         attribute?: unknown,
         value?: unknown,
-        index?: unknown
+        index?: unknown,
+        name?: unknown,
+        scene?: unknown
     }
 }
 
@@ -203,7 +206,35 @@ export async function editSafehouseField(request: FieldRequest, response: Respon
             refuse(response, NOTES_STROKE_UNREADABLE)
             return
         }
-        const written = await saveSafehouseNotesScene(safehouseID, pageID, value, request.body.index)
+        const written = await saveSafehouseNotesScene(safehouseID, pageID, value, request.body.index, request.body.name)
+        if (!written.ok) {
+            refuse(response, written.message)
+            return
+        }
+        checkForContentTypeBeforeSending(response, written.pageID
+            ? { success: true, pageID: written.pageID }
+            : { success: true })
+        return
+    }
+    if (attribute === 'safehouseNotesName') {
+        if (typeof pageID !== 'number' || !Number.isFinite(pageID) || !isAttribute(attribute)) {
+            refuse(response, 'Invalid field')
+            return
+        }
+        if (!await ownsSafehouse(safehouseID, request.user?.id)) {
+            refuse(response, "You Don't Own This Safehouse")
+            return
+        }
+        if (typeof value !== 'string') {
+            refuse(response, 'Invalid field')
+            return
+        }
+        if (value.length > NOTES_NAME_MAX) {
+            refuse(response, NOTES_NAME_TOO_LONG)
+            return
+        }
+        const scene = typeof request.body.scene === 'string' ? request.body.scene : ''
+        const written = await saveSafehouseNotesName(safehouseID, pageID, value, request.body.index, scene)
         if (!written.ok) {
             refuse(response, written.message)
             return

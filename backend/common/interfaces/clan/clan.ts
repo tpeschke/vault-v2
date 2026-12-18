@@ -46,7 +46,8 @@ export interface ClanPage2 {
     type: 2,
     pageID: number,
     key?: string,
-    scene: string
+    scene: string,
+    name: string
 }
 
 export interface ClanMissingPage {
@@ -90,7 +91,8 @@ export function emptyPage2(pageID: number, key?: string): ClanPage2 {
         type: 2,
         pageID,
         key,
-        scene: ''
+        scene: '',
+        name: ''
     }
 }
 
@@ -108,3 +110,4 @@ export type ClanFieldAttribute =
     | 'clanKinDelete'
     | 'clanTreasury'
     | 'clanNotesScene'
+    | 'clanNotesName'

@@ -88,6 +88,8 @@ export interface PageType3Updates {
 export interface PageType4Updates {
     updateNotesScene: (pageID: number, scene: string) => void
     persistNotesScene: (pageID: number, scene: string, key?: string) => void
+    updateNotesName: (pageID: number, name: string, key?: string) => void
+    persistNotesName: (pageID: number, name: string, key?: string) => void
 }
 
 export interface PageGutterUpdates {

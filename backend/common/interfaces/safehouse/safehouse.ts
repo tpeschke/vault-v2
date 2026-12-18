@@ -143,7 +143,8 @@ export interface SafehousePage4 {
     type: 4,
     pageID: number,
     key?: string,
-    scene: string
+    scene: string,
+    name: string
 }
 
 export interface SafehouseMissingPage {
@@ -204,7 +205,8 @@ export function emptyPage4(pageID: number, key?: string): SafehousePage4 {
         type: 4,
         pageID,
         key,
-        scene: ''
+        scene: '',
+        name: ''
     }
 }
 
@@ -297,6 +299,7 @@ export type SafehouseFieldAttribute =
     | 'safehouseIncomeInsert'
     | 'safehouseIncomeDelete'
     | 'safehouseNotesScene'
+    | 'safehouseNotesName'
 
 export interface SafehouseFunctionInsertValue {
     section: SafehouseSection,

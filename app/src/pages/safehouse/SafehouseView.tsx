@@ -34,7 +34,9 @@ export default function SafehouseView({ setLoading, pathname, blank = false }: P
     const { safehouse, isDirty, isViewSaving, notesEpoch, save, revert, restoreCatalogFromSnapshot, updates } = safehouseHook(pathname, isEditing, blank)
     const pageType4Updates = {
         updateNotesScene: updates.updateNotesScene,
-        persistNotesScene: updates.persistNotesScene
+        persistNotesScene: updates.persistNotesScene,
+        updateNotesName: updates.updateNotesName,
+        persistNotesName: updates.persistNotesName
     }
     const warnOnLeave = isDirty && isEditing
 

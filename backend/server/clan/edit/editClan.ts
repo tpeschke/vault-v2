@@ -8,7 +8,7 @@ import {
     CLAN_SHEET_CAP_MESSAGE,
     CLAN_SHEET_MAX
 } from '@vault/common/interfaces/clan/clan'
-import { NOTES_SCENE_MAX_BYTES } from '@vault/common/interfaces/v2/page4/notesScene'
+import { NOTES_NAME_MAX, NOTES_NAME_TOO_LONG, NOTES_SCENE_MAX_BYTES } from '@vault/common/interfaces/v2/page4/notesScene'
 import { textareaCaps, textareaCharCount } from '@vault/common/textareaLimits'
 import { checkForContentTypeBeforeSending } from '../../controllers/common/sendingFunctions'
 import query from '../../db/database'
@@ -44,7 +44,8 @@ interface PostedPage1 {
 
 interface PostedPage2 {
     pageID: number,
-    scene: string
+    scene: string,
+    name: string
 }
 
 function storedHeaderName(name: string): string {
@@ -167,9 +168,13 @@ function readPage2(value: unknown): PostedPage2 | null {
     if (typeof page.scene !== 'string') {
         return null
     }
+    if (page.name !== undefined && typeof page.name !== 'string') {
+        return null
+    }
     return {
         pageID: page.pageID,
-        scene: page.scene
+        scene: page.scene,
+        name: typeof page.name === 'string' ? page.name : ''
     }
 }
 
@@ -322,8 +327,8 @@ async function updateExistingPage2(clanID: number, index: number, page: PostedPa
         return false
     }
     const rows = await query(
-        `update clanPage2 set scene = $1 where pageID = $2 returning pageID`,
-        [page.scene, page.pageID]
+        `update clanPage2 set scene = $1, name = $2 where pageID = $3 returning pageID`,
+        [page.scene, page.name, page.pageID]
     )
     return Number(rows[0]?.pageid) > 0
 }
@@ -338,8 +343,8 @@ async function insertPage2(clanID: number, index: number, page: PostedPage2): Pr
         return false
     }
     const rows = await query(
-        `insert into clanPage2 (pageID, scene) values ($1, $2) returning pageID`,
-        [pageID, page.scene]
+        `insert into clanPage2 (pageID, scene, name) values ($1, $2, $3) returning pageID`,
+        [pageID, page.scene, page.name]
     )
     return Number(rows[0]?.pageid) > 0
 }
@@ -379,6 +384,10 @@ export async function editClan(request: EditRequest, response: Response) {
     }
     if (!clanNotesScenesWithinCap(pages)) {
         checkForContentTypeBeforeSending(response, { message: 'Notes sheet is limited to 100 MB' })
+        return
+    }
+    if (pages.some(page => !!page && typeof page === 'object' && (page as { type?: unknown }).type === 2 && typeof (page as { name?: unknown }).name === 'string' && ((page as { name: string }).name.length > NOTES_NAME_MAX))) {
+        checkForContentTypeBeforeSending(response, { message: NOTES_NAME_TOO_LONG })
         return
     }
     if (!clanSigilsWithinCap(pages)) {

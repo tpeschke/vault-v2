@@ -6,6 +6,7 @@ export default function emptyPageType4(pageID: number): Page4 {
         type: 4,
         pageID,
         scene: '',
+        name: '',
         key: makeTempID()
     }
 }
