@@ -6,6 +6,114 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 
 ## Active
 
+### T-281: Add notes-name columns on boot
+status: proposed
+source: rewrite-ledger/page4-view.md; Design 2026-12-18 answers 1, 7, 8, 13
+why: General Notes sheets have no stored name. The designer named a per-sheet name, default `''`, cap 500, no backfill of another string.
+scope: `backend/server/db/ensureSchema.ts`; `backend/server/v2/backupTables/page4.sql`; `backend/server/safehouse/safehouse.sql`; `backend/server/clan/clan.sql`. Owners: `schema-on-boot.md`, `page4-view.md`, `safehouse-notes.md`, `clan.md`. Add `name varchar(500)` default `''` on `v2Page4Notes`, `safehousePage4`, and `clanPage2`. `CREATE TABLE IF NOT EXISTS` for new DBs and `ADD COLUMN IF NOT EXISTS` for existing DBs. Do not insert page rows. Do not write any name other than the default. Do not change `scene`.
+steps:
+1. Add `name varchar(500)` default `''` to each of the three notes tables in `ensureSchema`, including `ADD COLUMN IF NOT EXISTS` after the existing create.
+2. Update the three SQL snapshots to the same column.
+3. Fail closed if a notes table exists and `name` is still missing after the patch.
+done when: Grep of `ensureSchema.ts`, `page4.sql`, `safehouse.sql`, and `clan.sql` finds `name varchar(500)` on those three tables. Server boot against the current DB leaves existing notes rows with `name` `''`. Server `tsc` exits 0.
+depends on: none
+open questions: none
+deviations from design: none
+result:
+
+### T-282: Character notes name on assemble, Save, mint, and field POST
+status: proposed
+source: rewrite-ledger/page4-view.md; Design 2026-12-18 answers 4, 5, 7, 8, 9
+why: The character notes payload has `scene` only. View blur, full Save, and mint must read and write `name`.
+scope: `backend/common/interfaces/v2/pageTypes.ts` (`Page4`); `backend/common/interfaces/v2/page1/viewPersist.ts`; `backend/server/v2/view/assembleV2Character/utilities/pageType4/assemblePageType4.ts`; `backend/server/v2/edit/utilities/pageType4/savePageType4.ts`; `backend/server/v2/add/pageType4/addPageType4.ts`; `backend/server/v2/edit/utilities/pageType4/savePage4Scene.ts`; `backend/server/v2/edit/editV2FieldController.ts`; `backend/server/v2/edit/editV2CharacterController.ts`; `app/src/pages/v2/hooks/updates/emptyPageType4.ts`. Owner: `page4-view.md`. Attribute `'page4Name'`. Refuse `name.length > 500` with `Notes sheet name is too long`. Do not trim. Do not unique names. Do not change scene cap checks. Do not add `features/`.
+steps:
+1. Add `name: string` to `Page4`. Assemble selects `name`; missing child → `name: ''`. `emptyPageType4` sets `name: ''`. Create insert may rely on the column default.
+2. `savePageType4` upserts `scene` and `name`. Full Save refuses any type-4 `name` longer than 500 before `savePages`, message `Notes sheet name is too long`, no `pages` key.
+3. Allowlist `'page4Name'`. `pageID > 0` updates `name` only on a type-4 page of this character. `pageID <= 0` mints like a stroke mint (index, sheet cap, shift) and stores `name` with scene `''` unless the body also carries a scene; success returns `pageID`. Longer name refuses and writes nothing.
+4. Stroke mint (`savePage4Scene`) writes the live `name` from the field body when present, else `''`. Client mint wiring is T-283.
+done when: Grep finds `name` on `Page4`, `assemblePageType4`, `savePageType4`, `emptyPageType4`, and `'page4Name'` on the field allowlist. A 501-character name is refused on field POST and on full Save. Server `tsc` exits 0.
+depends on: T-281
+open questions: none
+deviations from design: none
+result:
+
+### T-283: Draw and persist the character notes-name input
+status: proposed
+source: rewrite-ledger/page4-view.md; Design 2026-12-18 answers 2, 3, 4, 5, 6, 10
+why: The notes card has no name control. The designer asked for one input across the top of the page, always writable for the owner, view blur persist, Edit local until Save.
+scope: `app/src/pages/v2/pageTypes/pageType4/PageType4.tsx`; `PageType4.css`; `app/src/pages/v2/hooks/interfaces/UpdateInterfaces.ts`; `pageType4Updates.ts`; `getV2Updates.ts`; `characterHook.tsx`. Owner: `page4-view.md`. Input `character-value`, `maxLength={500}`, `placeholder=" "`, `aria-label` `Notes sheet name`, full width of the card content, inside `.page-type-four` above `.notes-editor`. Editor fills the remainder. Owner writable on view and Edit. Non-owner `readOnly`. View blur POSTs `'page4Name'` (mint when `pageID <= 0` and the name differs from `''`). While `isEditing`, update local state only. Skip POST when the blurred string matches the snapshot. Usual view-field toast on failure. Usual `.view-edit` / `.view-quick-edit` wash from `index.css`. Do not remount the editor on name change. Do not put the name in the scene JSON. Do not add `features/`.
+steps:
+1. Render the input as the first child of the notes card. Shrink `.notes-editor` so the letter box still holds the band.
+2. `updateNotesName` writes local `name` by `pageID` / key. Owner `onChange` uses it. Non-owner input is `readOnly` and does not POST.
+3. Owner view `onBlur` calls persist. Persist skips when `isEditing`, blank, or non-owner. `pageID <= 0` sends index and applies returned `pageID` on live and snapshot, keeping the client key. Success patches snapshot `name` and the character cache. In-flight uses the existing view spinner.
+4. Stroke mint POST includes the live `name`.
+done when: Grep of `PageType4.tsx` finds `character-value`, `maxLength={500}`, `Notes sheet name`, and `readOnly`. Grep of `characterHook.tsx` finds `'page4Name'`. App `tsc` exits 0 or only missing `frontend-config`. Browser: two type-4 sheets keep independent names; owner can type on the view; non-owner input is read-only; Edit name survives only after Save.
+depends on: T-282
+open questions: none
+deviations from design: none
+result:
+
+### T-284: Safehouse notes name store and persist
+status: proposed
+source: rewrite-ledger/safehouse-notes.md; Design 2026-12-18 answers 1, 4, 5
+why: Safehouse General Notes import `PageType4`. The safehouse payload and field path still omit `name`.
+scope: `backend/common/interfaces/safehouse/safehouse.ts` (`SafehousePage4`, `emptyPage4`, field attribute union); `backend/server/safehouse/view/viewSafehouse.ts`; `backend/server/safehouse/add/addSafehouse.ts`; `backend/server/safehouse/edit/editSafehouse.ts`; `editSafehouseField.ts`; `saveSafehouseNotesScene.ts`; `app/src/pages/safehouse/safehouseHook.tsx`; `SafehouseView.tsx` (pass-through only). Owner: `safehouse-notes.md`. Attribute `'safehouseNotesName'`. Same persist rules as character `'page4Name'`. Embedded character expand uses this hook, so the name band appears there too. Do not copy `PageType4`. Do not rename `ownsThisCharacter`.
+steps:
+1. Add `name` to `SafehousePage4` and `emptyPage4`. View select includes `name`; missing child → `''`.
+2. Full Save writes `name` and refuses length `> 500` with `Notes sheet name is too long` before page writes.
+3. Allowlist `'safehouseNotesName'`. View persist mints on `pageID <= 0` like the scene mint. Stroke mint writes live `name`. While `isEditing`, name stays local until Save.
+4. Hook persist and local update; `PageType4` already draws the band from T-283.
+done when: Grep finds `name` on `SafehousePage4` and `'safehouseNotesName'` on the safehouse field allowlist. App and server `tsc` exit 0 or only missing config. Browser: a safehouse notes sheet keeps its name across reload after a view blur.
+depends on: T-281, T-283
+open questions: none
+deviations from design: none
+result:
+
+### T-285: Clan notes name store, persist, and PageType4 pass-through
+status: proposed
+source: rewrite-ledger/clan.md; Design 2026-12-18 answers 1, 4, 5
+why: Clan General Notes is page type 2. `ClanView` and `LinkedClanExpand` build a `Page4` object that currently omits `name`.
+scope: `backend/common/interfaces/clan/clan.ts` (`ClanPage2`, `emptyPage2`, `ClanFieldAttribute`); `backend/server/clan/view/viewClan.ts`; `addClan.ts`; `editClan.ts`; `editClanField.ts`; `saveClanNotesScene.ts`; `app/src/pages/clan/clanHook.tsx`; `ClanView.tsx`; `app/src/pages/v2/LinkedClanExpand.tsx`. Owner: `clan.md`. Attribute `'clanNotesName'`. Same persist rules as character `'page4Name'`. Pass `name` on both `PageType4` mounts. Do not copy `PageType4`.
+steps:
+1. Add `name` to `ClanPage2` and `emptyPage2`. View select includes `name`; missing child → `''`.
+2. Full Save writes `name` and refuses length `> 500` with `Notes sheet name is too long`.
+3. Allowlist `'clanNotesName'`. View persist mints on `pageID <= 0`. Stroke mint writes live `name`. While editing, name stays local until Save.
+4. Both clan `PageType4` mounts pass `name: page.name`.
+done when: Grep finds `name` on `ClanPage2` and both `PageType4` object literals. Grep finds `'clanNotesName'`. App and server `tsc` exit 0 or only missing config. Browser: a clan notes sheet keeps its name across reload after a view blur.
+depends on: T-281, T-283
+open questions: none
+deviations from design: none
+result:
+
+### T-286: Keep the letter box and paint the notes name in PDFs
+status: proposed
+source: rewrite-ledger/page4-view.md; `download-character.md`; Design 2026-12-18 answers 2, 11
+why: The name band sits inside the letter page. Download already copies text inputs; the PDF must show the name, and the card must stay 816×1056.
+scope: Measure `.page-type-four` on a character notes sheet, a safehouse notes sheet, and a clan notes sheet. Download each of those three views and confirm the name is on that PDF page. Change `downloadCharacter.ts`, `downloadSafehouse.ts`, or `downloadClan.ts` only if the name is missing from the capture. Do not resize the letter box. Record overflow; do not compress the board to hide it.
+steps:
+1. After T-283–T-285, measure each notes card border box. Height and width stay 816×1056. If content extent exceeds 1056, record it on this result.
+2. Download a character, a safehouse, and a clan that each have a named notes sheet. The PDF page for that sheet shows the name.
+3. If a download misses the name, extend that download’s existing input copy only.
+done when: Measured notes-card border box is 816×1056 on the three views. Each of the three PDFs shows the notes name on that sheet’s page. Grep of the three download files still copies text `input` values.
+depends on: T-283, T-284, T-285
+open questions: none
+deviations from design: none
+result:
+
+### T-287: Point ledger routes at the notes-name decision
+status: proposed
+source: rewrite-ledger/page4-view.md; Design 2026-12-18
+why: A later agent looking up a notes-sheet name must land on `page4-view.md` without scanning.
+scope: `rewrite-ledger/00-START-HERE.md`; `rewrite-ledger/00-START-HERE.yaml`; `rewrite-ledger/feature-inventory.md`; `rewrite-ledger/quick-view-inputs.md`; `rewrite-ledger/schema-on-boot.md`; `rewrite-ledger/download-character.md`; `rewrite-ledger/add-page-type-1.md` (catalog sentence only). Do not add an L1 user-objective key. Do not change catalog identity.
+steps:
+1. Confirm the Order revisions on those ledger files still match the executed behavior. Fix a stale sentence; do not add a second canonical home.
+2. Grep `Type 4 has no catalog name` and keep that rule. The on-page name must not be described as a catalog name.
+done when: Ledger start panels route “notes sheet name” to `page4-view.md`. Grep of `feature-inventory.md` still says type 4 has no catalog name.
+depends on: T-286
+open questions: none
+deviations from design: none
+result:
+
 ### T-279: Make the Goal gray bar match the h1 height and sit flush
 status: done
 source: rewrite-ledger/page1-view.md; Design 2026-12-18 Goal bar answers 1–4

@@ -74,7 +74,7 @@ Revised 2026-10-04 (page type 3; Design Q2 analog, Q3 multiples, Q4 button only,
 Revised 2026-10-30 (page type 4; Design label placeholder, many copies):
 - Three labeled adds — **revised**: **+ Notes** to the right of NPCs & Equipment, always `emptyPageType4`.
 - Save gate through type 3 — **revised**: type 4 count is gated the same way.
-- Type 3 has no catalog name — **retained**. Type 4 has no catalog name.
+- Type 3 has no catalog name — **retained**. Type 4 has no catalog name. The on-page notes name (`page4-view.md`) is not catalog identity.
 - Create is not this control — **retained**. New characters also gain one type 4 from Create (`page4-view.md`).
 
 Revised 2026-10-30 (notes sheet quick edit; `page4-view.md`):
