@@ -12,14 +12,14 @@ source: rewrite-ledger/sheet-quick-nav.md; Design 2026-12-18 answers 1, 3, 4, 5,
 why: The view sidebar has no page list. The designer placed one under Show Quick Edit Locations, hidden on Edit and blank, disabled during download, with the list scrolling inside the sticky column.
 scope: `app/src/pages/v2/components/sidebar/Sidebar.tsx`; `Sidebar.css`; callers `app/src/pages/v2/V2View.tsx`, `app/src/pages/safehouse/SafehouseView.tsx`, `app/src/pages/clan/ClanView.tsx`. Owner: `sheet-quick-nav.md`. Do not edit `app/src/pages/v1/components/sidebar/`. Do not add `features/`. Until T-292–T-294 pass rows, a caller may pass an empty list.
 steps:
-1. Add a row list prop to the shared `Sidebar`. Each row is `{ key, label, targetId }`. Render the list under the Quick Edit button only when `!isBlank && !isEditing`.
+1. Add a row list prop to the shared `Sidebar`. Each row is `{ key, label, targetId }`, and `targetId` may be absent on a `Temporary` row. Render the list under the Quick Edit button only when `!isBlank && !isEditing`.
 2. Replace `.sidebar-shell` `height: 150px` with `height: auto` and `max-height: calc(100vh - 30px)` on the three sheet shells. Keep `position: sticky` and `top: 15px`. The list region uses `overflow-y: auto`. Buttons stay above the list and do not shrink away.
-3. A row click smooth-scrolls `document.getElementById(targetId)` to the top of the viewport. Do not mark a current row from scroll position. Do not write the URL hash.
+3. A row click smooth-scrolls `document.getElementById(targetId)` to the top of the viewport, including when `prefers-reduced-motion: reduce`. Do not mark a current row from scroll position. Do not write the URL hash. A row with no `targetId` does not scroll.
 4. When `isDownloading` is true, disable every row and ignore clicks. Leave the list mounted.
 5. Pass `isDownloading` through the three view callers if a caller does not already. Do not show the list on `/v/blank`, `/s/blank`, or `/c/blank`.
 done when: Grep of `Sidebar.tsx` finds the list render under the Quick Edit button and a blank/edit guard. Grep of `Sidebar.css` finds `max-height: calc(100vh - 30px)` and `overflow-y: auto`, and finds no `height: 150px`. Grep of the v1 sidebar finds no quick-nav list. On a real character view, the list is under **Show Quick Edit Locations**. Edit hides it. `/v/blank` has no list. Starting Download disables the rows. A tall list scrolls inside the sidebar. App `tsc` exits 0 or only missing `frontend-config`.
 depends on: none
-open questions: Should smooth scroll become an instant jump when `prefers-reduced-motion: reduce`?
+open questions: none
 deviations from design: none
 result:
 
@@ -30,13 +30,13 @@ why: Character rows must follow the Main Info, dependent-page, and notes-label r
 scope: `app/src/pages/v2/V2View.tsx`; `LinkedSafehouseExpand.tsx`; `LinkedClanExpand.tsx`. Owner: `sheet-quick-nav.md`. Read live `character.pages`. Do not change card layout. Do not add a backend field.
 steps:
 1. Build character rows from `character.pages` in order. Type 1 uses `generalInfo.name`. Types 2 and 3 use the nearest earlier type 1. Type 4 uses notes `name` when `trim()` is not empty; otherwise the nearest earlier type 1. Apply the empty-name and missing-owner strings in `sheet-quick-nav.md`. Target `#sheet-{pageID}`.
-2. For each type 5, while the linked safehouse is unloaded, emit one temporary row. After load, replace it with one row per linked safehouse page, named by the safehouse rules, targeting `#linked-safehouse-{safehouseID}-sheet-{pageID}`.
+2. For each type 5, while the linked safehouse is unloaded, emit one row labeled `Temporary` with no `targetId`. After load, replace it with one row per linked safehouse page, named by the safehouse rules, targeting `#linked-safehouse-{safehouseID}-sheet-{pageID}`.
 3. Do the same for type 6 with the clan rules and `#linked-clan-{clanID}-sheet-{pageID}`.
 4. While download has unmounted the expansions, omit those linked page rows. Keep the character sheet rows, disabled by T-291.
 5. Pass the rows into `Sidebar`.
-done when: On a character with two Main Info pages, a Skills page under the second, an unlabeled Notes page, a labeled Notes page, a whitespace-only Notes name, a linked safehouse, and a linked clan, each visible card has one row with the `sheet-quick-nav.md` text, and a click brings that card’s wrapper to the top. A loading link shows one temporary row, then the expanded page rows. App `tsc` exits 0 or only missing `frontend-config`.
+done when: On a character with two Main Info pages, a Skills page under the second, an unlabeled Notes page, a labeled Notes page, a whitespace-only Notes name, a linked safehouse, and a linked clan, each visible card has one row with the `sheet-quick-nav.md` text, and a click brings that card’s wrapper to the top. A loading link shows one row labeled `Temporary`, then the expanded page rows. App `tsc` exits 0 or only missing `frontend-config`.
 depends on: T-291
-open questions: What text does the temporary loading row show?
+open questions: none
 deviations from design: none
 result:
 
