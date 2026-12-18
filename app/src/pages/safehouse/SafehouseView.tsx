@@ -1,12 +1,13 @@
 import '../View.css'
 import '../v2/V2View.css'
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { useBlocker } from 'react-router-dom'
 import { toast } from 'react-toastify'
 import { SAFEHOUSE_SHEET_CAP_MESSAGE, SAFEHOUSE_SHEET_MAX } from '@vault/common/interfaces/safehouse/safehouse'
 import { SetLoadingFunction } from '../../components/loading/Loading'
 import LoadingIndicator from '../../components/loading/components/LoadingIndicator'
 import Sidebar from '../v2/components/sidebar/Sidebar'
+import { safehouseSheetQuickNavRows } from '../v2/components/sidebar/sheetQuickNav'
 import BlankContext from '../v2/contexts/BlankContext'
 import EditingContext from '../v2/contexts/EditingContext'
 import PageType4 from '../v2/pageTypes/pageType4/PageType4'
@@ -32,6 +33,12 @@ export default function SafehouseView({ setLoading, pathname, blank = false }: P
     const downloadStarted = useRef(false)
 
     const { safehouse, isDirty, isViewSaving, notesEpoch, save, revert, restoreCatalogFromSnapshot, updates } = safehouseHook(pathname, isEditing, blank)
+    const quickNavRows = useMemo(() => {
+        if (!safehouse || blank || isEditing) {
+            return []
+        }
+        return safehouseSheetQuickNavRows(safehouse.pages, pageID => `sheet-${pageID}`, 'sheet')
+    }, [safehouse, blank, isEditing])
     const pageType4Updates = {
         updateNotesScene: updates.updateNotesScene,
         persistNotesScene: updates.persistNotesScene,
@@ -364,6 +371,7 @@ export default function SafehouseView({ setLoading, pathname, blank = false }: P
                                 isViewSaving={isViewSaving}
                                 onDownload={onDownload}
                                 isDownloading={isDownloading}
+                                quickNavRows={quickNavRows}
                             />
                         )}
                     </div>

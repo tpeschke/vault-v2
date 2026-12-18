@@ -1,16 +1,25 @@
-import { Fragment } from 'react'
+import { Fragment, useEffect, useRef } from 'react'
 import PageType4 from './pageTypes/pageType4/PageType4'
 import PageTypeSafehouse from '../safehouse/PageTypeSafehouse'
 import PageTypeSafehouseDamage from '../safehouse/PageTypeSafehouseDamage'
 import PageTypeSafehouseStress from '../safehouse/PageTypeSafehouseStress'
 import safehouseHook from '../safehouse/safehouseHook'
+import { SafehousePage } from '@vault/common/interfaces/safehouse/safehouse'
 
 interface Props {
     safehouseID: number
+    onPages?: (pages: SafehousePage[] | 'failed' | null) => void
 }
 
-export default function LinkedSafehouseExpand({ safehouseID }: Props) {
-    const { safehouse, notesEpoch, updates } = safehouseHook(`/s/${safehouseID}`, false, false, { embedded: true })
+export default function LinkedSafehouseExpand({ safehouseID, onPages }: Props) {
+    const { safehouse, loadFailed, notesEpoch, updates } = safehouseHook(`/s/${safehouseID}`, false, false, { embedded: true })
+    const onPagesRef = useRef(onPages)
+    onPagesRef.current = onPages
+
+    useEffect(() => {
+        onPagesRef.current?.(safehouse ? safehouse.pages : loadFailed ? 'failed' : null)
+        return () => onPagesRef.current?.(null)
+    }, [safehouse, loadFailed])
     const pageType4Updates = {
         updateNotesScene: updates.updateNotesScene,
         persistNotesScene: updates.persistNotesScene,

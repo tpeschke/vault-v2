@@ -231,6 +231,7 @@ function failureMessage(error: unknown): string {
 export default function safehouseHook(pathname: string, isEditing: boolean, blank: boolean, options?: { embedded?: boolean }) {
     const embedded = !!options?.embedded
     const [safehouse, setSafehouse] = useState<Safehouse | null>(null)
+    const [loadFailed, setLoadFailed] = useState(false)
     const [snapshot, setSnapshot] = useState<Safehouse | null>(null)
     const [saving, setSaving] = useState(false)
     const [inFlight, setInFlight] = useState(0)
@@ -272,18 +273,24 @@ export default function safehouseHook(pathname: string, isEditing: boolean, blan
             }
             return
         }
+        setLoadFailed(false)
         const apply = (data: Safehouse & { message?: string }) => {
             if (!data || data.message || !data.pages) {
                 if (!embedded) {
                     navigate('/')
+                } else {
+                    setLoadFailed(true)
                 }
                 return
             }
+            setLoadFailed(false)
             capture(data)
         }
         const onFail = () => {
             if (!embedded) {
                 navigate('/')
+            } else {
+                setLoadFailed(true)
             }
         }
         const cached = cache[safehouseID]
@@ -1202,6 +1209,7 @@ export default function safehouseHook(pathname: string, isEditing: boolean, blan
 
     return {
         safehouse,
+        loadFailed,
         isDirty: !!(safehouse && snapshot && JSON.stringify(safehouse) !== JSON.stringify(snapshot)),
         isViewSaving: saving || inFlight > 0,
         notesEpoch,

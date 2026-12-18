@@ -1,12 +1,13 @@
 import '../View.css'
 import '../v2/V2View.css'
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { useBlocker } from 'react-router-dom'
 import { toast } from 'react-toastify'
 import { CLAN_SHEET_CAP_MESSAGE, CLAN_SHEET_MAX } from '@vault/common/interfaces/clan/clan'
 import { SetLoadingFunction } from '../../components/loading/Loading'
 import LoadingIndicator from '../../components/loading/components/LoadingIndicator'
 import Sidebar from '../v2/components/sidebar/Sidebar'
+import { clanSheetQuickNavRows } from '../v2/components/sidebar/sheetQuickNav'
 import BlankContext from '../v2/contexts/BlankContext'
 import EditingContext from '../v2/contexts/EditingContext'
 import PageType4 from '../v2/pageTypes/pageType4/PageType4'
@@ -30,6 +31,12 @@ export default function ClanView({ setLoading, pathname, blank = false }: Props)
     const downloadStarted = useRef(false)
 
     const { clan, isDirty, isViewSaving, notesEpoch, save, revert, restoreCatalogFromSnapshot, updates } = clanHook(pathname, isEditing, blank)
+    const quickNavRows = useMemo(() => {
+        if (!clan || blank || isEditing) {
+            return []
+        }
+        return clanSheetQuickNavRows(clan.pages, pageID => `sheet-${pageID}`, 'sheet')
+    }, [clan, blank, isEditing])
     const pageType4Updates = {
         updateNotesScene: updates.updateNotesScene,
         persistNotesScene: updates.persistNotesScene,
@@ -338,6 +345,7 @@ export default function ClanView({ setLoading, pathname, blank = false }: Props)
                                 isViewSaving={isViewSaving}
                                 onDownload={onDownload}
                                 isDownloading={isDownloading}
+                                quickNavRows={quickNavRows}
                             />
                         )}
                     </div>

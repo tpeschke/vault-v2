@@ -94,6 +94,7 @@ export default function clanHook(pathname: string, isEditing: boolean, blank: bo
     const dispatch = useDispatch()
     const cache: ClanCacheMap = useSelector((state: { charactersCache: { characterCache: { clan: ClanCacheMap } } }) => state.charactersCache.characterCache.clan)
     const [clan, setClan] = useState<Clan | null>(null)
+    const [loadFailed, setLoadFailed] = useState(false)
     const [snapshot, setSnapshot] = useState<Clan | null>(null)
     const [inFlight, setInFlight] = useState(0)
     const [notesEpoch, setNotesEpoch] = useState(0)
@@ -123,18 +124,24 @@ export default function clanHook(pathname: string, isEditing: boolean, blank: bo
             }
             return
         }
+        setLoadFailed(false)
         const apply = (data: Clan & { message?: string }) => {
             if (!data || data.message || !data.pages) {
                 if (!embedded) {
                     navigate('/')
+                } else {
+                    setLoadFailed(true)
                 }
                 return
             }
+            setLoadFailed(false)
             capture(data)
         }
         const onFail = () => {
             if (!embedded) {
                 navigate('/')
+            } else {
+                setLoadFailed(true)
             }
         }
         const cached = cache[clanID]
@@ -676,6 +683,7 @@ export default function clanHook(pathname: string, isEditing: boolean, blank: bo
 
     return {
         clan,
+        loadFailed,
         isDirty,
         isViewSaving,
         notesEpoch,

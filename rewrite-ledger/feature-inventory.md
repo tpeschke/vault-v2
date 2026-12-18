@@ -41,6 +41,8 @@ Not present: quick-edit.
 
 Quick view inputs (Unspent CrP, Current Favor, vitals dice, Die Penalty, Current Damage, Current Stress, Current Emotions; type-2 leftover notes; type-3 Relationship P and Gear) are view controls, not a feature. View inputs persist on blur; view die clicks persist `dieIndex`; type-3 flag clicks persist the boolean. A v1-matched sidebar button highlights those locations. Canonical: `quick-view-inputs.md`.
 
+Sheet quick nav is view chrome, not a feature. On a real character, safehouse, or clan view, the sidebar lists each visible page under Show Quick Edit Locations and scrolls to that card. Canonical: `sheet-quick-nav.md`.
+
 ## Safehouse
 
 - List safehouses

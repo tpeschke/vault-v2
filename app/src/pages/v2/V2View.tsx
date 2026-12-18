@@ -1,6 +1,6 @@
 import '../View.css'
 import './V2View.css'
-import { Fragment, useEffect, useRef, useState } from "react"
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useBlocker } from "react-router-dom"
 import { toast } from "react-toastify"
 import { SetLoadingFunction } from "../../components/loading/Loading"
@@ -21,6 +21,9 @@ import ClanLinkPicker from './ClanLinkPicker'
 import LinkedClanExpand from './LinkedClanExpand'
 import { downloadPages, pdfFileName } from './hooks/utilities/downloadCharacter'
 import { SHEET_PAGE_CAP_MESSAGE, SHEET_PAGE_MAX, sheetPageCount } from '@vault/common/interfaces/v2/sheetPageCap'
+import { SafehousePage } from '@vault/common/interfaces/safehouse/safehouse'
+import { ClanPage } from '@vault/common/interfaces/clan/clan'
+import { characterSheetQuickNavRows, LinkedSheetPages } from './components/sidebar/sheetQuickNav'
 
 interface Props {
     setLoading?: SetLoadingFunction,
@@ -33,11 +36,54 @@ export default function V2View({ setLoading, pathname, blank = false }: Props) {
     const [isEditing, setIsEditing] = useState(false)
     const [viewQuickEdit, setViewQuickEdit] = useState(false)
     const [isDownloading, setIsDownloading] = useState(false)
+    const [linkedSafehousePages, setLinkedSafehousePages] = useState<Record<number, LinkedSheetPages<SafehousePage>>>({})
+    const [linkedClanPages, setLinkedClanPages] = useState<Record<number, LinkedSheetPages<ClanPage>>>({})
     const downloadStarted = useRef(false)
+
+    const rememberSafehousePages = useCallback((safehouseID: number, pages: LinkedSheetPages<SafehousePage> | null) => {
+        setLinkedSafehousePages(current => {
+            if (pages === null) {
+                if (!(safehouseID in current)) {
+                    return current
+                }
+                const next = { ...current }
+                delete next[safehouseID]
+                return next
+            }
+            if (current[safehouseID] === pages) {
+                return current
+            }
+            return { ...current, [safehouseID]: pages }
+        })
+    }, [])
+
+    const rememberClanPages = useCallback((clanID: number, pages: LinkedSheetPages<ClanPage> | null) => {
+        setLinkedClanPages(current => {
+            if (pages === null) {
+                if (!(clanID in current)) {
+                    return current
+                }
+                const next = { ...current }
+                delete next[clanID]
+                return next
+            }
+            if (current[clanID] === pages) {
+                return current
+            }
+            return { ...current, [clanID]: pages }
+        })
+    }, [])
 
     const { character, isDirty, isViewSaving, notesEpoch, restoreCatalogFromSnapshot, updateFunctions } = characterHook(pathname, isEditing, blank)
     const { saveCharacterToBackend, revertCharacter, pageType1Updates, pageType2Updates, pageType3Updates, pageType4Updates, pageGutterUpdates } = updateFunctions
     const warnOnLeave = isDirty && isEditing
+
+    const quickNavRows = useMemo(() => {
+        if (!character || blank || isEditing) {
+            return []
+        }
+        return characterSheetQuickNavRows(character.pages, linkedSafehousePages, linkedClanPages, !isDownloading)
+    }, [character, blank, isEditing, isDownloading, linkedSafehousePages, linkedClanPages])
 
     useEffect(() => {
         if (character && isInitialLoad) {
@@ -210,7 +256,7 @@ export default function V2View({ setLoading, pathname, blank = false }: Props) {
                                     if (isEditing) {
                                         card = <SafehouseLinkPlaceholder safehouseID={page.safehouseID} name={page.name} />
                                     } else if (!isDownloading) {
-                                        card = <LinkedSafehouseExpand safehouseID={page.safehouseID} />
+                                        card = <LinkedSafehouseExpand safehouseID={page.safehouseID} onPages={pages => rememberSafehousePages(page.safehouseID, pages)} />
                                     } else {
                                         card = <></>
                                     }
@@ -219,7 +265,7 @@ export default function V2View({ setLoading, pathname, blank = false }: Props) {
                                     if (isEditing) {
                                         card = <ClanLinkPlaceholder clanID={page.clanID} name={page.name} />
                                     } else if (!isDownloading) {
-                                        card = <LinkedClanExpand clanID={page.clanID} />
+                                        card = <LinkedClanExpand clanID={page.clanID} onPages={pages => rememberClanPages(page.clanID, pages)} />
                                     } else {
                                         card = <></>
                                     }
@@ -467,6 +513,7 @@ export default function V2View({ setLoading, pathname, blank = false }: Props) {
                             isViewSaving={isViewSaving}
                             onDownload={onDownload}
                             isDownloading={isDownloading}
+                            quickNavRows={quickNavRows}
                         />
                     }
                 </div>

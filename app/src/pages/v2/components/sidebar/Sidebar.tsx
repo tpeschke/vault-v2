@@ -3,6 +3,7 @@ import './Sidebar.css'
 import EditingContext from '../../contexts/EditingContext'
 import BlankContext from '../../contexts/BlankContext'
 import LoadingIndicator from '../../../../components/loading/components/LoadingIndicator'
+import { SheetQuickNavRow } from './sheetQuickNav'
 
 interface Props {
     saveCharacter: () => void,
@@ -13,7 +14,15 @@ interface Props {
     ownsThisCharacter: boolean
     isViewSaving: boolean,
     onDownload: () => void,
-    isDownloading: boolean
+    isDownloading: boolean,
+    quickNavRows?: SheetQuickNavRow[]
+}
+
+function scrollToQuickNavTarget(targetId: string | undefined) {
+    if (!targetId) {
+        return
+    }
+    document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
 export default function Sidebar({
@@ -25,7 +34,8 @@ export default function Sidebar({
     ownsThisCharacter,
     isViewSaving,
     onDownload,
-    isDownloading
+    isDownloading,
+    quickNavRows = []
 }: Props) {
     const isEditing = useContext(EditingContext)
     const isBlank = useContext(BlankContext)
@@ -55,6 +65,28 @@ export default function Sidebar({
                         :
                         <button onClick={toggleViewQuickEdit} disabled={isDownloading}><i className="fa-solid fa-eye"></i> Show Quick Edit Locations</button>
                     )}
+                    {!isBlank &&
+                        <div className='sidebar-quick-nav'>
+                            <h2>Quick Nav</h2>
+                            <ul>
+                                {quickNavRows.map(row => (
+                                    <li>
+                                        <button
+                                            key={row.key}
+                                            type='button'
+                                            disabled={isDownloading}
+                                            onClick={() => {
+                                                if (isDownloading) {
+                                                    return
+                                                }
+                                                scrollToQuickNavTarget(row.targetId)
+                                            }}
+                                        >{row.label}</button>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    }
                 </>
             }
         </div>
