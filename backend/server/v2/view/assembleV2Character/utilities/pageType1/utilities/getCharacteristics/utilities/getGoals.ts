@@ -7,7 +7,7 @@ interface GoalReturn {
     goal: string
 }
 
-const getGoalsSQL = `select * from v2goals where pageID = $1`
+const getGoalsSQL = `select * from v2goals where pageID = $1 order by id`
 
 export default async function getGoals(pageID: number): Promise<Goal[]> {
     const info: GoalReturn[] = await query(getGoalsSQL, pageID)

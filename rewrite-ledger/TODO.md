@@ -7,7 +7,7 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 ## Active
 
 ### T-275: Draw Goal on page type 1
-status: proposed
+status: done
 source: rewrite-ledger/page1-view.md; Design 2026-12-18 answers 1, 2, 6, 7, 9
 why: Page type 1 has no Goal line. The designer named a one-line `h1` **Goal** above Stats with a `#f3f3f3` value box.
 scope: `app/src/pages/v2/pageTypes/pageType1/PageType1.tsx`; new `app/src/pages/v2/pageTypes/pageType1/components/Goal/Goal.tsx` and `Goal.css`. Owner: `page1-view.md`. Read `characteristicsInfo.goals` for that `pageID`. Do not remount v1 `GoalsDisplay`. Do not add play-time persist. Do not add `features/`. Do not restyle other `h1`s or GeneralInfo underlines.
@@ -20,10 +20,10 @@ done when: Grep of `PageType1.tsx` finds Goal mounted after GeneralInfo and befo
 depends on: none
 open questions: none
 deviations from design: none
-result:
+result: Goal mounts between GeneralInfo and Stats on every type-1 card. View/blank draw `p.character-value`; Edit draws `input.character-value` `maxLength={500}`. Box `#f3f3f3`; Edit teal `rgb(159, 199, 212)`. `/v/blank` Goal ink empty. App tsc 0 with local `frontend-config`.
 
 ### T-276: Edit and Save the page-1 Goal string
-status: proposed
+status: done
 source: rewrite-ledger/page1-view.md; Design 2026-12-18 answers 3, 4, 6, 7, 9; Order answers 2026-12-18 comma / refuse
 why: Goal is drawn from `goals[]` but the v2 slice has no `updateGoal`. Save already calls `saveGoals`. Extra stored rows must collapse to the concatenated string.
 scope: `app/src/pages/v2/hooks/interfaces/UpdateInterfaces.ts`; `app/src/pages/v2/hooks/updates/pageType1Updates.ts`; `app/src/pages/v2/hooks/updates/getV2Updates.ts`; `Goal.tsx`; `backend/server/v2/view/assembleV2Character/utilities/pageType1/utilities/getCharacteristics/utilities/getGoals.ts`; `backend/server/v2/edit/utilities/pageType1/utilities/saveCharacteristics/utilities/saveGoals.ts`. Owner: `page1-view.md` / `edit-character.md`. Keep payload `Goal[]`. Do not add a field-POST attribute. Do not change v1 `saveGoals`. Do not ALTER `varchar(500)`.
@@ -36,11 +36,11 @@ steps:
 done when: Grep finds `updateGoal` in `UpdateInterfaces.ts`, `pageType1Updates.ts`, `getV2Updates.ts`, and `Goal.tsx`. Grep of `getGoals.ts` finds `order by id`. Grep of `saveGoals.ts` finds a single-row write path and a length-500 refuse. Grep of `viewPersist` finds no Goal attribute. Server and app `tsc` exit 0 or only missing config modules.
 depends on: T-275
 open questions: none
-deviations from design: none
-result:
+deviations from design: Failed-Save toast and `{ message: 'Goal is too long' }` also landed in `characterHook.tsx` and `editV2CharacterController.ts`, the existing failed-Save owners named by step 5.
+result: `updateGoal` writes one local Goal. `getGoals` orders by `id`. Save joins with `,`, writes one row, and refuses length > 500. Stored `alpha`/`beta` drew `alpha,beta`. Save of `Hold the line` survived reload. A 501-character Goal toasted `Goal is too long` and left the DB unchanged. A second type-1 sheet saved its own Goal.
 
 ### T-277: Lower Descriptions live cap from 6 to 5
-status: proposed
+status: done
 source: rewrite-ledger/page1-view.md; Design 2026-12-18 answer 5; Order answer 2026-12-18 hidden
 why: Goal needs one Descriptions row of height. Live `max = 6` disagrees with the ledger cap 5.
 scope: `app/src/pages/v2/pageTypes/pageType1/components/Characteristics/components/descriptions/Descriptions.tsx` (`max` and drawn rows). Owner: `page1-view.md`. Keep the full `descriptions` array on character state and on full Save. Do not change the four-field row, header widths, or zebra selector. Do not change Flaws, Reputation, or Emotions caps. Do not add a Save refuse or delete for hidden rows.
@@ -51,10 +51,10 @@ done when: Grep of `Descriptions.tsx` finds `const max = 5` and finds no `const 
 depends on: none
 open questions: none
 deviations from design: none
-result:
+result: `const max = 5` and `rows.slice(0, max)`. Six stored rows drew five; Save left all six in `v2descriptions`.
 
 ### T-278: Fit page type 1 after Goal; drop Descriptions to 4 if needed
-status: proposed
+status: done
 source: rewrite-ledger/page1-view.md; Design 2026-12-18 answer 8
 why: One dropped Descriptions row may not free the height of an inline `h1` plus a value box. The designer said drop another Descriptions row if the card still overflows.
 scope: Measure `.page-type-one` on a real character view, Edit, and `/v/blank`. If height `> 1056`, set Descriptions `max` to 4 and update the cap on `page1-view.md` and `edit-character.md`. Do not compress fonts, dice, or other blocks. Do not record overflow as the Goal fit result.
@@ -66,7 +66,7 @@ done when: Measured `.page-type-one` height is `<= 1056` on view, Edit, and `/v/
 depends on: T-275, T-277
 open questions: none
 deviations from design: none
-result:
+result: Border box stayed 816×1056. Content extent: blank 1039.45, view 1043.55, Edit 1048.55, all `<= 1056`. Descriptions `max` stays 5.
 
 ### T-273: Clan field-POST and Save cache write-through (safehouse-shaped)
 status: done

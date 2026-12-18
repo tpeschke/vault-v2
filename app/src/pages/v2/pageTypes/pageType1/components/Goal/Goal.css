@@ -1,0 +1,28 @@
+.goal-v2 {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    margin: 3px 0;
+}
+
+.goal-v2 h1 {
+    margin-right: 5px;
+    flex: 0 0 auto;
+}
+
+.goal-v2 p,
+.goal-v2 input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    min-height: 17.38px;
+    background: #f3f3f3;
+}
+
+.v2 .view-edit .goal-v2 input {
+    background: rgb(159, 199, 212) !important;
+}
+
+.v2 .view-edit .goal-v2 input:hover {
+    background: rgb(145, 181, 194) !important;
+}

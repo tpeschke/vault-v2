@@ -2,6 +2,7 @@ import './PageType1.css'
 import { Page1 } from "@vault/common/interfaces/v2/pageTypes";
 import DoubleColumn from "../components/doubleColumn/DoubleColumn";
 import GeneralInfoDisplay from './components/GeneralInfo/GeneralInfo';
+import GoalDisplay from './components/Goal/Goal';
 import StatsDisplay from './components/Stats/Stats';
 import CharacteristicsDisplay from './components/Characteristics/Characteristics';
 import PositionsDisplay from './components/Positions/Positions';
@@ -26,6 +27,7 @@ export default function PageType1({ pageInfo, index, updates }: Props) {
             <DoubleColumn>
                 <>
                     <GeneralInfoDisplay generalInfo={generalInfo} pageID={pageID} updates={updates} />
+                    <GoalDisplay goals={characteristicsInfo.goals} pageID={pageID} updates={updates} />
                     <StatsDisplay stats={stats} pageID={pageID} updates={updates} />
                     <CharacteristicsDisplay characteristicsInfo={characteristicsInfo} pageID={pageID} updates={updates} />
                     <FavorDisplay favor={favor} pageID={pageID} updates={updates} />
