@@ -6,6 +6,38 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 
 ## Active
 
+### T-289: Pad and gray the notes-name input
+status: proposed
+source: rewrite-ledger/page4-view.md; Design 2026-12-18 notes-name chrome answers 1–5, 7
+why: The notes-name input uses the sheet input chrome and does not stand out from the board. The designer named `#f3f3f3` and `5px` padding on each side.
+scope: `app/src/pages/v2/pageTypes/pageType4/PageType4.css`. Owner: `page4-view.md`. Style `.notes-name` on the shared card. Do not edit `PageType4.tsx`, `View.css`, `index.css`, `Goal.css`, or the download files. Do not restyle other `character-value` inputs. Do not add a border, radius, or fixed height.
+steps:
+1. On `.page-type-four .notes-name`, set `background: #f3f3f3` and `padding: 5px`. Keep `box-sizing: border-box` and full width.
+2. Release the sheet-wide input height on this input only, including `:placeholder-shown`, so empty and filled heights match and the padding does not clip the line. Do not change `View.css`.
+3. Do not let the gray rule override `.view-edit input`, `.view-quick-edit input`, or their hover backgrounds. The usual wash stays on top of the gray.
+4. Non-owner `readOnly` uses the same resting gray and padding.
+done when: Grep of `PageType4.css` finds `#f3f3f3`, `padding: 5px`, and `notes-name`. Grep of `View.css` still finds `padding: 0` on `input.character-value`. Grep of `index.css` still finds the usual `.view-edit input` wash. Browser on `/v/2`, `/s/2`, and `/c/2`: computed padding is `5px` on each side, resting background is `rgb(243, 243, 243)`, empty and filled heights are equal and taller than `17.38px`, and each notes card border box stays `816×1056`. With Quick Edit Locations shown, and again in Edit, the notes-name background is the usual wash, not `#f3f3f3`. A non-owner notes-name input keeps the resting gray and `5px` padding. App `tsc` exits 0 or only missing `frontend-config`.
+depends on: none
+open questions: none
+deviations from design: none
+result:
+
+### T-290: Keep the letter box and paint the notes-name chrome in PDFs
+status: proposed
+source: rewrite-ledger/page4-view.md; `download-character.md`; Design 2026-12-18 notes-name chrome answer 6
+why: The designer asked the PDF to show the gray fill and the padding. Download already copies padding and keeps the input class.
+scope: Measure `.page-type-four` after T-289. Download a character and confirm the notes page shows the name on the `#f3f3f3` band with the padding. Change `downloadCharacter.ts`, `downloadSafehouse.ts`, or `downloadClan.ts` only if that capture misses the gray or the padding. Do not resize the letter box. Do not execute T-288 in this TODO.
+steps:
+1. Remeasure each notes card border box on a character, a safehouse, and a clan. Height and width stay 816×1056. If content extent exceeds 1056, record it.
+2. Download the character. The notes PDF page shows the name, the gray band, and the inset text.
+3. If sidebar Download of the safehouse or clan still throws the T-288 ruled-line error, record that and check a notes-card capture for the same gray and padding. Do not treat that throw as a missing name-chrome bug.
+4. If a capture misses the gray or the padding, extend that download’s existing field copy only.
+done when: Notes-card border box is 816×1056 on the three views, or overflow is recorded. The character PDF notes page shows the name on `#f3f3f3` with the text inset. Safehouse and clan either show the same on a written PDF or the result records the T-288 throw and the notes-card capture. Grep of the three download files still copies text `input` values.
+depends on: T-289
+open questions: none
+deviations from design: none
+result:
+
 ### T-281: Add notes-name columns on boot
 status: done
 source: rewrite-ledger/page4-view.md; Design 2026-12-18 answers 1, 7, 8, 13

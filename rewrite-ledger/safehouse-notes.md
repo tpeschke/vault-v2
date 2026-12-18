@@ -41,6 +41,6 @@ Revised 2026-12-18 (notes sheet name; `page4-view.md`):
 - Payload `scene` only — **revised**: also `name`.
 - Store `scene` only — **revised**: also `name varchar(500)` default `''`.
 - Type 4 has no catalog name — **retained**.
-- Import `PageType4` — **retained**. The shared card draws the name band.
+- Import `PageType4` — **retained**. The shared card draws the name band, including the `#f3f3f3` fill and `5px` padding (`page4-view.md`).
 
 TODOs: T-214–T-220 (done); notes name: T-281, T-284, T-286, T-287

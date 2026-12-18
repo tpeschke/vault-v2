@@ -128,6 +128,6 @@ Revised 2026-12-16 (Capability quick-edit; designer answers: keep play-time cont
 Touches: `app/src/pages/clan/`; `app/src/pages/v2/components/sidebar/Sidebar.css`; `app/src/pages/home/`; `app/src/routes/AllRoutes.tsx`; `app/src/components/header/`; `app/src/hooks/UsersClansHook.tsx`; unindexed redux cache slice; `backend/common/interfaces/clan/`; `backend/common/textareaLimits.ts`; `backend/server/clan/`; unindexed `vault.ts` / `ensureSchema.ts`; `00-START-HERE.yaml`; `rewrite-ledger/feature-inventory.md`; `fsd-colocation.md`; `header-blank-sheets.md`; `schema-on-boot.md`; `clan-sigil.md`
 Revised 2026-12-18 (notes sheet name; `page4-view.md`):
 - Clan page type 2 payload `scene` only — **revised**: also `name`.
-- Import `PageType4` — **retained**. Pass `name` on the object already built for that mount.
+- Import `PageType4` — **retained**. Pass `name` on the object already built for that mount. The shared card draws the `#f3f3f3` fill and `5px` padding (`page4-view.md`).
 
 TODOs: T-234–T-244, T-248; character link: T-245–T-247, T-249–T-255 (`character-clan-link.md`); sheet chrome: T-256–T-258; blank geometry/caps: T-259–T-260; Sigil media: T-261–T-265 (`clan-sigil.md`); Capability quick-edit cache/skip: T-273, T-274; notes name: T-281, T-285, T-286, T-287
