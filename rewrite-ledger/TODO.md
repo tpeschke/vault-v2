@@ -7,7 +7,7 @@ Order writes `proposed`. Execute approval is the designer naming TODOs, not the 
 ## Active
 
 ### T-289: Pad and gray the notes-name input
-status: proposed
+status: done
 source: rewrite-ledger/page4-view.md; Design 2026-12-18 notes-name chrome answers 1–5, 7
 why: The notes-name input uses the sheet input chrome and does not stand out from the board. The designer named `#f3f3f3` and `5px` padding on each side.
 scope: `app/src/pages/v2/pageTypes/pageType4/PageType4.css`. Owner: `page4-view.md`. Style `.notes-name` on the shared card. Do not edit `PageType4.tsx`, `View.css`, `index.css`, `Goal.css`, or the download files. Do not restyle other `character-value` inputs. Do not add a border, radius, or fixed height.
@@ -19,11 +19,11 @@ steps:
 done when: Grep of `PageType4.css` finds `#f3f3f3`, `padding: 5px`, and `notes-name`. Grep of `View.css` still finds `padding: 0` on `input.character-value`. Grep of `index.css` still finds the usual `.view-edit input` wash. Browser on `/v/2`, `/s/2`, and `/c/2`: computed padding is `5px` on each side, resting background is `rgb(243, 243, 243)`, empty and filled heights are equal and taller than `17.38px`, and each notes card border box stays `816×1056`. With Quick Edit Locations shown, and again in Edit, the notes-name background is the usual wash, not `#f3f3f3`. A non-owner notes-name input keeps the resting gray and `5px` padding. App `tsc` exits 0 or only missing `frontend-config`.
 depends on: none
 open questions: none
-deviations from design: none
-result:
+deviations from design: Resting `#f3f3f3` is on `.notes-name`, not `.page-type-four .notes-name`, so the one-class `.view-edit input` and `.view-quick-edit input` wash still wins. Padding and `height: auto` stay on `.page-type-four .notes-name`.
+result: `PageType4.css` sets `padding: 5px` and `height: auto` on `.page-type-four .notes-name`, and `background: #f3f3f3` on `.notes-name`. `/v/2`, `/s/2`, and `/c/2`: padding `5px` on each side, resting `rgb(243, 243, 243)`, empty and filled height `28px`, no border or radius, cards `816×1056`. Quick Edit and Edit wash is `rgb(173, 216, 230)`. Hover stays that wash, matching the other inputs. A non-owner input is `readOnly` with the resting gray and `5px` padding. `View.css` still has `padding: 0`. App `tsc` exits 0.
 
 ### T-290: Keep the letter box and paint the notes-name chrome in PDFs
-status: proposed
+status: done
 source: rewrite-ledger/page4-view.md; `download-character.md`; Design 2026-12-18 notes-name chrome answer 6
 why: The designer asked the PDF to show the gray fill and the padding. Download already copies padding and keeps the input class.
 scope: Measure `.page-type-four` after T-289. Download a character and confirm the notes page shows the name on the `#f3f3f3` band with the padding. Change `downloadCharacter.ts`, `downloadSafehouse.ts`, or `downloadClan.ts` only if that capture misses the gray or the padding. Do not resize the letter box. Do not execute T-288 in this TODO.
@@ -36,7 +36,7 @@ done when: Notes-card border box is 816×1056 on the three views, or overflow is
 depends on: T-289
 open questions: none
 deviations from design: none
-result:
+result: Notes cards on `/v/2`, `/s/2`, and `/c/2` measure `816×1056` with scroll height `1056`. The character PDF notes pages show `Saved sheet` and `Beta sheet` on `#f3f3f3` with the text inset. Safehouse and clan sidebar Download still throw `Download ruled-line count does not match the sheet` (T-288). Notes-card captures of those two views show `Yard sheet` and `Hall sheet` on the gray band with the inset. The three download files still copy text `input` values and were not edited.
 
 ### T-281: Add notes-name columns on boot
 status: done
