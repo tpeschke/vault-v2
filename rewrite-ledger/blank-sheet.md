@@ -14,7 +14,7 @@ Constraints it imposes:
 - Not ink: labels (HamletOrNot, oldClaude, Source Sans 3), the page-1 wordmark, Positions, the six unselected die images, Anointed’s empty box, static `/`, gear bars, arrows, flag boxes with no check, printed **S** (`em`, oldClaude), and the coinage chrome `100 coins = 1s`.
 - Read-only: `isEditing` stays false. `viewQuickEdit` stays false, so `view-quick-edit` is not applied. Play-time inputs and textareas that stay mounted on the view are `readOnly` and empty. Insert rows that an empty view already shows stay, and their inputs are `readOnly`. Die clicks, gear flag clicks, and Anointed do not change the sheet. Persist functions return before `axios` when this sheet is showing.
 - Hover stays at rest on this sheet only. No teal on a sheet `input` or `textarea`, on an unselected die face, on a gear flag box, or on the Contacts and Gear Notes washes. Die cells and flag boxes use the arrow cursor (`cursor: default`). Sheet `input` and `textarea` show no focus ring (`:focus` and `:focus-visible`). Gear arrow tooltips stay. Header and footer flame hover stay. The text caret on fields stays. The Positions Weak 1 box stays. A real character’s hover, pointer, and focus ring stay (`quick-view-inputs.md`, `page1-view.md`, `page3-view.md`).
-- Sidebar: keep `.sidebar-shell`. Hide Edit, Save, Revert, and Show / Hide Quick Edit Locations. Do not hide the shell. A later control added beside those buttons is visible here.
+- Sidebar: keep `.sidebar-shell`. Hide Edit, Save, Revert, and Show / Hide Quick Edit Locations. Do not hide the shell. A later control added beside those buttons is visible here, except the sheet quick nav, which stays hidden on this blank (`sheet-quick-nav.md`).
 - Header stays. The app footer stays. Do not add a home link or a PDF. Document title keeps the empty-name path (`Blank - Bonfire Character Vault`). Header blank destinations: `header-blank-sheets.md`.
 - No `features/`. Do not import v1 `IsBlankContext`. Do not put `isBlank` on `CharacterVersion2`. Blank state is a v2 context around this view only.
 - Signed out: `App` does not redirect anonymous users. This route must not start depending on `/isLoggedIn`.
@@ -34,7 +34,10 @@ Rejected:
 - Owner-gating changes for a real character. Non-owners still keep play-time controls (`quick-view-inputs.md`). This sheet is not a non-owner.
 
 Touches: `app/src/routes/AllRoutes.tsx`; `app/src/pages/v2/V2View.tsx`; `app/src/pages/v2/hooks/characterHook.tsx`; `app/src/pages/v2/hooks/updates/emptyPageType1.ts`; `emptyPageType2.ts`; `emptyPageType3.ts`; `app/src/pages/v2/components/sidebar/Sidebar.tsx`; `app/src/pages/v2/contexts/` (new blank context); mounted `character-value` widgets under `pageType1/`, `pageType2/`, `pageType3/`; `backend/server/v2/view/viewV2CharacterController.ts`; `00-START-HERE.yaml`; `feature-inventory.md`
-TODOs: T-152, T-153 (done); hover rest: T-154 (done); header menu: T-221
+TODOs: T-152, T-153 (done); hover rest: T-154 (done); header menu: T-221; sheet quick nav hide: T-291 (`sheet-quick-nav.md`)
+
+Revised 2026-12-18 (`sheet-quick-nav.md`):
+- “A later control added beside those buttons is visible here.” — **revised** for the sheet quick nav only: `/v/blank` hides that list. Other later sidebar controls stay visible.
 
 Revised 2026-12-13 (`header-blank-sheets.md`):
 - Header stays as a chrome shell — **retained**. The two blank `Link`s in that shell — **relocated**: one `cards-blank` hover menu (`header-blank-sheets.md`).
