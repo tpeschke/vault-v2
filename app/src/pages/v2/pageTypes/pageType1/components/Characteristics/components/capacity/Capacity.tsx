@@ -15,8 +15,8 @@ const BANDS = (capacity: number) => [
     { label: 'N', value: `≤${Math.ceil(capacity * .1)}` },
     { label: 'Nb', value: `≤${Math.floor(capacity * .5)}` },
     { label: 'Yb', value: `≤${capacity}` },
-    { label: 'Y', value: `≤${capacity * 1.5}` },
-    { label: 'Ya', value: `>${capacity * 1.5}` },
+    { label: 'Y', value: `≤${capacity * 2}` },
+    { label: 'Ya', value: `>${capacity * 4}` },
 ]
 
 export default function CapacityDisplay({ capacity, pageID, updates }: Props) {
